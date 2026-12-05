@@ -5,13 +5,12 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { notifyManagers } from "@/lib/notify";
-import { saveUpload } from "@/lib/uploads";
 import { initiateCharge, provider } from "@/lib/momo";
 import { completePayment, failPayment, leaseBalance } from "@/lib/billing";
 import { dateOnly, kampalaToday, networkFor, normalizePhone, ugx, isUgPhone } from "@/lib/format";
 import { fail } from "@/lib/flash";
 import { audit } from "@/lib/audit";
-import { triage } from "@/lib/insights";
+import { activeTenancy, fileRepair } from "@/lib/repairs";
 import { MAX_ADVANCE_MONTHS } from "@/lib/rules";
 import { SERVICE_CATEGORIES } from "@/db";
 import { date, id, isUniqueViolation, oneOf, reqText, text } from "@/lib/validate";
@@ -99,32 +98,12 @@ export async function sandboxResolve(fd: FormData) {
 
 export async function createRequest(fd: FormData) {
   const u = await requireUser("tenant");
-  const lease = await db.lease.findFirst({ where: { tenantId: u.id, status: "active" }, include: { unit: { include: { property: true } } } });
+  const lease = await activeTenancy(u.id);
   if (!lease) return fail("You need an active lease to report a repair");
   const title = await reqText(fd, "title", "a short title", { max: 120 });
   const description = await reqText(fd, "description", "a description", { max: 3000 });
-  let category = await oneOf(fd, "category", SERVICE_CATEGORIES, "category", "Other");
-  let priority = await oneOf(fd, "priority", ["low", "normal", "urgent"] as const, "urgency", "normal");
-
-  // The same problem reported twice in a day is very likely a double submission.
-  const dup = await db.job.findFirst({ where: { requesterId: u.id, title: { equals: title, mode: "insensitive" }, status: { notIn: ["done", "cancelled"] }, createdAt: { gt: new Date(Date.now() - 86400000) } } });
-  if (dup) redirect(`/tenant/requests/${dup.id}`);
-
-  const t = triage(`${title} ${description}`);
-  const notes: string[] = [];
-  if (t.urgent && priority !== "urgent") { priority = "urgent"; notes.push("Marked urgent automatically — the description mentions a safety risk or loss of water/power."); }
-  if (category === "Other" && t.category) { category = t.category as typeof category; notes.push(`Filed under ${t.category} based on the description.`); }
-
-  const photoId = await saveUpload(fd.get("photo"), u.id, false, true);
-  const job = await db.job.create({
-    data: {
-      requesterId: u.id, landlordId: lease.landlordId, propertyId: lease.unit.propertyId, unitId: lease.unitId, locationId: lease.unit.property.locationId,
-      category, title, description, priority, photoId,
-      notes: notes.length ? { create: notes.map((body) => ({ authorId: u.id, body, system: true })) } : undefined,
-    },
-  });
-  const where = `${lease.unit.property.name} · ${lease.unit.label}`;
-  await notifyManagers(`Repair request (${job.priority}) at ${where}: ${job.title}`, `/manager/jobs/${job.id}`);
-  await audit(u.id, "job.created", "job", job.id, `${title} (${priority})`);
-  redirect(`/tenant/requests/${job.id}`);
+  const category = await oneOf(fd, "category", SERVICE_CATEGORIES, "category", "Other");
+  const priority = await oneOf(fd, "priority", ["low", "normal", "urgent"] as const, "urgency", "normal");
+  const id = await fileRepair(u.id, lease, { title, description, category, priority, photo: fd.get("photo") });
+  redirect(`/tenant/requests/${id}`);
 }

@@ -11,7 +11,7 @@ export async function middleware(req: NextRequest) {
   }
   const area = req.nextUrl.pathname.split("/")[1];
   if (!(areas as readonly string[]).includes(area)) {
-    // Public pages: tell the service worker not to keep a copy when someone is signed in.
+    // Public pages: tell the service worker not to keep a public copy when someone is signed in.
     const res = NextResponse.next();
     if (req.cookies.get(SESSION_COOKIE)) res.headers.set("x-cv-signed-in", "1");
     return res;
@@ -19,7 +19,11 @@ export async function middleware(req: NextRequest) {
   const s = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!s) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(req.nextUrl.pathname)}`, req.url));
   if (s.role !== area) return NextResponse.redirect(new URL(`/${s.role}`, req.url));
-  return NextResponse.next();
+  // Signed-in screens: the service worker keeps a tenant's or landlord's own screens for offline use, and wipes
+  // them when a page comes back without this header (signed out).
+  const res = NextResponse.next();
+  res.headers.set("x-cv-signed-in", "1");
+  return res;
 }
 
 export const config = {
