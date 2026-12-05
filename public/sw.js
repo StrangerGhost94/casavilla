@@ -1,7 +1,7 @@
 // CasaVilla service worker: makes the app installable, keeps app assets on the phone
 // so it opens fast, and copes with flaky connections (some networks drop or block requests).
 // Private pages (rent, payments, dashboards) always come fresh from the server and are never stored.
-const VERSION = "cv-v38";
+const VERSION = "cv-v39";
 const PAGES = "cv-pages-v1";
 // Offline copies of a tenant's or landlord's own screens (never the office's). Tied to one person: wiped as soon as
 // they sign out or someone else signs in on the phone. Pages mark who they belong to with data-cv-who="role:id".
@@ -95,13 +95,29 @@ async function warm(who, role) {
   }
 }
 
+/**
+ * A signed-in page that doesn't say whose it is (the marketplace, where the app opens for tenants): find out once
+ * from the profile page, at most every 10 minutes, so a tenant's screens are saved even if they only browsed homes.
+ */
+async function discover() {
+  const c = await caches.open(PRIVATE);
+  const last = await c.match("/__cv/discovered");
+  if (last && Date.now() - Number(await last.text()) < 600000) return null;
+  await c.put("/__cv/discovered", new Response(String(Date.now())));
+  try {
+    const res = await fetch("/profile", { credentials: "same-origin" });
+    if (!res.ok || !res.headers.get("x-cv-signed-in")) return null;
+    return whoIn(await res.text());
+  } catch { return null; }
+}
+
 /** Runs after every online page load: wipes on sign-out or a change of person, saves tenant and landlord screens. */
 async function afterPage(res) {
   if (!res.ok || res.type !== "basic") return;
   if (!res.headers.get("x-cv-signed-in")) { await caches.delete(PRIVATE); return; }
   if (!(res.headers.get("Content-Type") || "").includes("text/html")) return;
   const html = await res.text();
-  const w = whoIn(html);
+  const w = whoIn(html) || (await discover());
   if (!w) return;
   if ((await owner()) !== w.who) { await caches.delete(PRIVATE); await (await caches.open(PRIVATE)).put("/__cv/owner", new Response(w.who)); }
   if (!OFFLINE_ROLES.includes(w.role)) return;
