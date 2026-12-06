@@ -20,6 +20,7 @@ import { crumbText, trailFor } from "@/lib/geo";
 import { AroundHere, LivingHere } from "@/components/AroundHere";
 import { homeNoun, homeTitle, PropertyCard } from "@/components/PropertyCard";
 import { listedUnits } from "@/lib/queries";
+import { AlertButton } from "@/components/AlertButton";
 import { CONTACT, tel, waLink } from "@/lib/social";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +52,12 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   if (row.mode === "short") redirect(`/stays/${row.id}`);
   const { property, ...unit } = row;
   const landlord = property.landlord;
+  // On offer = listed, vacant and not archived. A let or hidden home keeps its page (old links, shares, Google) but
+  // offers an alert and similar homes instead of applying.
+  const live = unit.listed && unit.status === "vacant" && !property.archivedAt;
+  const letAt = unit.status === "occupied"
+    ? (await db.lease.findFirst({ where: { unitId: unit.id, status: "active" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }))?.createdAt
+    : undefined;
   const [others, user, trail, nearbyRent] = await Promise.all([
     db.unit.findMany({ where: { propertyId: property.id, listed: true, status: "vacant", mode: "long" }, orderBy: { label: "asc" } }),
     getUser(),
@@ -63,13 +70,16 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   const existing = user?.role === "tenant"
     ? await db.application.findFirst({ where: { unitId: unit.id, tenantId: user.id }, orderBy: { createdAt: "desc" } })
     : null;
-  const wa = waLink(`Hello CasaVilla, I'm interested in ${property.name} ${unit.label} (${property.location}).`);
+  const wa = waLink(live ? `Hello CasaVilla, I'm interested in ${property.name} ${unit.label} (${property.location}).` : `Hello CasaVilla, I'm looking for a home like ${homeTitle(unit.bedrooms, property.type).toLowerCase()} at ${property.name} (${property.location}).`);
   const area = [...trail].reverse().find((c) => ["subcounty", "county", "district"].includes(c.level));
   // Similar: other vacant homes within about a third of this rent, nearest in price first.
   const similar = nearbyRent
     .filter((h) => h.rent >= unit.rent * 0.65)
     .sort((a, b) => Math.abs(a.rent - unit.rent) - Math.abs(b.rent - unit.rent)).slice(0, 3);
   const title = homeTitle(unit.bedrooms, property.type);
+  // "Homes like this": same area, at least as many bedrooms, up to about a fifth more rent.
+  const alikeParams = { in: property.locationId ?? undefined, beds: unit.bedrooms ? String(unit.bedrooms) : undefined, max: String(Math.ceil((unit.rent * 1.2) / 50_000) * 50_000) };
+  const alikeHref = `/listings?${new URLSearchParams(Object.entries(alikeParams).filter(([, v]) => v) as [string, string][])}`;
   const share = shareLink(`${title} at ${property.name}, ${property.location}: ${ugx(unit.rent)} / month`, `/listings/${unit.id}`);
   const facts: [typeof BedDouble, string, string][] = [
     [BedDouble, unit.bedrooms ? String(unit.bedrooms) : "Studio", unit.bedrooms === 1 ? "Bedroom" : unit.bedrooms ? "Bedrooms" : "Layout"],
@@ -77,7 +87,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
     ...(unit.sizeSqm ? [[Ruler, `${unit.sizeSqm} m²`, "Size"] as [typeof BedDouble, string, string]] : []),
     [Building2, homeNoun(property.type), "Type"],
     [Sofa, unit.furnished ? "Furnished" : "Unfurnished", unit.selfContained ? "Self-contained" : "Shared facilities"],
-    [DoorOpen, unit.label, "Unit"],
+    // Once someone lives there, the unit number would point to their door: shown only while it's on offer.
+    ...(live ? [[DoorOpen, unit.label, "Unit"] as [typeof BedDouble, string, string]] : []),
   ];
   const amenities = [unit.selfContained ? "Self-contained" : null, unit.furnished ? "Furnished" : null, ...unit.amenities].filter(Boolean) as string[];
 
@@ -88,7 +99,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
           path: rentHref({ id: unit.id, bedrooms: unit.bedrooms, type: property.type, location: property.location }), name: `${title} · ${property.name}`, description: property.description,
           image: property.photoId ? fileUrl(property.photoId, 1024) : null, type: /house/i.test(property.type) ? "House" : /apartment/i.test(property.type) ? "Apartment" : "Residence",
           price: unit.rent, per: "MON", rooms: unit.bedrooms, bathrooms: unit.bathrooms, sizeSqm: unit.sizeSqm, address: property.location,
-          lat: property.lat, lng: property.lng, amenities: amenities, available: unit.status === "vacant", datePosted: unit.createdAt,
+          lat: property.lat, lng: property.lng, amenities: amenities, available: live, datePosted: unit.createdAt,
         }),
         breadcrumbLd([["Home", "/"], ["Houses for rent", "/listings"], [areaOf(property.location), areaHref("houses-for-rent", areaOf(property.location))], [title, rentHref({ id: unit.id, bedrooms: unit.bedrooms, type: property.type, location: property.location })]]),
       ]} />
@@ -99,7 +110,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
             <div className="flex flex-wrap gap-1.5">
               <span className="pill bg-brand-800 uppercase tracking-wide text-white">For rent</span>
               {property.verifiedAt && <span className="pill bg-brand-50 text-brand-700"><BadgeCheck className="h-3.5 w-3.5" /> Verified</span>}
-              {unit.status === "vacant" && <span className="pill bg-gold-50 text-gold-700">Available now</span>}
+              {live ? <span className="pill bg-gold-50 text-gold-700">Available now</span>
+                : <span className="pill bg-stone-200 text-stone-700">{unit.status === "occupied" ? `Let${letAt ? ` · ${letAt.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Africa/Kampala" })}` : ""}` : "Not on offer"}</span>}
             </div>
             <nav aria-label="Breadcrumb" className="mt-3 flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
               <Link href="/listings" className="hover:underline">Houses for rent</Link><ChevronRight className="h-3 w-3" />
@@ -156,7 +168,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
           <div className="card lg:sticky lg:top-24">
             <div className="mb-4 hidden lg:block">
               <div className="text-2xl font-bold text-brand-950">{ugx(unit.rent)} <span className="text-sm font-normal text-stone-500">/ month</span></div>
-              <div className="mt-0.5 text-xs text-stone-500">{title} · Unit {unit.label}</div>
+              <div className="mt-0.5 text-xs text-stone-500">{title}{live ? ` · Unit ${unit.label}` : ""}</div>
             </div>
             {/* Owners stay private: tenants deal with the CasaVilla office from viewing to move-in. */}
             <div className="flex items-center gap-3">
@@ -167,14 +179,24 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               </div>
             </div>
             <div className="my-4 border-t border-stone-100" />
-            {unit.status === "vacant" && !manages && <div className="mb-4"><ViewingBox unitId={unit.id} hostId={landlord.id} next={`/listings/${unit.id}`} /></div>}
+            {live && !manages && <div className="mb-4"><ViewingBox unitId={unit.id} hostId={landlord.id} next={`/listings/${unit.id}`} /></div>}
             {manages ? (
               <div className="space-y-2">
                 <Link href={manageHref} className="btn-primary btn-lg w-full">{user?.role === "manager" ? "Manage this property" : "See it in your dashboard"}</Link>
                 <p className="text-center text-xs text-stone-500">This is how tenants see your listing{unit.status === "vacant" ? "" : " (it's let, so it isn't shown in search)"}.</p>
               </div>
-            ) : unit.status !== "vacant" ? (
-              <Badge>occupied</Badge>
+            ) : !live ? (
+              <div className="rounded-2xl bg-stone-100 p-4">
+                <div className="font-semibold text-brand-950">{unit.status === "occupied" ? "This home has been let" : "This home isn't on offer right now"}</div>
+                <p className="mt-1 text-sm text-stone-600">
+                  {letAt && <>It was let in {letAt.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Kampala" })}. </>}
+                  Homes like this go fast. Turn on an alert and we&apos;ll tell you as soon as a similar one is listed.
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <AlertButton kind="rent" params={alikeParams} next={`/listings/${unit.id}`} />
+                  <Link href={alikeHref} className="btn-outline btn-sm">Similar homes available</Link>
+                </div>
+              </div>
             ) : sent || existing ? (
               <div className="rounded-xl bg-brand-50 p-3 text-sm text-brand-800">
                 Application {existing ? <Badge>{existing.status}</Badge> : "sent"}. CasaVilla will respond in your dashboard.
@@ -209,7 +231,11 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
         <ActionBar price={ugx(unit.rent)} per="/ month" sub={`${title} · ${property.name}`}>
           <Link href={manageHref} className="btn-primary btn-sm">Manage</Link>
         </ActionBar>
-      ) : unit.status === "vacant" && !sent && !existing && (!user || user.role === "tenant") && (
+      ) : !live ? (
+        <ActionBar price={ugx(unit.rent)} per="/ month" sub={unit.status === "occupied" ? "This home has been let" : "Not on offer right now"}>
+          <Link href={alikeHref} className="btn-primary btn-sm">Similar homes</Link>
+        </ActionBar>
+      ) : !sent && !existing && (!user || user.role === "tenant") && (
         <ActionBar price={ugx(unit.rent)} per="/ month" sub={`${title} · ${property.name}`}>
           <a href={wa} aria-label="Message on WhatsApp" className="btn-outline btn-sm px-2.5"><MessageCircle className="h-4 w-4" /></a>
           <a href="#viewing" aria-label="Book a viewing" className="btn-outline btn-sm px-2.5"><CalendarCheck className="h-4 w-4" /></a>

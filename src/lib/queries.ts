@@ -28,7 +28,13 @@ export async function areaMatch(q: string) {
  */
 export type ListingSort = "new" | "price_asc" | "price_desc";
 
-const listingInclude = { property: { include: { landlord: { select: { name: true } }, _count: { select: { photos: true } } } } } satisfies Prisma.UnitInclude;
+const listingInclude = {
+  property: { include: { landlord: { select: { name: true } }, _count: { select: { photos: true } } } },
+  leases: { where: { status: "active" }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
+} satisfies Prisma.UnitInclude;
+
+/** How long a home stays on the marketplace marked "Let" after it's let; then it goes until it's free again. */
+export const LET_SHOWN_DAYS = 30;
 type UnitRow = Prisma.UnitGetPayload<{ include: typeof listingInclude }>;
 
 /** A unit as a listing card. */
@@ -37,7 +43,8 @@ const toListing = (u: UnitRow) => ({
   propertyId: u.property.id, property: u.property.name, type: u.property.type, location: u.property.location,
   photoId: u.property.photoId, landlord: u.property.landlord.name, verified: !!u.property.verifiedAt,
   bathrooms: u.bathrooms, furnished: u.furnished, selfContained: u.selfContained, sizeSqm: u.sizeSqm,
-  photos: u.property._count.photos, video: !!u.property.videoUrl, isNew: Date.now() - u.createdAt.getTime() < 14 * 86_400_000,
+  photos: u.property._count.photos, video: !!u.property.videoUrl,
+  letAt: u.status === "occupied" ? u.leases[0]?.createdAt ?? null : null, isNew: Date.now() - u.listedAt.getTime() < 14 * 86_400_000, listedAt: u.listedAt,
 });
 
 /** Saved long-term homes as cards, newest saves first, each marked whether it's still on offer. */
@@ -48,7 +55,7 @@ export async function unitsAsListings(ids: number[]) {
     .map((u) => ({ ...toListing(u), available: u.listed && u.status === "vacant" && !u.property.archivedAt }));
 }
 
-export type HomesFilter = { q?: string; max?: number; beds?: number; limit?: number; skip?: number; in?: string; near?: { lat: number; lng: number; km: number }; furnished?: boolean; selfContained?: boolean; sort?: ListingSort; exclude?: number };
+export type HomesFilter = { withLet?: boolean; q?: string; max?: number; beds?: number; limit?: number; skip?: number; in?: string; near?: { lat: number; lng: number; km: number }; furnished?: boolean; selfContained?: boolean; sort?: ListingSort; exclude?: number };
 
 async function homesWhere(f: HomesFilter): Promise<Prisma.UnitWhereInput> {
   const or: Prisma.PropertyWhereInput[] = [];
@@ -58,13 +65,20 @@ async function homesWhere(f: HomesFilter): Promise<Prisma.UnitWhereInput> {
   }
   const inside = await insideFilter(f.in);
   return {
-      listed: true, status: "vacant", mode: "long",
+      // On offer; and, where asked (the marketplace pages), homes let through the marketplace in the last
+      // LET_SHOWN_DAYS days, which stay in place marked "Let" (not homes whose existing tenant joined with a code).
+      OR: [
+        { listed: true, status: "vacant" },
+        ...(f.withLet ? [{ status: "occupied", leases: { some: { status: "active", links: { none: {} }, createdAt: { gte: new Date(Date.now() - LET_SHOWN_DAYS * 86_400_000) } } } }] : []),
+      ],
+      mode: "long",
       rent: f.max ? { lte: f.max } : undefined,
       bedrooms: f.beds ? { gte: f.beds } : undefined,
       furnished: f.furnished || undefined,
       selfContained: f.selfContained || undefined,
       id: f.exclude ? { not: f.exclude } : undefined,
       property: {
+        archivedAt: null,
         landlord: { status: "active" },
         ...(or.length ? { OR: or } : {}),
         ...(inside ? { place: inside } : {}),
@@ -83,7 +97,7 @@ export async function listedUnits(f: HomesFilter = {}) {
   const rows = await db.unit.findMany({
     where: await homesWhere(f),
     include: listingInclude,
-    orderBy: f.sort === "price_asc" ? [{ rent: "asc" }, { id: "desc" }] : f.sort === "price_desc" ? [{ rent: "desc" }, { id: "desc" }] : { id: "desc" },
+    orderBy: f.sort === "price_asc" ? [{ rent: "asc" }, { id: "desc" }] : f.sort === "price_desc" ? [{ rent: "desc" }, { id: "desc" }] : [{ listedAt: "desc" }, { id: "desc" }],
     take: f.near ? 500 : f.limit ?? 60,
     skip: f.near ? 0 : f.skip ?? 0,
   });
@@ -93,6 +107,19 @@ export async function listedUnits(f: HomesFilter = {}) {
   }));
   if (f.near) list = list.filter((h) => h.distance! <= f.near!.km).sort((a, b) => a.distance! - b.distance!).slice(f.skip ?? 0, (f.skip ?? 0) + (f.limit ?? 60));
   return list;
+}
+
+const DAY = 86_400_000;
+/** A letting made through the marketplace (an accepted application), not an existing tenant joining with a code. */
+const marketLetting = (since: Date) => ({ createdAt: { gte: since }, links: { none: {} }, unit: { mode: "long", property: { archivedAt: null, landlord: { status: "active" as const } } } });
+
+/** The marketplace's pulse for the results header: new this week, let in the last 30 days. */
+export async function marketPulse() {
+  const [newThisWeek, letLastMonth] = await Promise.all([
+    db.unit.count({ where: { listed: true, status: "vacant", mode: "long", listedAt: { gte: new Date(Date.now() - 7 * DAY) }, property: { archivedAt: null, landlord: { status: "active" } } } }),
+    db.lease.count({ where: marketLetting(new Date(Date.now() - 30 * DAY)) }),
+  ]);
+  return { newThisWeek, letLastMonth };
 }
 
 /** Approved providers; with `inId`, only those whose service areas overlap that place (cover it, or work inside it). */

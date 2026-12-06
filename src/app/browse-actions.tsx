@@ -12,7 +12,7 @@ const clean = (sp: SP) => Object.fromEntries(Object.entries(sp).filter(([, v]) =
 export async function moreHomes(sp: SP, page: number) {
   const f = await homesFilter(clean(sp));
   const p = Math.max(1, Math.min(50, Math.floor(page)));
-  const homes = await listedUnits({ ...f, skip: p * PAGE, limit: PAGE });
+  const homes = await listedUnits({ ...f, withLet: true, skip: p * PAGE, limit: PAGE });
   return { items: homes.map((h) => <PropertyCard key={h.id} h={h} />), done: homes.length < PAGE };
 }
 

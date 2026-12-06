@@ -175,13 +175,14 @@ async function searchAlerts() {
   let n = 0;
   for (const a of alerts) {
     const kind = a.kind as AlertKind, p = a.params as AlertParams;
-    const ids = await matchesAfter(kind, p, a.lastSeenId, a.userId).catch(() => []);
+    const looked = new Date();
+    const ids = await matchesAfter(kind, p, a.lastSeenId, a.userId, a.lastSeenAt).catch(() => []);
     if (!ids.length) continue;
-    const top = Math.max(...ids);
+    const top = Math.max(...ids, a.lastSeenId);
     const what = kind === "sale" ? (ids.length === 1 ? "listing" : "listings") : ids.length === 1 ? "home" : "homes";
     const link = ids.length === 1 ? `/${kind === "rent" ? "listings" : kind}/${ids[0]}` : alertHref(kind, p);
-    if (await notifyOnce(`alert:${a.id}:${top}`, a.userId, `${ids.length} new ${what} for your alert “${a.label}”.`, link)) n++;
-    await db.searchAlert.update({ where: { id: a.id }, data: { lastSeenId: top } });
+    if (await notifyOnce(`alert:${a.id}:${[...ids].sort((x, y) => x - y).join(",").slice(0, 120)}`, a.userId, `${ids.length} new ${what} for your alert “${a.label}”.`, link)) n++;
+    await db.searchAlert.update({ where: { id: a.id }, data: { lastSeenId: top, lastSeenAt: looked } });
   }
   return n;
 }

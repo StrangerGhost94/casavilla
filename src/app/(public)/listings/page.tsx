@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertButton } from "@/components/AlertButton";
 import { ArrowDownUp, Check, MapPin, MessageCircle, Search, X } from "lucide-react";
-import { countListedUnits, listedUnits, type ListingSort } from "@/lib/queries";
+import { countListedUnits, listedUnits, marketPulse, type ListingSort } from "@/lib/queries";
 import { homesFilter, PAGE } from "@/lib/browse";
 import { moreHomes } from "@/app/browse-actions";
 import { InfiniteList } from "@/components/Loaders";
@@ -31,7 +31,8 @@ export default async function Listings({ searchParams }: { searchParams: Promise
   const area = await trailFor(sp.in);
   const f = await homesFilter(sp);
   const { near, km, sort } = { near: f.near, km: f.km, sort: f.sort ?? "new" };
-  const [homes, total] = await Promise.all([listedUnits({ ...f, limit: PAGE }), countListedUnits(f)]);
+  // The list also keeps homes let in the last month in place, marked "Let"; the count is of homes still available.
+  const [homes, total, shown, pulse] = await Promise.all([listedUnits({ ...f, withLet: true, limit: PAGE }), countListedUnits(f), countListedUnits({ ...f, withLet: true }), marketPulse()]);
   const keep = { q: sp.q, beds: sp.beds, max: sp.max, in: sp.in, lat: sp.lat, lng: sp.lng, km: sp.km, furnished: sp.furnished, sc: sp.sc, sort: sp.sort };
   const href = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams(Object.entries({ ...keep, ...patch }).filter(([, v]) => v) as [string, string][]);
@@ -106,7 +107,10 @@ export default async function Listings({ searchParams }: { searchParams: Promise
         <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-brand-950">{heading}</h2>
-            <p className="text-xs text-stone-500">{total} home{total === 1 ? "" : "s"} available{near ? " · only homes with an exact map pin" : ""}</p>
+            <p className="text-xs text-stone-500">{total} home{total === 1 ? "" : "s"} available{near ? " · only homes with an exact map pin" : ""}
+              {/* The marketplace's pulse: homes come and go, so it's worth coming back (or turning on an alert). */}
+              {pulse.newThisWeek > 0 && <> · <span className="font-semibold text-gold-700">{pulse.newThisWeek} new this week</span></>}
+              {pulse.letLastMonth > 0 && <> · {pulse.letLastMonth} let in the last 30 days</>}</p>
           </div>
           <div className="flex items-center gap-2"><AlertButton kind="rent" params={{ q: sp.q, in: sp.in, beds: sp.beds, max: sp.max, furnished: sp.furnished, sc: sp.sc }} next={href({})} /><details className="group relative">
             <summary className="chip cursor-pointer list-none"><ArrowDownUp className="h-3.5 w-3.5" /> {sorts.find(([k]) => k === sort)![1]}</summary>
@@ -129,14 +133,18 @@ export default async function Listings({ searchParams }: { searchParams: Promise
         {homes.length > 0 ? (
           <div className="mt-4">
             <InfiniteList key={JSON.stringify(keep)} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" first={homes.map((h) => <PropertyCard key={h.id} h={h} />)}
-              firstDone={homes.length < PAGE || total <= PAGE} loadMore={moreHomes.bind(null, keep)} skeleton={<CardBones count={3} />} endText={total > PAGE ? `All ${total} homes shown.` : ""} />
+              firstDone={homes.length < PAGE || shown <= PAGE} loadMore={moreHomes.bind(null, keep)} skeleton={<CardBones count={3} />} endText={shown > PAGE ? "That's every home. New ones are listed every week." : ""} />
           </div>
         ) : (
           <div className="mt-4 rounded-3xl border border-dashed border-stone-300 bg-white/70 px-6 py-10 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Search className="h-6 w-6" /></div>
             <div className="mt-3 font-semibold text-brand-950">No homes match all of that</div>
             <p className="mt-1 text-sm text-stone-500">{near ? "Try a bigger distance, or choose an area instead." : "Remove a filter or two, or try a wider area."}</p>
-            {active.length > 0 && <Link href="/listings" className="btn-outline btn-sm mt-4">Clear filters</Link>}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <AlertButton kind="rent" params={{ q: sp.q, in: sp.in, beds: sp.beds, max: sp.max, furnished: sp.furnished, sc: sp.sc }} next={href({})} />
+              {active.length > 0 && <Link href="/listings" className="btn-outline btn-sm">Clear filters</Link>}
+            </div>
+            <p className="mt-2 text-xs text-stone-500">New homes are listed every week. With an alert on, you hear the moment one matches.</p>
           </div>
         )}
 

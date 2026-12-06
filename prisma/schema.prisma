@@ -228,10 +228,13 @@ model Unit {
   expenses      Expense[]
   meters        Meter[]
   createdAt     DateTime        @default(now()) @map("created_at")
+  /// When it last went on the market (listed and vacant); set by a database trigger. Drives "New", "Newest" and alerts.
+  listedAt      DateTime        @default(now()) @map("listed_at")
   viewings      Viewing[]
 
   @@index([propertyId])
   @@index([listed, status, mode])
+  @@index([listedAt])
   @@map("units")
 }
 
@@ -1297,6 +1300,8 @@ model SearchAlert {
   label      String
   /// Highest listing id already told about (only newer ones alert)
   lastSeenId Int      @default(0) @map("last_seen_id")
+  /// When it last looked: homes put back on the market after this count as new too
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([userId])

@@ -8,12 +8,14 @@ import { rentHref, stayHref } from "@/lib/seo";
 import { SaveButton } from "./SaveButton";
 
 export type Listing = { id: number; label: string; rent: number; bedrooms: number; property: string; type: string; location: string; photoId: number | null; distance?: number; verified?: boolean;
-  bathrooms?: number; furnished?: boolean; selfContained?: boolean; sizeSqm?: number | null; photos?: number; isNew?: boolean; video?: boolean };
+  bathrooms?: number; furnished?: boolean; selfContained?: boolean; sizeSqm?: number | null; photos?: number; isNew?: boolean; video?: boolean;
+  /** Set while a home that was just let stays on the marketplace, marked "Let". */
+  letAt?: Date | null };
 
 /** Every marketplace card shares one shape: a 4:3 photo, the price first, then what and where. */
-export function CardShell({ href, photoId, alt, tag, tagTone = "bg-brand-800/90 text-white", verified, corner, photos, isNew, video, save, wide = false, className = "", children }: {
+export function CardShell({ href, photoId, alt, tag, tagTone = "bg-brand-800/90 text-white", verified, corner, photos, isNew, video, save, wide = false, muted = false, className = "", children }: {
   href: string; photoId: number | null; alt: string; tag: string; tagTone?: string; verified?: string | false; corner?: React.ReactNode; photos?: number; isNew?: boolean; video?: boolean;
-  save?: { kind: "rent" | "stay" | "sale"; id: number }; wide?: boolean; className?: string; children: React.ReactNode;
+  save?: { kind: "rent" | "stay" | "sale"; id: number }; wide?: boolean; muted?: boolean; className?: string; children: React.ReactNode;
 }) {
   // The heart sits beside the link (a button can't live inside a link).
   return (
@@ -21,7 +23,7 @@ export function CardShell({ href, photoId, alt, tag, tagTone = "bg-brand-800/90 
     {save && <div className="absolute right-3 top-3 z-10"><SaveButton kind={save.kind} id={save.id} /></div>}
     <Link href={href} className={`group block h-full overflow-hidden rounded-2xl border border-stone-200/70 bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-float ${wide ? "sm:flex" : ""}`}>
       <div className={`relative aspect-[4/3] overflow-hidden ${wide ? "sm:aspect-auto sm:w-60 sm:shrink-0" : ""}`}>
-        <Photo id={photoId} alt={alt} className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-[1.05]" />
+        <Photo id={photoId} alt={alt} className={`absolute inset-0 h-full w-full transition duration-500 group-hover:scale-[1.05] ${muted ? "opacity-80 grayscale" : ""}`} />
         {/* Soft shade so the labels read on any photo */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/30" />
         <div className={`absolute left-3 top-3 flex flex-wrap gap-1.5 ${save ? "right-14" : "right-3"}`}>
@@ -62,6 +64,19 @@ export function Facts({ children }: { children: React.ReactNode }) {
 export { homeNoun, homeTitle } from "@/lib/listing-text";
 
 export function PropertyCard({ h, wide = false, className = "" }: { h: Listing; wide?: boolean; className?: string }) {
+  // Just let: stays in its place for a while, greyed and tagged "Let" (no unit number, nothing to save or apply for).
+  if (h.letAt) {
+    const when = h.letAt.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Kampala" });
+    return (
+      <CardShell href={rentHref(h)} photoId={h.photoId} alt={h.property} tag="Let" tagTone="bg-stone-800/90 text-white" verified={h.verified && "Verified"} muted wide={wide} className={className}>
+        <Price amount={ugx(h.rent)} per="/ month" />
+        <div className="mt-1 truncate text-sm font-semibold text-stone-800">{homeTitle(h.bedrooms, h.type)}</div>
+        <div className="truncate text-xs text-stone-500">{h.property}</div>
+        <Where text={h.location} />
+        <div className="mt-3 border-t border-stone-100 pt-3 text-xs font-medium text-stone-500">Let in {when} · similar homes come up often</div>
+      </CardShell>
+    );
+  }
   return (
     <CardShell href={rentHref(h)} photoId={h.photoId} alt={h.property} tag="For rent" verified={h.verified && "Verified"} photos={h.photos} isNew={h.isNew} video={h.video} save={{ kind: "rent", id: h.id }} wide={wide} className={className}>
       <Price amount={ugx(h.rent)} per="/ month" />
@@ -98,3 +113,4 @@ export function StayCard({ u, href = stayHref(u), total, className = "" }: { u: 
     </CardShell>
   );
 }
+

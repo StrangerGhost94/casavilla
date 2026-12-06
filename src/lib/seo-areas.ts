@@ -7,7 +7,7 @@ import { SEO_KINDS, type SeoKind } from "./seo";
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 
 export async function rentIn(area: string, limit = 60) {
-  return area.toLowerCase() === "kampala" ? listedUnits({ limit }) : listedUnits({ q: area, limit });
+  return area.toLowerCase() === "kampala" ? listedUnits({ limit, withLet: true }) : listedUnits({ q: area, limit, withLet: true });
 }
 
 export async function staysIn(area: string, limit = 60) {

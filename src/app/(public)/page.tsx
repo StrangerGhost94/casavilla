@@ -91,7 +91,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   });
   const liveLandlord = { archivedAt: null, landlord: { status: "active" as const } };
   const [homes, stays, land, buildings, counts, products, plans] = await Promise.all([
-    listedUnits({ limit: 10, q: area }),
+    listedUnits({ limit: 10, q: area, withLet: true }),
     db.unit.findMany({
       where: { mode: "short", listed: true, nightlyRate: { not: null }, property: { archivedAt: null, landlord: { status: "active" }, ...(where ? { OR: where } : {}) } },
       include: { property: { select: { name: true, location: true, photoId: true, verifiedAt: true } } }, orderBy: { createdAt: "desc" }, take: 10,
