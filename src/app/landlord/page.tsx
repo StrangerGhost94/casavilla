@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { AlertTriangle, Building2, CalendarRange, ChevronRight, CircleDollarSign, HardHat, MessageCircle, PieChart, Receipt, Wallet } from "lucide-react";
-import { CollectedCard, DashHeader, MiniStat } from "@/components/Dashboard";
+import { AlertTriangle, Building2, HardHat, MessageCircle, Receipt } from "lucide-react";
+import { CollectedCard, DashHeader, Fold, MiniStat } from "@/components/Dashboard";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { ensureChargesFor } from "@/lib/billing";
 import { fmtDate, ugx } from "@/lib/format";
 import { chargeLabel } from "@/lib/rules";
-import { Avatar, KeyRow, SectionTitle } from "@/components/ui";
+import { Avatar, SectionTitle } from "@/components/ui";
 import { portfolioStats, TenantsTable } from "@/components/Portfolio";
 import { PushToggle } from "@/components/PushToggle";
 import { pushPublicKey } from "@/lib/push";
@@ -48,46 +48,30 @@ export default async function LandlordHome() {
 
       <div className="mt-3 empty:hidden"><PushToggle publicKey={pushPublicKey()} variant="card" text="Know the moment rent comes in, straight on this phone." /></div>
 
-      <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2">
-        <div>
-          <SectionTitle title="Money in" href="/landlord/statements" cta="Statements" />
-          <div className="card divide-y divide-stone-100 p-0">
-            {recent.length === 0 && <div className="muted p-4">No payments yet.</div>}
-            {recent.map((p) => (
-              <Link key={p.id} href={`/receipts/${p.id}`} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-stone-50">
-                <Avatar name={p.tenant.name} className="h-9 w-9 text-xs" />
-                <div className="min-w-0 flex-1"><div className="truncate font-medium text-stone-800">{p.tenant.name}</div><div className="truncate text-xs text-stone-500">{chargeLabel(p.charge.kind, p.charge.period)} · {fmtDate(p.paidAt)} · <span className="uppercase">{p.method}</span></div></div>
-                <div className="font-semibold text-brand-700">{ugx(p.amount)}</div>
-              </Link>
-            ))}
-          </div>
-        </div>
-        <div>
-          <SectionTitle title="This month" href="/landlord/reports" cta="Reports" />
-          <div className="card divide-y divide-stone-100 p-0">
-            <KeyRow icon={<CalendarRange className="h-4 w-4" />} label="Due this month" value={ugx(s.due_month)} />
-            <KeyRow icon={<Wallet className="h-4 w-4" />} label="Collected" value={ugx(s.collected)} />
-            <KeyRow icon={<CircleDollarSign className="h-4 w-4" />} label="Still to collect" value={ugx(Math.max(0, s.left_month))} />
-            <KeyRow icon={<PieChart className="h-4 w-4" />} label="Occupancy" value={`${occ}%`} strong />
-          </div>
-          <p className="mt-3 text-xs text-stone-500">CasaVilla collects the rent, follows up late payers, handles repairs and finds new tenants. Questions? Talk to the CasaVilla office.</p>
-          <p className="mt-2 text-xs text-stone-500">Your CasaVilla code: <span className="font-mono font-semibold tracking-wider text-brand-900">{code}</span>. Tenants already renting from you enter it to join the app, so your phone number stays private.</p>
-        </div>
-      </div>
-
+      {/* What matters first: who hasn't paid. Everything else folds into one line each. */}
       <SectionTitle title="Tenants who haven't paid" href="/landlord/tenants?show=owing" />
       <TenantsTable where={{ landlordId: u.id, status: "active" }} only="owing" base="/landlord/tenants" />
 
-      <MyBuildCard u={u} className="mt-6" />
-      {/* CasaVilla's design & build: more units for a landlord who already rents through us */}
-      <Link href="/build/start?kind=apartments" className="group mt-6 flex items-center gap-4 rounded-3xl bg-brand-900 p-4 text-white md:p-5">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gold-400 text-brand-950"><HardHat className="h-5 w-5" /></span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">Build more units, or extend?</span>
-          <span className="block text-sm text-white/75">CasaVilla designs, gets approval and builds — then lets and manages the new units for you.</span>
-        </span>
-        <ChevronRight className="h-5 w-5 shrink-0 text-white/60 group-hover:text-white" />
-      </Link>
+      <Fold title="Money in" hint={recent.length ? `${recent[0].tenant.name} · ${ugx(recent[0].amount)} · ${fmtDate(recent[0].paidAt)}` : "No payments yet"} href="/landlord/statements">
+        <div className="divide-y divide-stone-100">
+          {recent.length === 0 && <div className="muted p-2">No payments yet.</div>}
+          {recent.map((p) => (
+            <Link key={p.id} href={`/receipts/${p.id}`} className="flex items-center gap-3 px-1 py-2.5 text-sm hover:bg-stone-50">
+              <Avatar name={p.tenant.name} className="h-9 w-9 text-xs" />
+              <div className="min-w-0 flex-1"><div className="truncate font-medium text-stone-800">{p.tenant.name}</div><div className="truncate text-xs text-stone-500">{chargeLabel(p.charge.kind, p.charge.period)} · {fmtDate(p.paidAt)} · <span className="uppercase">{p.method}</span></div></div>
+              <div className="font-semibold text-brand-700">{ugx(p.amount)}</div>
+            </Link>
+          ))}
+        </div>
+      </Fold>
+      <Fold title="Build more units, or extend?" hint="CasaVilla designs, gets approval, builds, then lets and manages them" href="/build/start?kind=apartments">
+        <p className="text-sm text-stone-600">CasaVilla designs, gets approval and builds — then lets and manages the new units for you.</p>
+        <Link href="/build/start?kind=apartments" className="btn-primary btn-sm mt-3"><HardHat className="h-4 w-4" /> Start a build request</Link>
+      </Fold>
+      <MyBuildCard u={u} className="mt-3" />
+
+      <p className="mt-6 text-xs text-stone-500">CasaVilla collects the rent, follows up late payers, handles repairs and finds new tenants. Questions? Talk to the CasaVilla office.</p>
+      <p className="mt-2 text-xs text-stone-500">Your CasaVilla code: <span className="font-mono font-semibold tracking-wider text-brand-900">{code}</span>. Tenants already renting from you enter it to join the app, so your phone number stays private.</p>
     </div>
   );
 }

@@ -16,18 +16,19 @@ export type ActiveRole = Exclude<Role, "caretaker">;
 export const menus: Record<ActiveRole, NavItem[]> = {
   tenant: [
     { href: "/tenant", label: "My home", icon: "key" },
-    { href: "/tenant/rent", label: "Rent & receipts", icon: "wallet" },
+    { href: "/tenant/rent", label: "Rent & receipts", icon: "wallet", group: "My tenancy" },
     { href: "/tenant/requests", label: "Repairs", icon: "wrench" },
     { href: "/tenant/lease", label: "Lease & documents", icon: "file" },
-    { href: "/tenant/applications", label: "Applications", icon: "clipboard" },
     { href: "/viewings", label: "Viewings", icon: "viewing" },
-    { href: "/tenant/stays", label: "My bookings", icon: "calendar" },
-    { href: "/orders", label: "My orders", icon: "bag" },
     { href: "/listings", label: "Find a home", icon: "search", group: "Explore" },
     { href: "/saved", label: "Saved homes & alerts", icon: "heart" },
     { href: "/stays", label: "Short stays", icon: "calendar" },
     { href: "/sale", label: "Land & property for sale", icon: "tag" },
     { href: "/services", label: "Book a service", icon: "sparkles" },
+    // Used now and then: folded under "More" unless one of them is open.
+    { href: "/tenant/applications", label: "Applications", icon: "clipboard", group: "More" },
+    { href: "/tenant/stays", label: "My bookings", icon: "calendar" },
+    { href: "/orders", label: "My orders", icon: "bag" },
     { href: "/build", label: "Build a home", icon: "hardHat" },
   ],
   // Landlords only look: money in, who has paid, statements and reports. The CasaVilla office does the work.
@@ -41,10 +42,10 @@ export const menus: Record<ActiveRole, NavItem[]> = {
   ],
   provider: [
     { href: "/provider", label: "Dashboard", icon: "home" },
-    { href: "/provider/jobs", label: "Jobs", icon: "briefcase" },
-    { href: "/provider/services", label: "My services", icon: "sparkles" },
-    { href: "/provider/products", label: "Items for sale", icon: "package" },
+    { href: "/provider/jobs", label: "Jobs", icon: "briefcase", group: "Work" },
     { href: "/provider/orders", label: "Orders", icon: "bag" },
+    { href: "/provider/services", label: "My services", icon: "sparkles", group: "My business" },
+    { href: "/provider/products", label: "Items for sale", icon: "package" },
     { href: "/provider/profile", label: "Business profile", icon: "store" },
   ],
   // Agents sell land and property and run short stays (never monthly rentals). Buyers and guests deal with CasaVilla.

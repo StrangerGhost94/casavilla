@@ -57,21 +57,21 @@ export default async function ManagerHome() {
       </div>
 
         <TodoList rows={[
-          { href: "/manager/approvals", count: toApprove, label: "Requests waiting for your approval", tone: "red" },
-          { href: "/manager/cash", count: cashToClose, label: "Days of cash to count & close", tone: "red" },
-          { href: "/manager/access-review", count: reviewDone ? 0 : 1, label: "Monthly access review due", tone: "gold" },
-          { href: "/manager/tenants", count: s.lateTenants, label: "Tenants behind on rent", tone: "red" },
-          { href: "/manager/people?status=pending", count: pending, label: "Landlords & providers to approve", tone: "blue" },
-          { href: "/manager/applications", count: pendingApps, label: "Applications & tenants to connect", tone: "blue" },
-          { href: "/manager/build", count: newBuild, label: "New build requests to call back", tone: "blue" },
-          { href: "/manager/sale?tab=review", count: saleReview, label: "Listings for sale to review", tone: "blue" },
-          { href: "/manager/sale?tab=reported", count: reported, label: "Listings reported by the public", tone: "red" },
-          { href: "/viewings", count: viewingAsks, label: "Viewing requests to confirm", tone: "blue" },
-          { href: "/manager/properties?show=verify", count: toVerify, label: "Listed properties to visit & verify", tone: "gold" },
-          { href: "/manager/jobs", count: unassigned, label: "Repairs with no provider", tone: "gold" },
-          { href: "/manager/efris", count: efrisMissing, label: "Payments waiting for an EFRIS receipt", tone: "gold" },
-          { href: "/manager/tenants#former", count: s.pastTenants, label: s.pastArrears ? `Former tenants who still owe (${ugx(s.pastArrears)})` : "Former tenants who still owe", tone: "gold" },
-          { href: "/manager/health", count: dataIssues, label: "Data checks needing attention", tone: "gold" },
+          { href: "/manager/approvals", count: toApprove, label: "Requests waiting for your approval", tone: "red", group: "Money" },
+          { href: "/manager/cash", count: cashToClose, label: "Days of cash to count & close", tone: "red", group: "Money" },
+          { href: "/manager/tenants", count: s.lateTenants, label: "Tenants behind on rent", tone: "red", group: "Money" },
+          { href: "/manager/efris", count: efrisMissing, label: "Payments waiting for an EFRIS receipt", tone: "gold", group: "Money" },
+          { href: "/manager/tenants#former", count: s.pastTenants, label: s.pastArrears ? `Former tenants who still owe (${ugx(s.pastArrears)})` : "Former tenants who still owe", tone: "gold", group: "Money" },
+          { href: "/manager/people?status=pending", count: pending, label: "Landlords & providers to approve", tone: "blue", group: "People" },
+          { href: "/manager/applications", count: pendingApps, label: "Applications & tenants to connect", tone: "blue", group: "People" },
+          { href: "/manager/build", count: newBuild, label: "New build requests to call back", tone: "blue", group: "People" },
+          { href: "/viewings", count: viewingAsks, label: "Viewing requests to confirm", tone: "blue", group: "People" },
+          { href: "/manager/sale?tab=review", count: saleReview, label: "Listings for sale to review", tone: "blue", group: "Listings & properties" },
+          { href: "/manager/sale?tab=reported", count: reported, label: "Listings reported by the public", tone: "red", group: "Listings & properties" },
+          { href: "/manager/properties?show=verify", count: toVerify, label: "Listed properties to visit & verify", tone: "gold", group: "Listings & properties" },
+          { href: "/manager/jobs", count: unassigned, label: "Repairs with no provider", tone: "gold", group: "Listings & properties" },
+          { href: "/manager/access-review", count: reviewDone ? 0 : 1, label: "Monthly access review due", tone: "gold", group: "Checks" },
+          { href: "/manager/health", count: dataIssues, label: "Data checks needing attention", tone: "gold", group: "Checks" },
         ]} />
       <Fold title="Tenants behind on rent" hint={s.lateTenants ? `${s.lateTenants} tenant${s.lateTenants === 1 ? "" : "s"} · ${ugx(s.arrears)}` : "Nobody is behind"} href="/manager/tenants?show=overdue">
         <TenantsTable where={{ status: "active" }} only="overdue" base="/manager/tenants" />

@@ -87,7 +87,7 @@ export async function PortalShell({ user, children }: { user: User; children: Re
         </header>
         {/* Desktop top bar */}
         <header className="no-print hidden items-center justify-end gap-3 px-8 pt-5 lg:flex">
-          {office && <SearchButton variant="desktop" />}
+          {(office || user.role === "tenant" || user.role === "landlord") && <SearchButton variant="desktop" office={office} />}
           <span className="text-sm text-stone-500">{greetingNow()}, <span className="font-semibold text-brand-900">{first}</span></span>
           <NotificationBell user={user} tone="dark" />
         </header>
@@ -96,7 +96,7 @@ export async function PortalShell({ user, children }: { user: User; children: Re
         </main>
       </div>
       <BottomNav tabs={tabs[user.role as ActiveRole]} />
-      {office && <CommandPalette superAdmin={user.superAdmin} />}
+      {(office || user.role === "tenant" || user.role === "landlord") && <CommandPalette role={user.role as "manager" | "tenant" | "landlord"} superAdmin={user.superAdmin} />}
       <InstallPrompt />
       <PullToRefresh />
     </div>

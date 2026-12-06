@@ -12,6 +12,7 @@ import { ConnectLandlordCard } from "@/components/Links";
 import { chargeLabel, payLabel } from "@/lib/rules";
 import { EfrisBadge } from "@/components/Efris";
 import { PushToggle } from "@/components/PushToggle";
+import { Fold } from "@/components/Dashboard";
 import { pushPublicKey } from "@/lib/push";
 
 
@@ -123,26 +124,6 @@ export default async function TenantHome() {
         </Link>
       )}
 
-      {/* Shortcuts */}
-      <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {shortcuts.map((s) => (
-          <Link key={s.href} href={s.href} className="flex flex-col items-center gap-1.5 rounded-2xl border border-stone-200/70 bg-white py-3 text-[11px] font-medium text-stone-700 shadow-card transition hover:-translate-y-0.5 hover:border-brand-200">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><s.icon className="h-[18px] w-[18px]" /></span> {s.label}
-          </Link>
-        ))}
-      </div>
-
-      {/* Landlord, one tap away */}
-      <div className="card mt-4 flex items-center gap-3 p-4">
-        <Avatar name={lease.landlord} className="h-10 w-10 text-xs" />
-        <div className="min-w-0 flex-1">
-          <div className="text-[11px] text-stone-500">Your property manager</div>
-          <div className="truncate text-sm font-semibold text-brand-950">{lease.landlord}</div>
-        </div>
-        {phone && <a href={`tel:+${phone}`} aria-label={`Call ${lease.landlord}`} className="btn-outline btn-sm px-2.5"><Phone className="h-4 w-4" /></a>}
-        {phone && <a href={`https://wa.me/${phone}`} aria-label={`WhatsApp ${lease.landlord}`} className="btn-outline btn-sm px-2.5"><MessageCircle className="h-4 w-4" /></a>}
-      </div>
-
       {/* Maintenance update */}
       {job && (
         <Link href={`/tenant/requests/${job.id}`} className="card mt-4 flex items-start gap-3 p-4 hover:border-brand-200">
@@ -159,26 +140,42 @@ export default async function TenantHome() {
         </Link>
       )}
 
-      {/* Recent payments */}
+      {/* Shortcuts: one row */}
+      <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+        {shortcuts.map((s) => (
+          <Link key={s.href} href={s.href} className="flex shrink-0 items-center gap-1.5 rounded-full border border-stone-200/70 bg-white px-3 py-2 text-xs font-medium text-stone-700 shadow-sm transition hover:border-brand-200">
+            <s.icon className="h-4 w-4 text-brand-700" /> {s.label}
+          </Link>
+        ))}
+      </div>
+
+      {/* Landlord, one tap away */}
+      <div className="card mt-4 flex items-center gap-3 p-4">
+        <Avatar name={lease.landlord} className="h-10 w-10 text-xs" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[11px] text-stone-500">Your property manager</div>
+          <div className="truncate text-sm font-semibold text-brand-950">{lease.landlord}</div>
+        </div>
+        {phone && <a href={`tel:+${phone}`} aria-label={`Call ${lease.landlord}`} className="btn-outline btn-sm px-2.5"><Phone className="h-4 w-4" /></a>}
+        {phone && <a href={`https://wa.me/${phone}`} aria-label={`WhatsApp ${lease.landlord}`} className="btn-outline btn-sm px-2.5"><MessageCircle className="h-4 w-4" /></a>}
+      </div>
+
+      {/* Recent payments, folded to one line */}
       {payments.length > 0 && (
-        <>
-          <SectionTitle title="Recent payments" href="/tenant/rent" />
-          <div className="card divide-y divide-stone-100 p-0">
+        <Fold title="Recent payments" hint={`${chargeLabel(payments[0].charge.kind, payments[0].charge.period)} · ${ugx(payments[0].amount)} · ${fmtDate(payments[0].paidAt)}`} href="/tenant/rent">
+          <div className="divide-y divide-stone-100">
             {payments.map((p) => (
-              <Link key={p.id} href={`/receipts/${p.id}`} className="flex items-center justify-between px-4 py-3 text-sm hover:bg-stone-50">
+              <Link key={p.id} href={`/receipts/${p.id}`} className="flex items-center justify-between px-1 py-2.5 text-sm hover:bg-stone-50">
                 <div>
                   <div className="font-medium text-stone-800">{chargeLabel(p.charge.kind, p.charge.period)}</div>
                   <div className="text-xs text-stone-500">{fmtDate(p.paidAt)} · {p.receiptNo}</div>
                   <div className="mt-0.5 empty:hidden"><EfrisBadge state={efrisState(p)} /></div>
                 </div>
-                <div className="text-right">
-                  <div className="font-semibold text-stone-800">{ugx(p.amount)}</div>
-                  <Badge>paid</Badge>
-                </div>
+                <div className="font-semibold text-stone-800">{ugx(p.amount)}</div>
               </Link>
             ))}
           </div>
-        </>
+        </Fold>
       )}
     </div>
   );

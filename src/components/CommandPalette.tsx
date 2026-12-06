@@ -8,7 +8,8 @@ import { Spinner } from "./Loaders";
 type Item = { group: string; label: string; sub?: string; href: string; icon?: string };
 
 /** Things the office does most, one keystroke away. */
-const ACTIONS: (Item & { superAdmin?: boolean; words?: string })[] = [
+type Action = Item & { superAdmin?: boolean; words?: string };
+const OFFICE: Action[] = [
   { group: "Quick actions", label: "Record a cash or bank payment", sub: "Find the tenant, then record it on their page", href: "/manager/tenants", icon: "wallet", words: "cash bank pay rent receipt" },
   { group: "Quick actions", label: "Add a property", href: "/manager/properties/new", icon: "building", words: "new house apartment units" },
   { group: "Quick actions", label: "New listing for sale", href: "/manager/sale/new", icon: "tag", words: "land plot sell" },
@@ -23,13 +24,32 @@ const ACTIONS: (Item & { superAdmin?: boolean; words?: string })[] = [
   { group: "Quick actions", label: "Access review", href: "/manager/access-review", icon: "users", superAdmin: true, words: "staff accounts review" },
 ];
 
+/** Tenants and landlords: their everyday jobs, one keystroke away (no searching other people's records). */
+const TENANT: Action[] = [
+  { group: "Quick actions", label: "Pay rent", sub: "Rent & receipts", href: "/tenant/rent", icon: "wallet", words: "pay rent mobile money momo balance" },
+  { group: "Quick actions", label: "Report a repair", href: "/tenant/requests/new", icon: "wrench", words: "repair broken fix leak issue" },
+  { group: "Quick actions", label: "My receipts", href: "/tenant/rent", icon: "receipt", words: "receipt paid proof" },
+  { group: "Quick actions", label: "Lease & documents", href: "/tenant/lease", icon: "file", words: "lease agreement contract document" },
+  { group: "Quick actions", label: "My viewings", href: "/viewings", icon: "viewing", words: "viewing visit" },
+  { group: "Quick actions", label: "Find a home", href: "/listings", icon: "search", words: "rent house apartment move" },
+  { group: "Quick actions", label: "Book a service", href: "/services", icon: "sparkles", words: "cleaning plumber electrician service" },
+];
+const LANDLORD: Action[] = [
+  { group: "Quick actions", label: "This month's statement", href: "/landlord/statements", icon: "receipt", words: "statement money share commission" },
+  { group: "Quick actions", label: "Tenants who haven't paid", href: "/landlord/tenants?show=owing", icon: "users", words: "owing overdue arrears late" },
+  { group: "Quick actions", label: "Financial reports", href: "/landlord/reports", icon: "chart", words: "report income year tax" },
+  { group: "Quick actions", label: "My properties", href: "/landlord/properties", icon: "building", words: "property units vacant" },
+  { group: "Quick actions", label: "Build or extend", href: "/build/start?kind=apartments", icon: "hardHat", words: "build construct extend units" },
+];
+const ACTIONS: Record<"manager" | "tenant" | "landlord", Action[]> = { manager: OFFICE, tenant: TENANT, landlord: LANDLORD };
+
 /** Opens the search from anywhere (the buttons in the header send this event). */
 export function openSearch() { window.dispatchEvent(new Event("cv-search")); }
 
-export function SearchButton({ variant }: { variant: "desktop" | "phone" }) {
+export function SearchButton({ variant, office = true }: { variant: "desktop" | "phone"; office?: boolean }) {
   return variant === "desktop" ? (
     <button type="button" onClick={openSearch} className="mr-auto flex w-full max-w-md items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-left text-sm text-stone-400 shadow-sm transition hover:border-stone-300">
-      <Search className="h-4 w-4" /> <span className="flex-1">Search tenants, receipts, properties…</span>
+      <Search className="h-4 w-4" /> <span className="flex-1">{office ? "Search tenants, receipts, properties…" : "Jump to…"}</span>
       <kbd className="rounded-md border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-mono text-[10px] text-stone-500">Ctrl K</kbd>
     </button>
   ) : (
@@ -39,8 +59,9 @@ export function SearchButton({ variant }: { variant: "desktop" | "phone" }) {
   );
 }
 
-/** Ctrl/⌘ K: find a tenant, person, receipt, property or listing, or jump to a common task. Office accounts only. */
-export function CommandPalette({ superAdmin }: { superAdmin: boolean }) {
+/** Ctrl/⌘ K: the office finds a tenant, person, receipt, property or listing; everyone jumps to a common task. */
+export function CommandPalette({ role, superAdmin }: { role: "manager" | "tenant" | "landlord"; superAdmin: boolean }) {
+  const office = role === "manager";
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -63,7 +84,7 @@ export function CommandPalette({ superAdmin }: { superAdmin: boolean }) {
 
   // Searches as you type, a moment after you stop.
   useEffect(() => {
-    if (q.trim().length < 2) { setHits([]); return; }
+    if (!office || q.trim().length < 2) { setHits([]); return; }
     const ctl = new AbortController();
     const t = setTimeout(async () => {
       setLoading(true);
@@ -74,13 +95,13 @@ export function CommandPalette({ superAdmin }: { superAdmin: boolean }) {
       setLoading(false);
     }, 180);
     return () => { clearTimeout(t); ctl.abort(); };
-  }, [q]);
+  }, [q, office]);
 
   const items = useMemo(() => {
     const words = q.trim().toLowerCase();
-    const actions = ACTIONS.filter((a) => (superAdmin || !a.superAdmin) && (!words || `${a.label} ${a.words ?? ""}`.toLowerCase().includes(words)));
+    const actions = ACTIONS[role].filter((a) => (superAdmin || !a.superAdmin) && (!words || `${a.label} ${a.words ?? ""}`.toLowerCase().includes(words)));
     return [...hits, ...(words ? actions.slice(0, 4) : actions)];
-  }, [hits, q, superAdmin]);
+  }, [hits, q, superAdmin, role]);
   useEffect(() => setSel(0), [items.length]);
 
   const go = useCallback((it?: Item) => { if (!it) return; setOpen(false); router.push(it.href); }, [router]);
@@ -92,7 +113,7 @@ export function CommandPalette({ superAdmin }: { superAdmin: boolean }) {
       <div role="dialog" aria-label="Search" className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-float animate-fade-up">
         <div className="flex items-center gap-2 border-b border-stone-100 px-4">
           <Search className="h-5 w-5 text-stone-400" />
-          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name, phone, receipt no. or a task…" aria-label="Search"
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={office ? "Type a name, phone, receipt no. or a task…" : "What do you want to do?"} aria-label="Search"
             className="h-14 flex-1 bg-transparent text-base outline-none placeholder:text-stone-400"
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(items.length - 1, s + 1)); }
@@ -102,7 +123,7 @@ export function CommandPalette({ superAdmin }: { superAdmin: boolean }) {
           <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-full p-1 text-stone-400 hover:text-stone-700"><X className="h-5 w-5" /></button>
         </div>
         <div className="max-h-[60vh] overflow-y-auto py-2">
-          {items.length === 0 && <div className="px-4 py-6 text-center text-sm text-stone-500">{loading ? <Spinner label="Searching…" /> : "Nothing found. Try a first name, a phone number or a receipt number."}</div>}
+          {items.length === 0 && <div className="px-4 py-6 text-center text-sm text-stone-500">{loading ? <Spinner label="Searching…" /> : office ? "Nothing found. Try a first name, a phone number or a receipt number." : "Nothing found. Try “rent”, “repair” or “statement”."}</div>}
           {items.map((it, i) => {
             const head = it.group !== lastGroup ? it.group : null;
             lastGroup = it.group;

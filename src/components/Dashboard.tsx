@@ -47,12 +47,21 @@ export function MiniStat({ href, icon, tone = "green", value, label, hint }: { h
 }
 
 /** "To do" list showing only rows with something waiting, or an all-clear card. */
-export function TodoList({ rows }: { rows: { href: string; count: number; label: string; tone: Tone }[] }) {
+export function TodoList({ rows }: { rows: { href: string; count: number; label: string; tone: Tone; group?: string }[] }) {
   const todo = rows.filter((r) => r.count > 0);
+  // Grouped by kind of work (Money, People…) so a long list scans quickly; groups with nothing waiting disappear.
+  const groups = [...new Set(todo.map((r) => r.group ?? ""))];
   return (
     <div>
       <SectionTitle title={todo.length ? `To do · ${todo.length}` : "To do"} />
-      {todo.length ? <AttentionList rows={todo} /> : (
+      {todo.length ? (groups.length > 1
+        ? <div className="space-y-3">{groups.map((g) => (
+            <div key={g}>
+              {g && <div className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-500">{g}</div>}
+              <AttentionList rows={todo.filter((r) => (r.group ?? "") === g)} />
+            </div>
+          ))}</div>
+        : <AttentionList rows={todo} />) : (
         <div className="card flex items-center gap-3 p-4">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-50 text-brand-700"><CheckCircle2 className="h-5 w-5" /></span>
           <div><div className="text-sm font-semibold text-brand-950">All caught up</div><div className="text-xs text-stone-500">Nothing is waiting on you right now.</div></div>
