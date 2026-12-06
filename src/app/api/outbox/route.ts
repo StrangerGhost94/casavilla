@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/seo";
 import { db, SERVICE_CATEGORIES } from "@/db";
 import { getUser } from "@/lib/auth";
 import { isUniqueViolation } from "@/lib/validate";
@@ -40,8 +41,12 @@ async function handle(kind: string, fd: FormData): Promise<Done> {
 
 export async function POST(req: Request) {
   // Only from CasaVilla's own pages (the session cookie is also SameSite).
+  // Compared with the address people actually use (the Host header, or APP_URL), never req.url: behind Railway's
+  // proxy that's the internal localhost:8080.
   const origin = req.headers.get("origin");
-  if (origin && origin !== new URL(req.url).origin) return Response.json({ error: "Not allowed" }, { status: 403 });
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").split(",")[0].trim();
+  const from = (() => { try { return origin ? new URL(origin).host : null; } catch { return "?"; } })();
+  if (from && ![host, new URL(SITE).host].includes(from)) return Response.json({ error: "Not allowed" }, { status: 403 });
   let fd: FormData;
   try { fd = await req.formData(); } catch { return Response.json({ error: "This couldn't be read" }, { status: 400 }); }
   const key = String(fd.get("key") ?? ""), kind = String(fd.get("kind") ?? "");
