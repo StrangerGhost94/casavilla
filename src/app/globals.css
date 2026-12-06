@@ -182,6 +182,12 @@ details > summary::-webkit-details-marker { display: none; }
     border-color .15s ease, box-shadow .15s ease, opacity .15s ease;
 }
 .btn:active:not(:disabled) { transform: scale(.95); transition-duration: .08s, .15s, .15s, .15s, .15s, .15s; }
+/* Tappable cards, rows and chips sink a little less than buttons (they're bigger), then spring back. */
+a.card, .tap {
+  transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), background-color .15s ease, color .15s ease,
+    border-color .15s ease, box-shadow .15s ease;
+}
+a.card:active, .tap:active { transform: scale(.98); transition-duration: .08s, .15s, .15s, .15s, .15s; }
 
 .success-tick { overflow: visible; }
 .success-tick-circle { fill: none; stroke: currentColor; stroke-width: 4; stroke-dasharray: 100; stroke-dashoffset: 0; opacity: .9; }
@@ -193,7 +199,7 @@ details > summary::-webkit-details-marker { display: none; }
   .success-tick-check { animation: cv-draw .19s cubic-bezier(.65, 0, .35, 1) .28s both; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .btn, .btn:active:not(:disabled) { transition: none; transform: none; }
+  .btn, .btn:active:not(:disabled), a.card, a.card:active, .tap, .tap:active { transition: none; transform: none; }
 }
 @keyframes cv-open { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes cv-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }

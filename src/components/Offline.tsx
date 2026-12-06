@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, CloudUpload, Loader2, WifiOff, XCircle } from "lucide-react";
+import { CloudUpload, Loader2, WifiOff, XCircle } from "lucide-react";
+import { SuccessTick } from "./Motion";
 import { clearAll, getSnapshot, kvGet, kvSet, outboxAll, outboxDel, outboxPut, sendOutbox, changed, OUTBOX_SYNC_TAG, type OutboxItem, type OutboxKind } from "@/lib/offline-idb";
 
 /* ------------------------------------------------------------------------------------------------------------
@@ -171,7 +172,7 @@ export function StatusPill() {
   const when = savedCopy ? new Date(savedCopy).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : null;
 
   let pill: { tone: string; icon: React.ReactNode; text: string } | null = null;
-  if (sent) pill = { tone: "bg-brand-800 text-white", icon: <CheckCircle2 className="h-3.5 w-3.5" />, text: sent };
+  if (sent) pill = { tone: "bg-brand-800 text-white", icon: <SuccessTick className="h-3.5 w-3.5" />, text: sent };
   else if (busy) pill = { tone: "bg-brand-800 text-white", icon: <Loader2 className="h-3.5 w-3.5 animate-spin" />, text: "Sending…" };
   else if (failed.length) pill = { tone: "bg-maroon-700 text-white", icon: <XCircle className="h-3.5 w-3.5" />, text: `${failed.length} couldn't be sent — tap` };
   else if (offline) pill = { tone: "bg-stone-800 text-white", icon: <WifiOff className="h-3.5 w-3.5" />, text: `Offline${when ? ` · saved ${when}` : ""}${waiting ? ` · ${waiting} waiting to send` : ""}` };

@@ -1,6 +1,7 @@
 "use client";
 import { startTransition, useActionState, useEffect, useState } from "react";
-import { CalendarDays, Check, Loader2, Share2 } from "lucide-react";
+import { CalendarDays, CloudUpload, Loader2, Share2 } from "lucide-react";
+import { SuccessTick } from "./Motion";
 import { countSaleView, sendSaleEnquiry } from "@/app/sale-actions";
 import { queue } from "./Offline";
 
@@ -22,7 +23,7 @@ export function SaleEnquiryForm({ listingId, me, title }: { listingId: number; m
   if (state?.ok || queued) {
     return (
       <div className="rounded-2xl bg-brand-50 p-4 text-sm text-brand-900">
-        <div className="flex items-center gap-2 font-semibold"><Check className="h-4 w-4" /> {queued ? "Saved — thank you" : "Sent — thank you"}</div>
+        <div className="flex items-center gap-2 font-semibold">{queued ? <CloudUpload className="h-4 w-4" /> : <SuccessTick className="h-5 w-5 text-brand-700" />} {queued ? "Saved — thank you" : "Sent — thank you"}</div>
         <p className="mt-1 text-brand-800">{queued ? "You're offline: it's saved on your phone and goes to CasaVilla as soon as you're back online. " : ""}CasaVilla will call you{viewing ? " to arrange the viewing" : ""}. Keep your phone near.</p>
       </div>
     );

@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/Motion";
 import Link from "next/link";
 import { ChevronRight, SlidersHorizontal } from "lucide-react";
 import { db } from "@/db";
@@ -72,7 +73,7 @@ export default async function ManagerPayments({ searchParams }: { searchParams: 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl bg-brand-900 p-5 text-white shadow-card sm:col-span-2">
           <div className="text-xs text-white/70">Collected{sp.from || sp.to ? ` ${sp.from ? fmtDate(new Date(`${sp.from}T12:00:00Z`)) : "…"} – ${sp.to ? fmtDate(new Date(`${sp.to}T12:00:00Z`)) : "today"}` : ", all time"}</div>
-          <div className="mt-1 text-2xl font-bold sm:text-3xl">{ugx(total)}</div>
+          <div className="mt-1 text-2xl font-bold sm:text-3xl"><RollingNumber text={ugx(total)} /></div>
           <div className="mt-1 text-xs text-white/60">{ok.length} successful payment{ok.length === 1 ? "" : "s"}</div>
           {total > 0 && (
             <>

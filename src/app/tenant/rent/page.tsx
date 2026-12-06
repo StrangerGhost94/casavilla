@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/Motion";
 import { paidAhead } from "@/lib/billing";
 import Link from "next/link";
 import { CalendarClock, CheckCircle2, Wallet } from "lucide-react";
@@ -30,7 +31,7 @@ export default async function TenantRent() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className={`col-span-2 rounded-2xl p-5 text-white shadow-card sm:col-span-1 sm:row-span-2 ${late ? "bg-maroon-600" : "bg-brand-900"}`}>
           <div className="text-xs text-white/70">{owed > 0 ? "Balance due" : "Balance"}</div>
-          <div className="mt-0.5 text-2xl font-bold">{ugx(owed)}</div>
+          <div className="mt-0.5 text-2xl font-bold"><RollingNumber text={ugx(owed)} /></div>
           <div className="mt-1 flex items-center gap-1 text-xs text-white/75">
             {next ? <><CalendarClock className="h-3.5 w-3.5" /> {chargeLabel(next.kind, next.period)} · {late ? "was due" : "due"} {fmtDate(next.dueDate)}</> : <><CheckCircle2 className="h-3.5 w-3.5" /> All paid up</>}
           </div>

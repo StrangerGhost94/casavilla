@@ -143,7 +143,7 @@ export default async function TenantHome() {
       {/* Shortcuts: one row */}
       <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {shortcuts.map((s) => (
-          <Link key={s.href} href={s.href} className="flex shrink-0 items-center gap-1.5 rounded-full border border-stone-200/70 bg-white px-3 py-2 text-xs font-medium text-stone-700 shadow-sm transition hover:border-brand-200">
+          <Link key={s.href} href={s.href} className="tap flex shrink-0 items-center gap-1.5 rounded-full border border-stone-200/70 bg-white px-3 py-2 text-xs font-medium text-stone-700 shadow-sm transition hover:border-brand-200">
             <s.icon className="h-4 w-4 text-brand-700" /> {s.label}
           </Link>
         ))}

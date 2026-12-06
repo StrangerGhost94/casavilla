@@ -1,3 +1,4 @@
+import { RollingNumber } from "@/components/Motion";
 import Link from "next/link";
 import { BadgeCheck, Clock, Eye, Package, ShoppingBag, Star, Wrench } from "lucide-react";
 import { providerStats } from "@/lib/insights";
@@ -52,7 +53,7 @@ export default async function ProviderHome() {
 
       <div className="mt-4 overflow-hidden rounded-2xl bg-brand-900 p-5 text-white shadow-card">
         <div className="text-xs text-white/70">Earnings this week</div>
-        <div className="mt-0.5 text-2xl font-bold">{ugx(earnings)}</div>
+        <div className="mt-0.5 text-2xl font-bold"><RollingNumber text={ugx(earnings)} /></div>
         <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-center text-xs">
           <div><div className="text-lg font-semibold text-gold-300">{weekJobs._count}</div><div className="text-white/60">Jobs this week</div></div>
           <div><div className="text-lg font-semibold text-gold-300">{done}</div><div className="text-white/60">Completed</div></div>

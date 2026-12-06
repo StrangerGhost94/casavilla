@@ -24,7 +24,7 @@ export function DashHeader({ title, children }: { title: string; children?: Reac
 export function CollectedCard({ href, collected, due, left }: { href: string; collected: number; due: number; left: number }) {
   const pct = due ? Math.min(100, Math.round((collected / due) * 100)) : 0;
   return (
-    <Link href={href} className="col-span-2 overflow-hidden rounded-2xl bg-brand-900 p-5 text-white shadow-card transition hover:bg-brand-950">
+    <Link href={href} className="tap col-span-2 overflow-hidden rounded-2xl bg-brand-900 p-5 text-white shadow-card hover:bg-brand-950">
       <div className="flex items-center justify-between text-xs text-white/70"><span>Collected this month</span>{due > 0 && <span className="font-semibold text-gold-300">{pct}%</span>}</div>
       <div className="mt-1 text-2xl font-bold sm:text-3xl"><RollingNumber text={ugx(collected)} /></div>
       <div className="mt-4 h-2 rounded-full bg-white/15"><div className="h-2 rounded-full bg-gold-400" style={{ width: `${pct}%` }} /></div>
@@ -75,7 +75,7 @@ export function TodoList({ rows }: { rows: { href: string; count: number; label:
 export function Fold({ title, hint, href, open = false, children }: { title: string; hint?: string; href?: string; open?: boolean; children: React.ReactNode }) {
   return (
     <details open={open} className="card group/fold mt-3 p-0">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm">
+      <summary className="tap flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm">
         <ChevronRight className="h-4 w-4 shrink-0 text-stone-400 transition group-open/fold:rotate-90" />
         <span className="font-semibold text-brand-950">{title}</span>
         {hint && <span className="min-w-0 flex-1 truncate text-xs text-stone-500">{hint}</span>}
