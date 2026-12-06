@@ -39,7 +39,7 @@ export default async function Profile() {
 
         <section className="mt-4">
           <h2 className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">Settings</h2>
-        <div className="card divide-y divide-stone-100 p-0">
+        <div className="card divide-y divide-stone-100 overflow-hidden p-0">
           {u.role !== "manager" && (
             // Same row style as the menu below; the picker only opens when tapped.
             <details className="group">

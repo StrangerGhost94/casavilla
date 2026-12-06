@@ -1,6 +1,6 @@
 "use client";
 import { useId, useSyncExternalStore } from "react";
-import { Moon, Smartphone, Sun } from "lucide-react";
+import { Check, ChevronRight, Moon, Smartphone, Sun } from "lucide-react";
 
 /**
  * Profile → Appearance: Automatic (follows the phone), Light or Dark. Saved on this device; layout.tsx applies it
@@ -13,9 +13,9 @@ import { Moon, Smartphone, Sun } from "lucide-react";
 type Theme = "auto" | "light" | "dark";
 const KEY = "cv-theme";
 const OPTIONS = [
-  { value: "auto", label: "Auto", Icon: Smartphone },
-  { value: "light", label: "Light", Icon: Sun },
-  { value: "dark", label: "Dark", Icon: Moon },
+  { value: "auto", label: "Automatic", hint: "Matches your phone's setting", Icon: Smartphone },
+  { value: "light", label: "Light", hint: "Always light", Icon: Sun },
+  { value: "dark", label: "Dark", hint: "Always dark, easier at night", Icon: Moon },
 ] as const;
 
 const listeners = new Set<() => void>();
@@ -57,24 +57,31 @@ export function ThemeChoice() {
     notify();
   };
 
+  const now = theme === null ? "\u00a0" : theme === "auto" ? `Automatic · ${dark ? "dark" : "light"} now` : theme === "light" ? "Light" : "Dark";
   return (
-    <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700" aria-hidden><Moon className="h-[18px] w-[18px]" /></span>
-      <span className="min-w-[10rem] flex-1">
-        <span id={`${name}-label`} className="block text-sm font-medium text-stone-800">Appearance</span>
-        <span id={`${name}-hint`} className="block text-xs text-stone-500" aria-live="polite">
-          {theme === null ? " " : theme === "auto" ? `Follows your phone · ${dark ? "dark" : "light"} now` : `Always ${theme}`}
+    // Same row as the other settings: what it's set to underneath, the arrow, and the choices when tapped.
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-stone-50">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700" aria-hidden><Moon className="h-[18px] w-[18px]" /></span>
+        <span className="min-w-0 flex-1">
+          <span id={`${name}-label`} className="block truncate text-sm font-medium text-stone-800">Appearance</span>
+          <span className="block truncate text-xs text-stone-500" aria-live="polite">{now}</span>
         </span>
-      </span>
-      <div role="radiogroup" aria-labelledby={`${name}-label`} aria-describedby={`${name}-hint`} className="ml-12 flex rounded-xl border border-stone-200 bg-stone-50 p-0.5 sm:ml-0">
-        {OPTIONS.map(({ value, label, Icon }) => (
-          <label key={value}
-            className="relative flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-stone-600 transition hover:text-brand-900 has-[:checked]:bg-brand-800 has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-400 has-[:focus-visible]:ring-offset-1">
+        <ChevronRight className="h-4 w-4 shrink-0 text-stone-400 transition group-open:rotate-90" aria-hidden />
+      </summary>
+      <div role="radiogroup" aria-labelledby={`${name}-label`} className="divide-y divide-stone-100 border-t border-stone-100">
+        {OPTIONS.map(({ value, label, hint, Icon }) => (
+          <label key={value} className="flex cursor-pointer items-center gap-3 py-3 pl-[4.25rem] pr-4 transition hover:bg-stone-50 has-[:focus-visible]:bg-brand-50">
             <input type="radio" name={name} value={value} checked={theme === value} onChange={() => choose(value)} className="sr-only" />
-            <Icon className="h-3.5 w-3.5" aria-hidden />{label}
+            <Icon className="h-[18px] w-[18px] shrink-0 text-stone-500" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-stone-800">{label}</span>
+              <span className="block text-xs text-stone-500">{value === "auto" ? `${hint} (${dark ? "dark" : "light"} now)` : hint}</span>
+            </span>
+            {theme === value && <Check className="h-5 w-5 shrink-0 text-brand-700" aria-hidden />}
           </label>
         ))}
       </div>
-    </div>
+    </details>
   );
 }
