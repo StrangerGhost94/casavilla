@@ -5,7 +5,7 @@ import { CategoryIcon } from "@/lib/icons";
 import { Empty } from "@/components/ui";
 import { PhotoPicker, Submit } from "@/components/client";
 import { createRequest } from "../../actions";
-import { OfflineRepairForm } from "@/components/OfflineRepair";
+import { OutboxForm } from "@/components/Offline";
 import { activeLease } from "../../lib";
 
 export default async function NewRequest() {
@@ -13,7 +13,7 @@ export default async function NewRequest() {
   const lease = await activeLease(u.id);
   if (!lease) return <Empty title="No active lease">You can still <Link href="/services" className="link">book a provider directly</Link>.</Empty>;
   return (
-    <OfflineRepairForm action={createRequest} className="mx-auto max-w-2xl space-y-6">
+    <OutboxForm kind="repair" action={createRequest} titleField="title" saved="will be sent to CasaVilla automatically as soon as you're back online." className="mx-auto max-w-2xl space-y-6">
       <p className="hidden text-sm text-stone-500 lg:block">{lease.property} · Unit {lease.unit}</p>
       <section>
         <h2 className="h2 mb-3">What&apos;s the issue?</h2>
@@ -55,6 +55,6 @@ export default async function NewRequest() {
       </section>
 
       <Submit className="btn-primary btn-lg w-full" pendingText="Sending…">Submit request</Submit>
-    </OfflineRepairForm>
+    </OutboxForm>
   );
 }

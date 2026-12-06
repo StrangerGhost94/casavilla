@@ -1605,3 +1605,17 @@ model ListingReport {
   @@index([listingId, status])
   @@map("listing_reports")
 }
+
+/// Things people did offline (repair reports, viewing requests, enquiries) arrive later from the phone's outbox, maybe
+/// more than once (retries). Each carries a key made on the phone; the first arrival is handled and kept here, and any
+/// repeat gets the same answer instead of a duplicate.
+model OutboxReceipt {
+  key       String   @id
+  userId    Int?     @map("user_id")
+  kind      String
+  resultId  Int?     @map("result_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("outbox_receipts")
+}

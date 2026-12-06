@@ -26,7 +26,6 @@
   <h1>Can't reach CasaVilla</h1>
   <p>Check your data or Wi-Fi. If other apps work, your network may be having trouble reaching us — switching between Wi-Fi and mobile data usually helps.</p>
   <button id="retry" type="button">Try again</button>
-  <a id="saved" href="/app" style="display:none;margin-top:14px;color:#ddbb66;font-weight:600;font-size:14px">Open my saved home</a>
   <small>We'll reconnect automatically.</small>
 </main>
 <script>
@@ -34,10 +33,7 @@
   var b = document.getElementById("retry");
   function go() { b.textContent = "Connecting…"; location.reload(); }
   b.onclick = go;
-  // A tenant or landlord who used the app before has their own screens saved: offer them.
-  if (window.caches) caches.open("cv-private-v1").then(function (c) { return c.match("/__cv/home"); }).then(function (r) { return r && r.text(); }).then(function (home) {
-    if (home) { var a = document.getElementById("saved"); a.href = home; a.style.display = "block"; }
-  }).catch(function () {});
+  // (A tenant or landlord with data saved on the phone gets their own offline screens instead of this page.)
   window.addEventListener("online", go);
   setInterval(function () {
     fetch("/manifest.webmanifest", { cache: "no-store" }).then(function (r) { if (r.ok) go(); }).catch(function () {});

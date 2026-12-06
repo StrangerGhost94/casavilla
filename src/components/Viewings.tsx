@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OutboxForm } from "./Offline";
 import { CalendarCheck, CalendarClock, MessageCircle, Phone } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/db";
@@ -45,14 +46,14 @@ export async function ViewingBox({ unitId, saleListingId, hostId, next }: { unit
           <Link href="/viewings" className="mt-1 inline-block text-xs font-semibold text-brand-700 hover:underline">Manage on Viewings →</Link>
         </div>
       ) : (
-        <form action={requestViewing} className="space-y-2">
+        <OutboxForm kind="viewing" action={requestViewing} title="Viewing request" saved="will be sent to the landlord as soon as you're back online." className="space-y-2">
           {unitId && <input type="hidden" name="unitId" value={unitId} />}
           {saleListingId && <input type="hidden" name="saleListingId" value={saleListingId} />}
           <TimeFields />
           <input name="note" maxLength={500} className="input" placeholder="Anything they should know? (optional)" />
           <Submit className="btn-outline w-full" pendingText="Sending…" doneText="Requested">Request this time</Submit>
           <p className="text-center text-[11px] text-stone-400">The landlord confirms or suggests another time. You&apos;ll get a reminder.</p>
-        </form>
+        </OutboxForm>
       )}
     </div>
   );

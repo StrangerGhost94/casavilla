@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { RepairOutbox } from "@/components/OfflineRepair";
+import { OfflineSync } from "@/components/Offline";
 import { after } from "next/server";
 import { runHousekeeping } from "@/lib/housekeeping";
 import { LogOut } from "lucide-react";
@@ -48,10 +48,8 @@ export async function PortalShell({ user, children }: { user: User; children: Re
   const first = user.name.split(" ")[0];
   return (
     <div className="portal-shell min-h-screen lg:flex">
-      {/* Tells the offline helper (public/sw.js) whose screen this is: it keeps tenant and landlord screens on their
-          phone for offline use, and wipes them when someone else signs in. */}
-      <span hidden data-cv-who={`${user.role}:${user.id}`} />
-      {user.role === "tenant" && <RepairOutbox />}
+      {/* Keeps a tenant's or landlord's own data on the phone for offline use (components/Offline.tsx). */}
+      <OfflineSync who={`${user.role}:${user.id}`} role={user.role} />
       {/* Desktop sidebar */}
       <aside className="no-print hidden bg-brand-900 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col">
         {/* The logo's red and green need a light ground to read on the dark sidebar. */}

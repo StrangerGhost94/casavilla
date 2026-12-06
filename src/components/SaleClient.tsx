@@ -2,6 +2,7 @@
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { CalendarDays, Check, Loader2, Share2 } from "lucide-react";
 import { countSaleView, sendSaleEnquiry } from "@/app/sale-actions";
+import { queue } from "./Offline";
 
 /** Counts a view once per browser session (not on every refresh). */
 export function SaleViewCounter({ id }: { id: number }) {
@@ -16,18 +17,25 @@ export function SaleViewCounter({ id }: { id: number }) {
 export function SaleEnquiryForm({ listingId, me, title }: { listingId: number; me: { name: string; phone: string } | null; title: string }) {
   const [state, action, pending] = useActionState(sendSaleEnquiry, undefined);
   const [viewing, setViewing] = useState(true);
+  const [queued, setQueued] = useState(false);
   const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
-  if (state?.ok) {
+  if (state?.ok || queued) {
     return (
       <div className="rounded-2xl bg-brand-50 p-4 text-sm text-brand-900">
-        <div className="flex items-center gap-2 font-semibold"><Check className="h-4 w-4" /> Sent — thank you</div>
-        <p className="mt-1 text-brand-800">CasaVilla will call you{viewing ? " to arrange the viewing" : ""}. Keep your phone near.</p>
+        <div className="flex items-center gap-2 font-semibold"><Check className="h-4 w-4" /> {queued ? "Saved — thank you" : "Sent — thank you"}</div>
+        <p className="mt-1 text-brand-800">{queued ? "You're offline: it's saved on your phone and goes to CasaVilla as soon as you're back online. " : ""}CasaVilla will call you{viewing ? " to arrange the viewing" : ""}. Keep your phone near.</p>
       </div>
     );
   }
   return (
     // Submitted by hand so an error doesn't wipe what the buyer typed.
-    <form onSubmit={(e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => action(fd)); }} className="space-y-2.5">
+    <form data-offline-ok onSubmit={(e) => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      // Offline: kept on the phone and sent when the connection is back.
+      if (!navigator.onLine) { queue("enquiry", `${viewing ? "Viewing request" : "Question"}: ${title}`, fd).then(() => setQueued(true)).catch(() => {}); return; }
+      startTransition(() => action(fd));
+    }} className="space-y-2.5">
       <input type="hidden" name="listingId" value={listingId} />
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
         <button type="button" onClick={() => setViewing(true)} className={`rounded-lg py-1.5 ${viewing ? "bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>Book a viewing</button>

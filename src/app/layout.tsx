@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { OfflineNote } from "@/components/OfflineNote";
+import { StatusPill } from "@/components/Offline";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { Suspense } from "react";
@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Applies the Appearance choice (Profile) before the page draws, so it never flashes the wrong theme. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body>{children}<Suspense fallback={null}><Flash /></Suspense><RegisterSW /><OfflineNote /><StandaloneFileLinks /><ViewportFix /><WebVitals /></body>
+      <body>{children}<Suspense fallback={null}><Flash /></Suspense><RegisterSW /><StatusPill /><StandaloneFileLinks /><ViewportFix /><WebVitals /></body>
     </html>
   );
 }
