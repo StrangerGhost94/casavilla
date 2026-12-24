@@ -11,19 +11,22 @@
  * colours read a CSS variable first (--cv-ink-<hex>); those light backgrounds set it back to the original
  * colour, and everything inside them inherits it.
  *
+ * Surfaces are neutral charcoal with a hint of green, and get lighter the closer they are to you (page, card,
+ * chosen tab). Green is kept for what can be tapped, for "done", and for the headers.
+ *
  * Printing always uses the light design.
  */
 
 const BG = {
-  "#ffffff": "#13241c", // cards (only when opaque; white/10 overlays on green stay as they are)
-  "#f6f4ee": "#0c1a14", // cream: the page
-  "#efece3": "#10211a", // cream-100
-  "#fafaf9": "#172a21", // stone-50
-  "#f5f5f4": "#1b3027", // stone-100
-  "#e7e5e4": "#24392f", // stone-200
-  "#d6d3d1": "#2f463a", // stone-300
-  "#eef5f1": "#163126", // brand-50
-  "#d9eae1": "#1c3a2d", // brand-100
+  "#ffffff": "#1c201e", // cards (only when opaque; white/10 overlays on green stay as they are)
+  "#f6f4ee": "#0f1211", // cream: the page
+  "#efece3": "#141816", // cream-100
+  "#fafaf9": "#222725", // stone-50
+  "#f5f5f4": "#272c2a", // stone-100
+  "#e7e5e4": "#333937", // stone-200
+  "#d6d3d1": "#414845", // stone-300
+  "#eef5f1": "#1b2d24", // brand-50
+  "#d9eae1": "#203b2e", // brand-100
   "#b3d4c3": "#24493a", // brand-200
   "#7fb59b": "#2f5c49", // brand-300
   "#fbf6ea": "#2a2415", // gold-50
@@ -34,18 +37,28 @@ const BG = {
   "#fffbeb": "#2c2312", // amber-50
 };
 
+// Solid greens on small things you tap or that say "done" (main buttons, ticks, chosen chips): brighter, or they
+// sink into a dark page. White text stays readable on them (over 4.5:1). Only flat backgrounds: gradients, and the
+// deeper 900 and 950 of headers and money cards, keep the rich brand green.
+const SOLID = {
+  "#124331": "#1f7a55", // brand-800
+  "#17523b": "#1f7a55", // brand-700
+  "#1d6146": "#2a8f66", // brand-600 (progress bars)
+  "#2a7556": "#2a8f66", // brand-500
+};
+
 const TEXT = {
-  "#1c1917": "#eef3ef", // stone-900
-  "#292524": "#e6ece8", // stone-800
-  "#44403c": "#cdd8d1", // stone-700
-  "#57534e": "#b3c2b9", // stone-600
-  "#78716c": "#97a99e", // stone-500
-  "#a8a29e": "#7a8c82", // stone-400
-  "#625b56": "#97a99e", // stone-500 as text (tailwind.config.ts)
-  "#706a65": "#7f9187", // stone-400 as text
-  "#d6d3d1": "#5c6f65", // stone-300
-  "#09251b": "#ecf5ef", // brand-950
-  "#0e3628": "#e3efe8", // brand-900
+  "#1c1917": "#f1f3f2", // stone-900
+  "#292524": "#e7eae8", // stone-800
+  "#44403c": "#d0d5d2", // stone-700
+  "#57534e": "#b7bdba", // stone-600
+  "#78716c": "#9fa6a2", // stone-500
+  "#a8a29e": "#929995", // stone-400
+  "#625b56": "#9fa6a2", // stone-500 as text (tailwind.config.ts)
+  "#706a65": "#929995", // stone-400 as text
+  "#d6d3d1": "#656c68", // stone-300
+  "#09251b": "#f1f5f3", // brand-950
+  "#0e3628": "#e8efeb", // brand-900
   "#124331": "#cfe6da", // brand-800
   "#17523b": "#8fd0b0", // brand-700
   "#1d6146": "#7fc4a2", // brand-600
@@ -58,22 +71,25 @@ const TEXT = {
   "#075985": "#a3d1f5", // sky-800
   "#b45309": "#e8c06a", // amber-700
   "#92400e": "#efcd80", // amber-800
-  "#9ca3af": "#7a8c82", // Tailwind's default placeholder colour
+  "#9ca3af": "#929995", // Tailwind's default placeholder colour
 };
 
 const BORDER = {
-  "#ffffff": "#24392f", // white borders (opaque only)
-  "#f5f5f4": "#1f3329", // stone-100
-  "#e7e5e4": "#2a4035", // stone-200
-  "#d6d3d1": "#3a5246", // stone-300
+  "#ffffff": "#333937", // white borders (opaque only)
+  "#f5f5f4": "#292e2c", // stone-100
+  "#e7e5e4": "#343a37", // stone-200
+  "#d6d3d1": "#4a514e", // stone-300
   "#d9eae1": "#22473a", // brand-100
   "#b3d4c3": "#2d5a47", // brand-200
   "#7fb59b": "#3f7560", // brand-300
   "#e9d397": "#5a4a22", // gold-200
   "#f9d7d4": "#5a2a24", // maroon-100
   "#f4e8c9": "#3a3019", // gold-100 (rings)
-  "#f0eee9": "#1f3329", // phone table rows (globals.css)
-  "#e5e7eb": "#24392f", // Tailwind's default border colour (a plain "border" with no colour class)
+  "#124331": "#2a8f66", // brand-800 (chosen options)
+  "#17523b": "#2a8f66", // brand-700
+  "#1d6146": "#2a8f66", // brand-600
+  "#f0eee9": "#292e2c", // phone table rows (globals.css)
+  "#e5e7eb": "#333937", // Tailwind's default border colour (a plain "border" with no colour class)
 };
 
 const ROLE = {
@@ -137,7 +153,7 @@ function mapValue(prop, value) {
   if (!found.length) return { value, lightBg: null };
   let changed = false, lightBg = null, result = "", last = 0;
   for (const c of found) {
-    let dark = table[c.hex];
+    let dark = table[c.hex] ?? (prop === "background-color" ? SOLID[c.hex] : undefined);
     // Faint white (under 50%) is a highlight on green headers or photos: leave it alone. Mostly-white
     // (bg-white/70, /90, /95) is a surface - sticky bars, empty states, buttons over photos - so it turns dark too.
     if (dark && c.hex === "#ffffff" && (role === "border" ? !isOpaque(c.alpha) : alphaOf(c.alpha) < 0.5)) dark = null;

@@ -297,7 +297,7 @@ function LandlordViews({ d, view, goTo }: { d: LandlordSnapshot; view: View; goT
     return (
       <>
         <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
-          {d.statements.map((x, i) => <button key={x.month} type="button" onClick={() => setWhich(i)} className={`rounded-lg py-1.5 ${which === i ? "bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>{x.label}</button>)}
+          {d.statements.map((x, i) => <button key={x.month} type="button" onClick={() => setWhich(i)} className={`rounded-lg py-1.5 ${which === i ? "tab-on bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>{x.label}</button>)}
         </div>
         <Card className="divide-y divide-stone-100 p-0">
           <Row left="Rent and other income" right={<b className="text-sm">{ugx(st.income)}</b>} />

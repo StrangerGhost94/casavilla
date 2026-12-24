@@ -61,7 +61,7 @@ export function MarketSearch() {
       <div className="grid grid-cols-4 gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
         {(Object.keys(MODES) as Mode[]).map((k) => (
           <button key={k} type="button" onClick={() => pick(k)} aria-pressed={mode === k}
-            className={`rounded-lg py-1.5 transition ${mode === k ? "bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>{MODES[k].label}</button>
+            className={`rounded-lg py-1.5 transition ${mode === k ? "tab-on bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>{MODES[k].label}</button>
         ))}
       </div>
       <div className="mt-1.5 flex flex-col gap-1.5 md:flex-row md:items-stretch">

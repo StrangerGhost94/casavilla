@@ -47,7 +47,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         <nav aria-label="Filter notifications" className="mb-4 flex gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
           {[["", "All"], ["unread", `Unread${unread ? ` (${unread})` : ""}`]].map(([k, label]) => (
             <Link key={k} href={k ? `/notifications?show=${k}` : "/notifications"}
-              className={`flex-1 rounded-lg px-3 py-2 text-center transition ${(k === "unread") === unreadOnly ? "bg-white text-brand-900 shadow-card" : "text-stone-500 hover:text-stone-800"}`}>{label}</Link>
+              className={`flex-1 rounded-lg px-3 py-2 text-center transition ${(k === "unread") === unreadOnly ? "tab-on bg-white text-brand-900 shadow-card" : "text-stone-500 hover:text-stone-800"}`}>{label}</Link>
           ))}
         </nav>
 

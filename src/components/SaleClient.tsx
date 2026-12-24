@@ -39,8 +39,8 @@ export function SaleEnquiryForm({ listingId, me, title }: { listingId: number; m
     }} className="space-y-2.5">
       <input type="hidden" name="listingId" value={listingId} />
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
-        <button type="button" onClick={() => setViewing(true)} className={`rounded-lg py-1.5 ${viewing ? "bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>Book a viewing</button>
-        <button type="button" onClick={() => setViewing(false)} className={`rounded-lg py-1.5 ${!viewing ? "bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>Ask a question</button>
+        <button type="button" onClick={() => setViewing(true)} className={`rounded-lg py-1.5 ${viewing ? "tab-on bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>Book a viewing</button>
+        <button type="button" onClick={() => setViewing(false)} className={`rounded-lg py-1.5 ${!viewing ? "tab-on bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>Ask a question</button>
       </div>
       {viewing && <input type="hidden" name="wantsViewing" value="on" />}
       {!me && (

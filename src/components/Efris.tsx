@@ -329,7 +329,7 @@ export async function EfrisPage({ viewer, tab: askedTab, show }: { viewer: User;
       <nav className="flex gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold" aria-label="EFRIS sections">
         {tabs.map(([k, label, n]) => (
           <Link key={k} href={`${base}?tab=${k}`} aria-current={tab === k ? "page" : undefined}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 transition ${tab === k ? "bg-white text-brand-900 shadow-card" : "text-stone-500 hover:text-stone-800"}`}>
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 transition ${tab === k ? "tab-on bg-white text-brand-900 shadow-card" : "text-stone-500 hover:text-stone-800"}`}>
             {label}{n ? <span className="rounded-full bg-gold-100 px-1.5 text-[11px] text-gold-700">{n}</span> : null}
           </Link>
         ))}

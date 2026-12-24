@@ -17,11 +17,16 @@
   /* The logo swaps to its white-lettered version, except on paper. */
   :root:not([data-theme="light"]) .cv-logo-on-light:not(.cv-light *) { display: none; }
   :root:not([data-theme="light"]) .cv-logo-on-dark:not(.cv-light *) { display: block; }
+  /* The chosen tab is lifted (lighter than its track); a main button gets lighter, not darker, under the mouse. */
+  :root:not([data-theme="light"]) .tab-on:not(.cv-light *) { background-color: #414845; color: #fff; }
+  :root:not([data-theme="light"]) .btn-primary:hover:not(.cv-light *) { background-color: #238059; }
 }
 @media screen {
   :root[data-theme="dark"] .cv-light { color-scheme: light; color: #292524; }
   :root[data-theme="dark"] .cv-logo-on-light:not(.cv-light *) { display: none; }
   :root[data-theme="dark"] .cv-logo-on-dark:not(.cv-light *) { display: block; }
+  :root[data-theme="dark"] .tab-on:not(.cv-light *) { background-color: #414845; color: #fff; }
+  :root[data-theme="dark"] .btn-primary:hover:not(.cv-light *) { background-color: #238059; }
 }
 body { @apply bg-cream font-sans text-stone-800 antialiased; -webkit-tap-highlight-color: transparent; }
 /* Every page fills the whole screen, even with little content. On iPhone, a page shorter than the screen

@@ -30,7 +30,7 @@ export function BuildPayForm({ siteId, stages, defaultStageId, phone, max }: {
       {stage && stage.balance > max && <p className="text-xs text-stone-500">Mobile Money takes up to UGX {fmt(max)} per payment — pay this stage in parts, or by bank transfer.</p>}
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
         {(["mtn", "airtel"] as const).map((n) => (
-          <button key={n} type="button" onClick={() => setNetwork(n)} aria-pressed={network === n} className={`rounded-lg py-1.5 ${network === n ? "bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>{n === "mtn" ? "MTN MoMo" : "Airtel Money"}</button>
+          <button key={n} type="button" onClick={() => setNetwork(n)} aria-pressed={network === n} className={`rounded-lg py-1.5 ${network === n ? "tab-on bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>{n === "mtn" ? "MTN MoMo" : "Airtel Money"}</button>
         ))}
       </div>
       <label className="block"><span className="label">Mobile Money number</span>
