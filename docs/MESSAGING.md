@@ -38,7 +38,7 @@ deletion requests, and changes to office accounts. Phone numbers and emails are 
 
 1. In Telegram, open **@BotFather**, send `/newbot`, and choose a name and a username ending in `bot`.
 2. Put the token it gives you in Railway as `TELEGRAM_BOT_TOKEN` (never in chat or in the code), and redeploy.
-3. Each super admin: Profile → Telegram alerts → Connect Telegram → press **Start**. "Send a test" checks it.
+3. Each super admin: Profile → Telegram alerts → Connect Telegram → press **Start**. The bot replies "you're connected".
 
 Nothing can be approved from Telegram; the button opens CasaVilla. `/stop` turns alerts off. If the token ever leaks,
 send `/revoke` to @BotFather, change the Railway variable, and connect again.

@@ -4,7 +4,7 @@ import { grouped, menuFor, roleLabel } from "@/lib/nav";
 import { changePassword, logout, saveMessagePrefs, signOutOthers } from "@/app/actions";
 import { db } from "@/db";
 import { telegramConfigured } from "@/lib/telegram";
-import { connectTelegram, stopTelegram, testTelegram } from "@/app/telegram-actions";
+import { connectTelegram, stopTelegram } from "@/app/telegram-actions";
 import { PushToggle } from "@/components/PushToggle";
 import { ThemeChoice } from "@/components/ThemeChoice";
 import { pushPublicKey } from "@/lib/push";
@@ -76,10 +76,7 @@ export default async function Profile() {
               <div className="space-y-3 border-t border-stone-100 px-4 pb-4 pt-3">
                 <p className="text-sm text-stone-600">Get the important things on Telegram: approvals, new landlords and agents, urgent repairs, rent over 30 days late and changes to office accounts. Phone numbers and emails are left out.</p>
                 {telegramOn ? (
-                  <div className="flex flex-wrap gap-2">
-                    <form action={testTelegram}><Submit className="btn-outline btn-sm">Send a test</Submit></form>
-                    <form action={stopTelegram}><Submit className="btn-outline btn-sm text-maroon-600">Disconnect</Submit></form>
-                  </div>
+                  <form action={stopTelegram}><Submit className="btn-outline btn-sm text-maroon-600">Disconnect</Submit></form>
                 ) : (
                   <form action={connectTelegram} className="space-y-2">
                     <Submit className="btn-primary btn-sm">Connect Telegram</Submit>
