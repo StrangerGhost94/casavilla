@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/Back";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Prisma } from "@prisma/client";
@@ -78,7 +79,7 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
 
   return (
     <div>
-      <Link href={back} className="link hidden text-sm lg:inline">← Back</Link>
+      <BackLink href={back} className="link hidden text-sm lg:inline">← Back</BackLink>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="h1">{j.title}</h1>

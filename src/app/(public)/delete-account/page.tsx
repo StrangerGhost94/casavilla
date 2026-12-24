@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/Back";
 import Link from "next/link";
 import { CheckCircle2, Trash2 } from "lucide-react";
 import { getUser } from "@/lib/auth";
@@ -16,6 +17,7 @@ export default async function DeleteAccount({ searchParams }: { searchParams: Pr
   const blockers = me ? await deletionBlockers(me) : [];
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
+      {me && <BackLink href="/profile" className="link mb-3 inline-block text-sm max-md:hidden">← Back</BackLink>}
       <h1 className="text-2xl font-bold text-brand-950">Delete your CasaVilla account</h1>
       {sp.done && <div className="card mt-4 flex items-start gap-3 border-brand-100 bg-brand-50/60 text-sm"><CheckCircle2 className="h-6 w-6 shrink-0 text-brand-700" /><div><b>Your account is deleted.</b> Your details have been erased and you&apos;ve been signed out.</div></div>}
       {sp.sent && <div className="card mt-4 flex items-start gap-3 border-brand-100 bg-brand-50/60 text-sm"><CheckCircle2 className="h-6 w-6 shrink-0 text-brand-700" /><div><b>Request received.</b> CasaVilla will delete your account within 7 days and contact you to confirm.</div></div>}

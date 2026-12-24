@@ -1,6 +1,7 @@
 "use client";
 import { useId, useSyncExternalStore } from "react";
-import { Check, ChevronRight, Moon, Smartphone, Sun } from "lucide-react";
+import { Check, Moon, Smartphone, Sun } from "lucide-react";
+import { SettingRow } from "./Back";
 
 /**
  * Profile → Appearance: Automatic (follows the phone), Light or Dark. Saved on this device; layout.tsx applies it
@@ -60,15 +61,7 @@ export function ThemeChoice() {
   const now = theme === null ? "\u00a0" : theme === "auto" ? `Automatic · ${dark ? "dark" : "light"} now` : theme === "light" ? "Light" : "Dark";
   return (
     // Same row as the other settings: what it's set to underneath, the arrow, and the choices when tapped.
-    <details className="group">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-stone-50">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700" aria-hidden><Moon className="h-[18px] w-[18px]" /></span>
-        <span className="min-w-0 flex-1">
-          <span id={`${name}-label`} className="block truncate text-sm font-medium text-stone-800">Appearance</span>
-          <span className="block truncate text-xs text-stone-500" aria-live="polite">{now}</span>
-        </span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-stone-400 transition group-open:rotate-90" aria-hidden />
-      </summary>
+    <SettingRow id="appearance" icon={<Moon className="h-[18px] w-[18px]" />} title="Appearance" titleId={`${name}-label`} detail={now}>
       <div role="radiogroup" aria-labelledby={`${name}-label`} className="divide-y divide-stone-100 border-t border-stone-100">
         {OPTIONS.map(({ value, label, hint, Icon }) => (
           <label key={value} className="flex cursor-pointer items-center gap-3 py-3 pl-[4.25rem] pr-4 transition hover:bg-stone-50 has-[:focus-visible]:bg-brand-50">
@@ -82,6 +75,6 @@ export function ThemeChoice() {
           </label>
         ))}
       </div>
-    </details>
+    </SettingRow>
   );
 }

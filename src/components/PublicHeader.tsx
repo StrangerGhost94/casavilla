@@ -4,6 +4,7 @@ import { getUser, homeFor } from "@/lib/auth";
 import { tabs } from "@/lib/nav";
 import { Avatar, Logo } from "./ui";
 import { BottomNav } from "./NavLinks";
+import { HeaderBack } from "./Back";
 import { NotificationBell } from "./Notifications";
 
 export async function PublicHeader() {
@@ -16,7 +17,7 @@ export async function PublicHeader() {
       <div aria-hidden className="no-print sticky top-0 z-30 hidden h-[env(safe-area-inset-top)] bg-brand-950 max-md:[@media(display-mode:standalone)]:block" />
       <header className="no-print sticky top-0 z-30 bg-brand-950 pt-[env(safe-area-inset-top)] text-white max-md:[@media(display-mode:standalone)]:relative max-md:[@media(display-mode:standalone)]:pt-6">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 md:h-16">
-          <Link href="/" aria-label="CasaVilla home" className="flex items-center"><Logo tile size="sm" className="[&_img]:h-8 md:[&_img]:h-10" /></Link>
+          <div className="flex items-center gap-1"><HeaderBack /><Link href="/" aria-label="CasaVilla home" className="flex items-center"><Logo tile size="sm" className="[&_img]:h-8 md:[&_img]:h-10" /></Link></div>
           <nav className="hidden items-center gap-1 md:flex">
             {[["/listings", "To rent"], ["/stays", "Short stays"], ["/sale", "For sale"], ["/build", "Build"], ["/services", "Services"], ["/shop", "Shop"]].map(([h, l]) => (
               <Link key={h} href={h} className="rounded-lg px-3 py-2 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white">{l}</Link>

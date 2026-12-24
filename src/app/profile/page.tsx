@@ -1,4 +1,4 @@
-import { BadgeCheck, BellRing, Send, ChevronRight, Clock, KeyRound, MonitorSmartphone, LogOut, MapPin, MessageCircle, Trash2 } from "lucide-react";
+import { BadgeCheck, BellRing, Send, Clock, KeyRound, MonitorSmartphone, LogOut, MapPin, MessageCircle, Trash2 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { grouped, menuFor, roleLabel } from "@/lib/nav";
 import { changePassword, logout, saveMessagePrefs, signOutOthers } from "@/app/actions";
@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { telegramConfigured } from "@/lib/telegram";
 import { connectTelegram, stopTelegram } from "@/app/telegram-actions";
 import { PushToggle } from "@/components/PushToggle";
+import { SettingRow } from "@/components/Back";
 import { ThemeChoice } from "@/components/ThemeChoice";
 import { pushPublicKey } from "@/lib/push";
 import { PhoneCheck } from "@/components/AuthForms";
@@ -47,32 +48,18 @@ export default async function Profile() {
         <div className="card divide-y divide-stone-100 overflow-hidden p-0">
           {u.role !== "manager" && (
             // Same row style as the menu below; the picker only opens when tapped.
-            <details className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-stone-50">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><MapPin className="h-[18px] w-[18px]" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-stone-800">{u.role === "provider" ? "Where your business is based" : "Where you live"}</span>
-                  <span className="block truncate text-xs text-stone-500">{myPlace.length > 1 ? myPlace.filter((c) => !["country", "region"].includes(c.level)).reverse().slice(0, 3).map((c) => c.name).join(", ") || crumbText(myPlace, true) : "Not set — tap to choose"}</span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-stone-400 transition group-open:rotate-90" />
-              </summary>
+            <SettingRow id="area" icon={<MapPin className="h-[18px] w-[18px]" />} title={u.role === "provider" ? "Where your business is based" : "Where you live"}
+              detail={myPlace.length > 1 ? myPlace.filter((c) => !["country", "region"].includes(c.level)).reverse().slice(0, 3).map((c) => c.name).join(", ") || crumbText(myPlace, true) : "Not set — tap to choose"}>
               <form action={setMyLocation} className="space-y-2 border-t border-stone-100 px-4 pb-4 pt-3">
                 <LocationPicker initial={myPlace} label="" hint="Used for nearby homes, services and reports. Pick as far down as you like." />
                 <Submit className="btn-primary btn-sm">Save area</Submit>
               </form>
-            </details>
+            </SettingRow>
           )}
           <div className="px-4 py-3 empty:hidden"><PushToggle publicKey={pushPublicKey()} /></div>
           {canTelegram && (
-            <details className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-stone-50">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Send className="h-[18px] w-[18px]" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-stone-800">Telegram alerts</span>
-                  <span className="block truncate text-xs text-stone-500">{telegramOn ? "Connected" : "Not connected"}</span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-stone-400 transition group-open:rotate-90" />
-              </summary>
+            <SettingRow id="telegram" icon={<Send className="h-[18px] w-[18px]" />} title="Telegram alerts"
+              detail={telegramOn ? "Connected" : "Not connected"}>
               <div className="space-y-3 border-t border-stone-100 px-4 pb-4 pt-3">
                 <p className="text-sm text-stone-600">Get the important things on Telegram: approvals, new landlords and agents, urgent repairs, rent over 30 days late and changes to office accounts. Phone numbers and emails are left out.</p>
                 {telegramOn ? (
@@ -84,18 +71,11 @@ export default async function Profile() {
                   </form>
                 )}
               </div>
-            </details>
+            </SettingRow>
           )}
           <ThemeChoice />
-          {messagingConfigured() && <details className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-stone-50">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/10 text-[#128C7E]"><BellRing className="h-[18px] w-[18px]" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-stone-800">WhatsApp & SMS</span>
-                <span className="block truncate text-xs text-stone-500">{u.messageOptIn ? "Reminders on" : "Reminders off"}{u.phoneVerifiedAt ? " · number confirmed" : " · number not confirmed"}</span>
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-stone-400 transition group-open:rotate-90" />
-            </summary>
+          {messagingConfigured() && <SettingRow id="messages" icon={<BellRing className="h-[18px] w-[18px]" />} title="WhatsApp & SMS" iconClass="bg-[#25D366]/10 text-[#128C7E]"
+              detail={<>{u.messageOptIn ? "Reminders on" : "Reminders off"}{u.phoneVerifiedAt ? " · number confirmed" : " · number not confirmed"}</>}>
             <div className="space-y-4 border-t border-stone-100 px-4 pb-4 pt-3">
               <form action={saveMessagePrefs} className="space-y-3">
                 <label className="flex items-start gap-2.5 text-sm text-stone-700">
@@ -112,7 +92,7 @@ export default async function Profile() {
               </form>
               {!u.phoneVerifiedAt && otpMode() !== "off" && <div className="border-t border-stone-100 pt-3"><PhoneCheck /></div>}
             </div>
-          </details>}
+          </SettingRow>}
         </div>
         </section>
 
@@ -141,30 +121,20 @@ export default async function Profile() {
         <section className="mt-4">
           <h2 className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">Account</h2>
         <div className="card divide-y divide-stone-100 p-0">
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-stone-50">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><KeyRound className="h-[18px] w-[18px]" /></span>
-            <span className="min-w-0 flex-1 text-sm font-medium text-stone-800">Change password</span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-stone-400 transition group-open:rotate-90" />
-          </summary>
+        <SettingRow id="password" icon={<KeyRound className="h-[18px] w-[18px]" />} title="Change password">
           <form action={changePassword} className="space-y-2 border-t border-stone-100 px-4 pb-4 pt-3">
             <input name="current" type="password" autoComplete="current-password" required placeholder="Current password" aria-label="Current password" className="input" />
             <input name="next" type="password" autoComplete="new-password" required minLength={8} placeholder="New password (at least 8 characters)" aria-label="New password" className="input" />
             <p className="text-xs text-stone-500">Your other devices will be signed out.</p>
             <Submit className="btn-primary btn-sm">Change password</Submit>
           </form>
-        </details>
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-stone-50">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><MonitorSmartphone className="h-[18px] w-[18px]" /></span>
-            <span className="min-w-0 flex-1 text-sm font-medium text-stone-800">Sign out other devices</span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-stone-400 transition group-open:rotate-90" />
-          </summary>
+        </SettingRow>
+        <SettingRow id="devices" icon={<MonitorSmartphone className="h-[18px] w-[18px]" />} title="Sign out other devices">
           <form action={signOutOthers} className="space-y-2 border-t border-stone-100 px-4 pb-4 pt-3">
             <p className="text-sm text-stone-600">Lost a phone, or signed in on someone else&apos;s? Every device except this one will have to sign in again.</p>
             <Submit className="btn-primary btn-sm">Sign out other devices</Submit>
           </form>
-        </details>
+        </SettingRow>
           <ListRow href="/delete-account" title="Delete my account" detail="Erase your details and close the account"
             icon={<span className="flex h-9 w-9 items-center justify-center rounded-xl bg-maroon-50 text-maroon-600"><Trash2 className="h-[18px] w-[18px]" /></span>} />
         </div>

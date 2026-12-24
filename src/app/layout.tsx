@@ -6,6 +6,7 @@ import "./globals.css";
 import { Suspense } from "react";
 import { RegisterSW } from "@/components/InstallApp";
 import { Flash } from "@/components/Flash";
+import { Trail } from "@/components/Back";
 import { StandaloneFileLinks, ViewportFix } from "@/components/FileButton";
 import { startupImages } from "@/lib/splash";
 import { SITE } from "@/lib/seo";
@@ -40,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Applies the Appearance choice (Profile) before the page draws, so it never flashes the wrong theme. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body><Settled>{children}<Suspense fallback={null}><Flash /></Suspense><RegisterSW /><StatusPill /><StandaloneFileLinks /><ViewportFix /><WebVitals /></Settled></body>
+      <body><Settled>{children}<Suspense fallback={null}><Flash /><Trail /></Suspense><RegisterSW /><StatusPill /><StandaloneFileLinks /><ViewportFix /><WebVitals /></Settled></body>
     </html>
   );
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/Back";
 import { notFound } from "next/navigation";
 import { FileButton } from "@/components/FileButton";
 import { homeFor, requireUser } from "@/lib/auth";
@@ -22,7 +22,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const map = p.lat != null ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.location + ", Uganda")}`;
   return (
     <main className="mx-auto max-w-lg px-4 py-8">
-      <Link href={homeFor(me.role)} className="btn-ghost mb-3">← Dashboard</Link>
+      <BackLink href={homeFor(me.role)} className="btn-ghost mb-3">← Back</BackLink>
       <div className="card overflow-hidden p-0">
         <Photo id={p.photoId} alt={p.name} className="h-40 w-full" />
         <div className="space-y-3 p-5">

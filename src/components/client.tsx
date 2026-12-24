@@ -5,6 +5,7 @@ import { ArrowLeft, Camera } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { FullScreenLoader, Spinner } from "./Loaders";
 import { SuccessTick } from "./Motion";
+import { useGoBack } from "./Back";
 
 /**
  * Keeps a busy button from sticking. React can miss the signal that the server's reply has arrived (a timing bug,
@@ -127,11 +128,11 @@ export function PhotoPicker({ name }: { name: string }) {
   );
 }
 
-/** Round back button for full-screen pages; falls back to `href` when there's no history. */
+/** Round back button for full-screen pages; goes to `href` when they came from outside the app. */
 export function BackButton({ href = "/", className = "" }: { href?: string; className?: string }) {
-  const router = useRouter();
+  const goBack = useGoBack();
   return (
-    <button type="button" aria-label="Back" onClick={() => (window.history.length > 1 ? router.back() : router.push(href))}
+    <button type="button" aria-label="Back" onClick={() => goBack(href)}
       className={`flex h-10 w-10 items-center justify-center rounded-full ${className}`}>
       <ArrowLeft className="h-5 w-5" />
     </button>

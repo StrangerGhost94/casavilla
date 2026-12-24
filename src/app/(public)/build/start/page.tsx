@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/Back";
 import Link from "next/link";
 import { BadgeCheck, MapPin } from "lucide-react";
 import { db } from "@/db";
@@ -30,7 +31,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-24 pt-6 md:pb-10">
-      <Link href="/build" className="link text-sm">← Build with CasaVilla</Link>
+      <BackLink href="/build" className="link text-sm max-md:hidden">← Back</BackLink>
       <div className="mt-3 grid grid-cols-1 gap-6 md:grid-cols-5">
         <div className="md:col-span-3">
           <h1 className="text-2xl font-bold text-brand-950 md:text-3xl">Start your project</h1>

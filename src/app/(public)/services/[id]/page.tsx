@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/Back";
 import type { Metadata } from "next";
 import { abs, breadcrumbLd, idFrom, providerHref } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
@@ -63,7 +64,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
       {/* Profile header */}
       <section className="bg-brand-950 text-white">
         <div className="mx-auto max-w-5xl px-4 pb-6 pt-4 md:pb-8 md:pt-6">
-          <Link href="/services" className="inline-flex items-center gap-1 text-sm font-medium text-white/70 hover:text-white"><ArrowLeft className="h-4 w-4" /> All providers</Link>
+          <BackLink href="/services" className="inline-flex items-center gap-1 text-sm font-medium text-white/70 hover:text-white max-md:hidden"><ArrowLeft className="h-4 w-4" /> Back</BackLink>
           <div className="mt-4 flex items-center gap-4">
             <Avatar name={name} className="h-20 w-20 text-xl ring-4 ring-white/10" />
             <div className="min-w-0">

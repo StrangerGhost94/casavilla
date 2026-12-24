@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { ArrowLeft, Check, Map as MapIcon, MapPin, Navigation, Play, Share2 } from "lucide-react";
 import { MiniMap } from "./MiniMap";
 import { SaveButton } from "./SaveButton";
+import { BackLink } from "./Back";
 import type { LucideIcon } from "lucide-react";
 import { SITE } from "@/lib/seo";
 
@@ -24,7 +24,7 @@ export function PhotoButtons({ back, backLabel, share, video, save }: { back: st
   return (
     <>
       {video && <a href="#video" className="absolute bottom-9 left-4 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-brand-900 shadow-card md:bottom-4"><Play className="h-3.5 w-3.5 fill-current" /> Watch video tour</a>}
-      <Link href={back} aria-label={backLabel} className={`${btn} left-4`}><ArrowLeft className="h-5 w-5" /></Link>
+      <BackLink href={back} aria-label={backLabel} className={`${btn} left-4`}><ArrowLeft className="h-5 w-5" /></BackLink>
       <a href={share} target="_blank" rel="noreferrer" aria-label="Share on WhatsApp" className={`${btn} right-4`}><Share2 className="h-5 w-5" /></a>
       {save && <div className="absolute right-16 top-4"><SaveButton kind={save.kind} id={save.id} variant="page" /></div>}
     </>

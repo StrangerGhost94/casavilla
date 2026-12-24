@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/Back";
 import { notFound } from "next/navigation";
 import { Mail } from "lucide-react";
 import { FileButton } from "@/components/FileButton";
@@ -26,7 +26,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
     <main className="mx-auto max-w-2xl px-4 py-8">
       <h1 className="sr-only">Receipt {r.p.receiptNo}</h1>
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Link href={homeFor(me.role)} className="btn-ghost">← Dashboard</Link>
+        <BackLink href={homeFor(me.role)} className="btn-ghost">← Back</BackLink>
         <div className="flex flex-wrap gap-2">
           {!reversed && <FileButton href={`/receipts/${r.p.id}/pdf`} name={`CasaVilla-receipt-${r.p.receiptNo}.pdf`} className="btn-primary">Download PDF</FileButton>}
           <PrintButton />

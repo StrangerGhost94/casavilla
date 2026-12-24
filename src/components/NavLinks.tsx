@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   ArrowLeft, Briefcase, Building2, ClipboardList, FileText, Home, Package, Plus, Search, ShoppingBag, Sparkles,
   CalendarDays, MapPinned, ShieldCheck, Store, User, Users, Wallet, Wrench, BarChart3, ClipboardCheck, Zap, UserCog, Receipt, ReceiptText, MessageCircle, Tag, KeyRound, Banknote, Landmark, Heart, CalendarCheck, HardHat, History, MoreHorizontal, ChevronDown, type LucideIcon } from "lucide-react";
 import type { NavItem, Tabs } from "@/lib/nav";
 import { grouped } from "@/lib/nav";
+import { parentOf } from "@/lib/trail";
+import { useGoBack } from "./Back";
 
 const icons: Record<string, LucideIcon> = {
   home: Home, wallet: Wallet, wrench: Wrench, file: FileText, clipboard: ClipboardList, search: Search, sparkles: Sparkles,
@@ -123,18 +125,10 @@ const titleOverrides: [RegExp, string][] = [
   [/^\/saved/, "Saved"],
 ];
 
-/** Where the header back arrow leads from a given screen. */
-export function parentOf(path: string, root: string) {
-  if (path.startsWith("/tenant/pay/")) return "/tenant/rent";
-  if (path === "/profile" || path.startsWith("/receipts/")) return root;
-  const segs = path.split("/").filter(Boolean);
-  return segs.length > 2 ? "/" + segs.slice(0, -1).join("/") : root;
-}
-
 /** Left side of the green phone header: greeting on the home screen, back arrow + title elsewhere. */
 export function MobileTitle({ root, items, greeting, name, avatar }: { root: string; items: NavItem[]; greeting: string; name: string; avatar: React.ReactNode }) {
   const path = usePathname();
-  const router = useRouter();
+  const goBack = useGoBack();
   if (path === root) {
     return (
       <Link href="/profile" title="My profile" className="-m-1 flex min-w-0 items-center gap-3 rounded-full p-1 pr-3 active:bg-white/10">
@@ -152,12 +146,7 @@ export function MobileTitle({ root, items, greeting, name, avatar }: { root: str
     ?? "CasaVilla";
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <button type="button" aria-label="Back" onClick={() => {
-          // "New …" forms go back to wherever you came from; everything else goes to its parent screen,
-          // so the arrow never returns you to a form you just sent.
-          if (path.endsWith("/new") && window.history.length > 1) router.back();
-          else router.push(parentOf(path, root));
-        }}
+      <button type="button" aria-label="Back" onClick={() => goBack(parentOf(path, root))}
         className="-ml-1.5 rounded-full p-1.5 hover:bg-white/10">
         <ArrowLeft className="h-5 w-5" />
       </button>

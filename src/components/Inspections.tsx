@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/Back";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClipboardCheck, KeyRound } from "lucide-react";
@@ -35,7 +36,7 @@ export async function InspectionPage({ id, viewer }: { id: number; viewer: User 
   const missingNotes = ins.items.filter((i) => ["poor", "damaged", "missing"].includes(i.condition) && !i.note).length;
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href={back} className="link text-sm">← Back</Link>
+      <BackLink href={back} className="link text-sm">← Back</BackLink>
       <div className="mb-4 mt-2 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="h1">{KIND_LABEL[ins.kind]} inspection</h1>

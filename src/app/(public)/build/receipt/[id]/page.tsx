@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/Back";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -27,7 +27,7 @@ export default async function BuildReceipt({ params }: { params: Promise<{ id: s
     <main className="mx-auto max-w-2xl px-4 py-8">
       <h1 className="sr-only">Receipt {p.receiptNo}</h1>
       <div className="no-print mb-4 flex items-center justify-between gap-2">
-        <Link href={`/build/my/${s.id}`} className="btn-ghost">← My project</Link>
+        <BackLink href={`/build/my/${s.id}`} className="btn-ghost">← Back</BackLink>
         <PrintButton />
       </div>
       <div className="cv-light rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8 print:border-0 print:shadow-none">
