@@ -33,7 +33,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
     <PortalShell user={u}>
       <div className="mx-auto max-w-5xl">
         <PageHeader title="Saved" subtitle="Homes you've hearted and searches you're watching." />
-        <nav className="mb-5 flex gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
+        <nav aria-label="Saved items" className="mb-5 flex gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
           {([["homes", `Saved homes${count ? ` (${count})` : ""}`, Heart], ["alerts", `Alerts${alerts.length ? ` (${alerts.length})` : ""}`, BellRing]] as const).map(([k, label, I]) => (
             <Link key={k} href={k === "homes" ? "/saved" : "/saved?tab=alerts"} className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 transition ${tab === k ? "bg-white text-brand-900 shadow-card" : "text-stone-500 hover:text-stone-800"}`}><I className="h-4 w-4" /> {label}</Link>
           ))}

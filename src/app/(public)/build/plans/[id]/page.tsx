@@ -24,7 +24,7 @@ const load = (param: string) => db.housePlan.findFirst({
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = await load((await params).id);
-  if (!p) return { title: "House plan", robots: { index: false } };
+  if (!p) notFound();
   const cost = buildCost(p);
   const title = `${p.title} — house plan${p.price ? `, ${shortUgx(p.price)}` : ""}`;
   const description = `${PLAN_STYLES[p.style as PlanStyle]?.label ?? "House"} plan: ${planFacts(p)}.${cost ? ` Estimated cost to build in Uganda: ${cost}.` : ""} ${p.summary ?? "Buy the drawings or have CasaVilla build it, with approval handled."}`.slice(0, 300);

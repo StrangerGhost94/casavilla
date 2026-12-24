@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BadgeCheck, BedDouble, Building2, ChevronRight, HardHat, KeyRound, LayoutDashboard, ShoppingBag, Trees, Wallet, Wrench } from "lucide-react";
 import { db, SERVICE_CATEGORIES, type User } from "@/db";
 import { getUser, homeFor } from "@/lib/auth";
+import { remember } from "@/lib/remember";
 import { areaMatch, listedUnits } from "@/lib/queries";
 import { CategoryIcon, categoryLabel } from "@/lib/icons";
 import { fmtDate, kampalaToday, ugx, ymd } from "@/lib/format";
@@ -79,18 +80,15 @@ async function MyStrip({ u }: { u: User }) {
   );
 }
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ area?: string }> }) {
-  const u = await getUser();
-  // One chosen area filters every row on the page (only the listed areas are accepted).
-  const raw = (await searchParams).area?.trim().toLowerCase();
-  const area = AREAS.find((a) => a.toLowerCase() === raw);
+/** Everything on the home page that is the same for everyone. */
+async function market(area: string | undefined) {
   const where = area ? await areaMatch(area) : null;
   const forSale = (kinds: string[]) => db.saleListing.findMany({
     where: { status: { in: ["active", "under_offer"] }, kind: { in: kinds }, ...(where ? { OR: where } : {}) },
     orderBy: [{ status: "asc" }, { publishedAt: "desc" }], take: 10, include: { _count: { select: { photos: true } } },
   });
   const liveLandlord = { archivedAt: null, landlord: { status: "active" as const } };
-  const [homes, stays, land, buildings, counts, products, plans] = await Promise.all([
+  return Promise.all([
     listedUnits({ limit: 10, q: area, withLet: true }),
     db.unit.findMany({
       where: { mode: "short", listed: true, nightlyRate: { not: null }, property: { archivedAt: null, landlord: { status: "active" }, ...(where ? { OR: where } : {}) } },
@@ -109,6 +107,15 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
     db.product.findMany({ where: { active: true, stock: { gt: 0 }, provider: { status: "active" } }, orderBy: { id: "desc" }, take: 8, select: { id: true, name: true, price: true, photoId: true } }),
     db.housePlan.findMany({ where: { published: true }, orderBy: [{ sort: "asc" }, { id: "desc" }], take: 6, include: { _count: { select: { photos: true } } } }),
   ]);
+}
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ area?: string }> }) {
+  const u = await getUser();
+  // One chosen area filters every row on the page (only the listed areas are accepted).
+  const raw = (await searchParams).area?.trim().toLowerCase();
+  const area = AREAS.find((a) => a.toLowerCase() === raw);
+  // Visitors share one copy, up to a minute old. Signed-in people (the office checking a new listing) always see the latest.
+  const [homes, stays, land, buildings, counts, products, plans] = await (u ? market(area) : remember(`home:${area ?? ""}`, 60, () => market(area)));
   const [nRent, nStays, nLand, nHouses, nPros, nShop] = counts;
   const categories: [string, string, React.ComponentType<{ className?: string }>, number, string][] = [
     ["/listings", "Homes to rent", KeyRound, nRent, "home"],

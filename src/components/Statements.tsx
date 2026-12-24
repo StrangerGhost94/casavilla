@@ -32,12 +32,12 @@ export async function StatementPage({ viewer, landlordId, month, propertyId, bas
 
       <form className="card mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4" action={base}>
         {landlords && (
-          <select name="landlord" defaultValue={landlordId} className="input col-span-2">
+          <select name="landlord" aria-label="Landlord" defaultValue={landlordId} className="input col-span-2">
             {landlords.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         )}
-        <select name="month" defaultValue={month} className="input">{lastMonths(24).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select>
-        <select name="property" defaultValue={propertyId ?? ""} className="input">
+        <select name="month" aria-label="Month" defaultValue={month} className="input">{lastMonths(24).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select>
+        <select name="property" aria-label="Property" defaultValue={propertyId ?? ""} className="input">
           <option value="">All properties</option>
           {(await db.property.findMany({ where: { landlordId }, orderBy: { name: "asc" }, select: { id: true, name: true } })).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>

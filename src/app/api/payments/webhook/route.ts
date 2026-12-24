@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { verifyCharge } from "@/lib/momo";
@@ -5,10 +6,14 @@ import { completePayment, failPayment } from "@/lib/billing";
 import { confirmBooking, failBooking } from "@/lib/stays";
 import { completeBuildPayment, failBuildPayment } from "@/lib/build-sites";
 
+/** Compared in constant time, so the reply time gives nothing away. */
+const digest = (s: string) => createHash("sha256").update(s).digest();
+const sameSecret = (got: string | null, want: string | undefined) => !!got && !!want && timingSafeEqual(digest(got), digest(want));
+
 // Flutterwave calls this when a mobile money charge settles. We never trust the body:
 // we check the secret hash, then re-verify the transaction with Flutterwave.
 export async function POST(req: Request) {
-  if (!process.env.FLW_WEBHOOK_HASH || req.headers.get("verif-hash") !== process.env.FLW_WEBHOOK_HASH) {
+  if (!sameSecret(req.headers.get("verif-hash"), process.env.FLW_WEBHOOK_HASH)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
   const body = await req.json().catch(() => null);

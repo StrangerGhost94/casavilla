@@ -68,7 +68,7 @@ export function normalizePrivateKey(file: Buffer, passphrase = ""): string {
   if (text.includes("-----BEGIN")) {
     if (!/PRIVATE KEY-----/.test(text)) throw new Error("This file holds a certificate or public key, not the private key");
     try { return asRsa(crypto.createPrivateKey({ key: text.replace(/\\n/g, "\n"), format: "pem", ...(passphrase ? { passphrase } : {}) })); }
-    catch (e) { throw new Error(/passphrase|decrypt|bad/i.test(String(e)) ? "Wrong password for this key file" : "Couldn't read this key file"); }
+    catch { throw new Error(/ENCRYPTED/.test(text) ? "Wrong password for this key file" : "Couldn't read this key file"); }
   }
   // PKCS#12 (.p12 / .pfx)
   try {

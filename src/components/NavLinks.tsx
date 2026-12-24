@@ -137,12 +137,12 @@ export function MobileTitle({ root, items, greeting, name, avatar }: { root: str
   const router = useRouter();
   if (path === root) {
     return (
-      <Link href="/profile" aria-label="My profile" className="-m-1 flex min-w-0 items-center gap-3 rounded-full p-1 pr-3 active:bg-white/10">
+      <Link href="/profile" title="My profile" className="-m-1 flex min-w-0 items-center gap-3 rounded-full p-1 pr-3 active:bg-white/10">
         {avatar}
-        <div className="min-w-0">
-          <div className="text-xs text-white/70">{greeting},</div>
-          <div className="truncate text-lg font-semibold leading-tight">{name}</div>
-        </div>
+        <h1 className="min-w-0">
+          <span className="block text-xs font-normal text-white/70">{greeting},</span>
+          <span className="block truncate text-lg font-semibold leading-tight">{name}</span>
+        </h1>
       </Link>
     );
   }
@@ -161,7 +161,7 @@ export function MobileTitle({ root, items, greeting, name, avatar }: { root: str
         className="-ml-1.5 rounded-full p-1.5 hover:bg-white/10">
         <ArrowLeft className="h-5 w-5" />
       </button>
-      <div className="truncate text-lg font-semibold">{title}</div>
+      <h1 className="truncate text-lg font-semibold">{title}</h1>
     </div>
   );
 }

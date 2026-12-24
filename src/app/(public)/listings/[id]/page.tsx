@@ -27,7 +27,8 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const u = await db.unit.findUnique({ where: { id: idFrom((await params).id) }, include: { property: true } });
-  if (!u || u.mode !== "long") return {};
+  if (!u) notFound();
+  if (u.mode !== "long") return {};
   const p = u.property, area = areaOf(p.location);
   const title = `${homeTitle(u.bedrooms, p.type)} for rent in ${area} — ${ugx(u.rent)} a month`;
   const bits = [u.bathrooms && `${u.bathrooms} bathroom${u.bathrooms === 1 ? "" : "s"}`, u.selfContained && "self-contained", u.furnished && "furnished", ...u.amenities.slice(0, 4)].filter(Boolean).join(", ");

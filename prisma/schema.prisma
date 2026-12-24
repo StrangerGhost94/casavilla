@@ -83,6 +83,8 @@ model User {
   superAdmin         Boolean               @default(false) @map("super_admin")
   /// For the monthly access review.
   lastLoginAt        DateTime?             @map("last_login_at")
+  /// Sessions started before this no longer work (set when the password changes or on "sign out other devices").
+  sessionsValidFrom  DateTime?             @map("sessions_valid_from")
   /// New office accounts must replace the temporary password on first sign-in.
   mustChangePassword Boolean               @default(false) @map("must_change_password")
   /// Office accounts: when they accepted the office rules (asked once, on first sign-in).
@@ -1623,4 +1625,20 @@ model OutboxReceipt {
 
   @@index([createdAt])
   @@map("outbox_receipts")
+}
+
+/// Server errors, one row per distinct problem, for System health. Messages are masked (no emails, numbers or quoted values).
+model AppError {
+  key     String   @id
+  message String
+  /// The kind of page or action, e.g. /tenant/pay/[chargeId]
+  route   String
+  /// The code shown to the person on the error screen, from the latest time it happened.
+  code    String?
+  count   Int      @default(1)
+  firstAt DateTime @default(now()) @map("first_at")
+  lastAt  DateTime @default(now()) @map("last_at")
+
+  @@index([lastAt])
+  @@map("app_errors")
 }

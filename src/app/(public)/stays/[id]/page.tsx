@@ -24,7 +24,8 @@ const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) 
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const u = await db.unit.findUnique({ where: { id: idFrom((await params).id) }, include: { property: true } });
-  if (!u || u.mode !== "short" || !u.nightlyRate) return {};
+  if (!u) notFound();
+  if (u.mode !== "short" || !u.nightlyRate) return {};
   const p = u.property, area = areaOf(p.location);
   const title = `${p.name} · ${u.label} — short stay in ${area} from ${ugx(u.nightlyRate)} a night`;
   const description = `Furnished ${u.bedrooms ? `${u.bedrooms}-bedroom` : "studio"} short stay in ${p.location}, sleeps ${u.maxGuests}. ${ugx(u.nightlyRate)} per night${u.amenities.length ? `; ${u.amenities.slice(0, 4).join(", ")}` : ""}. Book online and pay with Mobile Money.`.slice(0, 300);

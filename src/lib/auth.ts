@@ -11,6 +11,8 @@ export async function getUser(): Promise<User | null> {
   const u = await db.user.findUnique({ where: { id: s.uid } });
   // Caretaker accounts were retired: the CasaVilla office does the on-site work, so they can no longer sign in.
   if (!u || u.status === "suspended" || u.role === "caretaker") return null;
+  // Signed in before the password changed (or before "sign out other devices"): no longer valid.
+  if (u.sessionsValidFrom && s.issuedAt * 1000 < u.sessionsValidFrom.getTime()) return null;
   return u;
 }
 
@@ -37,6 +39,14 @@ export async function startSession(u: User, remember = true) {
   store.set(SESSION_COOKIE, token, {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", ...(remember ? { maxAge: 60 * 60 * 24 * 30 } : {}),
   });
+}
+
+/**
+ * Signs this person out everywhere: after a password change or reset, or when they ask. Follow it with startSession
+ * to keep the device in their hand signed in. Whole seconds, because that is how sessions record their time.
+ */
+export async function endOtherSessions(userId: number) {
+  await db.user.update({ where: { id: userId }, data: { sessionsValidFrom: new Date(Math.floor(Date.now() / 1000) * 1000) } });
 }
 
 export async function endSession() {

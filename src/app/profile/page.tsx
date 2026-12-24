@@ -1,7 +1,7 @@
-import { BadgeCheck, BellRing, ChevronRight, Clock, KeyRound, LogOut, MapPin, MessageCircle, Trash2 } from "lucide-react";
+import { BadgeCheck, BellRing, ChevronRight, Clock, KeyRound, MonitorSmartphone, LogOut, MapPin, MessageCircle, Trash2 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { grouped, menuFor, roleLabel } from "@/lib/nav";
-import { changePassword, logout, saveMessagePrefs } from "@/app/actions";
+import { changePassword, logout, saveMessagePrefs, signOutOthers } from "@/app/actions";
 import { PushToggle } from "@/components/PushToggle";
 import { ThemeChoice } from "@/components/ThemeChoice";
 import { pushPublicKey } from "@/lib/push";
@@ -122,7 +122,19 @@ export default async function Profile() {
           <form action={changePassword} className="space-y-2 border-t border-stone-100 px-4 pb-4 pt-3">
             <input name="current" type="password" autoComplete="current-password" required placeholder="Current password" aria-label="Current password" className="input" />
             <input name="next" type="password" autoComplete="new-password" required minLength={8} placeholder="New password (at least 8 characters)" aria-label="New password" className="input" />
+            <p className="text-xs text-stone-500">Your other devices will be signed out.</p>
             <Submit className="btn-primary btn-sm">Change password</Submit>
+          </form>
+        </details>
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-stone-50">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><MonitorSmartphone className="h-[18px] w-[18px]" /></span>
+            <span className="min-w-0 flex-1 text-sm font-medium text-stone-800">Sign out other devices</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-stone-400 transition group-open:rotate-90" />
+          </summary>
+          <form action={signOutOthers} className="space-y-2 border-t border-stone-100 px-4 pb-4 pt-3">
+            <p className="text-sm text-stone-600">Lost a phone, or signed in on someone else&apos;s? Every device except this one will have to sign in again.</p>
+            <Submit className="btn-primary btn-sm">Sign out other devices</Submit>
           </form>
         </details>
           <ListRow href="/delete-account" title="Delete my account" detail="Erase your details and close the account"

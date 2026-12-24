@@ -3,6 +3,7 @@ import { createHmac, randomInt, timingSafeEqual } from "crypto";
 import { db } from "@/db";
 import { normalizePhone } from "./format";
 import { otpMode, sendCode } from "./messaging";
+import { authSecret } from "./session";
 import { codeMode, emailHtml, sendEmailNow } from "./mail";
 
 /** A code goes to an email address or a phone number; both are stored the same way. */
@@ -13,7 +14,7 @@ export const maskEmail = (e: string) => e.trim().toLowerCase().replace(/^(.).*(@
 
 export type Purpose = "signup" | "reset";
 const TTL_MIN = 10, MAX_TRIES = 5, COOLDOWN_S = 45, PER_10MIN = 3, PER_DAY = 10;
-const secret = () => process.env.AUTH_SECRET || "dev-secret-change-me-dev-secret-change-me";
+const secret = authSecret;
 const hash = (phone: string, purpose: Purpose, code: string) => createHmac("sha256", secret()).update(`${phone}|${purpose}|${code}`).digest("hex");
 
 /** "+256772123456" → "0772 •••456" for showing where a code went. */

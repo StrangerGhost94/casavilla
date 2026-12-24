@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { safePath } from "@/lib/safe-next";
 import { getUser } from "@/lib/auth";
 
 /**
@@ -14,6 +15,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const n = await db.notification.findFirst({ where: { id, userId: u.id } });
   if (n && !n.read) await db.notification.update({ where: { id }, data: { read: true } });
   // Only follow links inside the app.
-  const to = n?.link && n.link.startsWith("/") && !n.link.startsWith("//") ? n.link : "/notifications";
+  const to = safePath(n?.link) || "/notifications";
   return go(to);
 }

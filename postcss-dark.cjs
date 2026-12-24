@@ -41,6 +41,8 @@ const TEXT = {
   "#57534e": "#b3c2b9", // stone-600
   "#78716c": "#97a99e", // stone-500
   "#a8a29e": "#7a8c82", // stone-400
+  "#625b56": "#97a99e", // stone-500 as text (tailwind.config.ts)
+  "#706a65": "#7f9187", // stone-400 as text
   "#d6d3d1": "#5c6f65", // stone-300
   "#09251b": "#ecf5ef", // brand-950
   "#0e3628": "#e3efe8", // brand-900

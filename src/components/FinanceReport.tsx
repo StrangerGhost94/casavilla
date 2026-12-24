@@ -32,16 +32,16 @@ export async function FinanceReport({ viewer, q }: { viewer: User; q: Record<str
       <PageHeader title="Financial reports" subtitle={`${scope} · ${period.label}`} />
 
       <form action={base} className="card mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <select name="period" defaultValue={period.preset} className="input col-span-2 sm:col-span-1">{PRESETS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <select name="period" aria-label="Period" defaultValue={period.preset} className="input col-span-2 sm:col-span-1">{PRESETS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <input type="date" name="from" defaultValue={q.from} className="input" aria-label="From (custom)" />
         <input type="date" name="to" defaultValue={q.to} className="input" aria-label="To (custom)" />
         {manager ? (
-          <select name="landlord" defaultValue={q.landlord ?? ""} className="input col-span-2 sm:col-span-1">
+          <select name="landlord" aria-label="Landlord" defaultValue={q.landlord ?? ""} className="input col-span-2 sm:col-span-1">
             <option value="">All landlords</option>
             {landlords.map((l) => <option key={l.id} value={l.id}>{l.businessName || l.name}</option>)}
           </select>
         ) : <span className="hidden sm:block" />}
-        <select name="property" defaultValue={q.property ?? ""} className="input col-span-2 sm:col-span-3">
+        <select name="property" aria-label="Property" defaultValue={q.property ?? ""} className="input col-span-2 sm:col-span-3">
           <option value="">All properties{landlordId ? " of this landlord" : ""}</option>
           {properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
@@ -152,7 +152,7 @@ function Table({ title, head, rows }: { title: string; head: string[]; rows: Rea
   return (
     <div className="card mt-4 p-0">
       <div className="px-4 pb-2 pt-4 font-semibold text-brand-950">{title}</div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={title}>
         <table className="w-full min-w-[40rem] text-sm">
           <thead><tr className="border-y border-stone-100 bg-stone-50 text-left text-[11px] uppercase tracking-wide text-stone-500">{head.map((h, i) => <th key={h} className={`px-4 py-2 font-semibold ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-stone-100">

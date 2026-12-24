@@ -7,7 +7,8 @@ export const abs = (path: string) => (/^https?:/.test(path) ? path : `${SITE}${p
 
 export const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70).replace(/-+$/, "");
 /** "8-2-bedroom-apartment-ntinda" → 8 (old links with just the number keep working). */
-export const idFrom = (param: string) => Number.parseInt(param, 10) || 0;
+/** The id at the start of an address like "12-nice-home". Numbers too big for the database count as "no such page". */
+export const idFrom = (param: string) => { const n = Number.parseInt(param, 10); return n > 0 && n <= 2147483647 ? n : 0; };
 
 /** The first part of an address, e.g. "Ntinda" from "Plot 4, Ntinda, Nakawa Division, Kampala". */
 /** The area name to show / link, e.g. "Ntinda" from "Plot 4, Ntinda, Nakawa Division, Kampala". */

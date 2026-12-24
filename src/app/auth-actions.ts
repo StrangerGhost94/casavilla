@@ -4,22 +4,22 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
-import { homeFor, startSession } from "@/lib/auth";
+import { endOtherSessions, homeFor, startSession } from "@/lib/auth";
+import { safePath } from "@/lib/safe-next";
+import { clientIp } from "@/lib/client-ip";
 import { normalizePhone, isEmail, isUgPhone } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { requestLink } from "@/lib/links";
 import { codeMode } from "@/lib/mail";
 import { checkCode, issueCode, maskEmail, maskPhone, phoneTicket, readTicket } from "@/lib/otp";
-import { clearFailures, lockedFor, noteFailure } from "@/lib/throttle";
+import { allow, clearFailures, lockedFor, noteFailure } from "@/lib/throttle";
 
 export type FormState = { error?: string } | undefined;
 /** Sign-up and reset forms move to a "verify" step once a code has been sent. */
 export type CodeState = { error?: string; step?: "verify" | "choose" | "done"; sentTo?: string; channel?: string | null; testCode?: string; sentAt?: number; ticket?: string; accounts?: { id: number; label: string }[] } | undefined;
 
-const safeNext = (n: FormDataEntryValue | null) => {
-  const s = typeof n === "string" ? n : "";
-  return s.startsWith("/") && !s.startsWith("//") ? s : "";
-};
+/** Compared when no account matches, so a wrong email takes as long to refuse as a wrong password. */
+const NO_ACCOUNT = "$2b$10$ZJSx4Nwn6.VRLs8a1dffEuU6HdBwaApev4DWExFWJJA.4yMIHS3HW";
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const id = String(fd.get("email") || "").trim().toLowerCase();
@@ -27,23 +27,27 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const key = id.includes("@") ? id : normalizePhone(id);
   const wait = lockedFor(key);
   if (wait) return { error: `Too many wrong passwords. Try again in ${wait} minute${wait === 1 ? "" : "s"}, or use “Forgot password”.` };
+  // Guessing one password against many accounts. Generous, because phones on MTN and Airtel share addresses.
+  const net = `login-net:${await clientIp()}`;
+  if (lockedFor(net, 60)) return { error: "Too many wrong passwords from this network. Try again in a few minutes." };
   // Email, or the phone number. Several accounts can share a phone: the password picks.
   let u = null;
   if (id.includes("@")) {
     const found = await db.user.findUnique({ where: { email: id } });
-    if (found && (await bcrypt.compare(password, found.passwordHash))) u = found;
+    const right = await bcrypt.compare(password, found?.passwordHash ?? NO_ACCOUNT);
+    if (found && right) u = found;
   } else if (id.replace(/\D/g, "").length >= 9) {
     for (const c of await db.user.findMany({ where: { phone: normalizePhone(id) }, orderBy: { id: "asc" }, take: 5 })) {
       if (await bcrypt.compare(password, c.passwordHash)) { u = c; break; }
     }
   }
-  if (!u) { noteFailure(key); return { error: "Wrong email/phone or password." }; }
+  if (!u) { noteFailure(key); noteFailure(net); return { error: "Wrong email/phone or password." }; }
   clearFailures(key);
   if (u.status === "suspended") return { error: "This account is suspended. Contact CasaVilla." };
   if (u.role === "caretaker") return { error: "Caretaker accounts are no longer used. Contact the CasaVilla office." };
   await startSession(u, fd.get("remember") === "on");
   // Tenants land on the marketplace (their rent and lease are one tap away at the top).
-  redirect(safeNext(fd.get("next")) || (u.role === "tenant" ? "/" : homeFor(u.role)));
+  redirect(safePath(fd.get("next")) || (u.role === "tenant" ? "/" : homeFor(u.role)));
 }
 
 const schema = z.object({
@@ -72,6 +76,7 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
     if (code.length < 6) return { error: "Enter your landlord's CasaVilla code, e.g. CV-7K2M9P" };
     if (!(await db.user.findFirst({ where: { landlordCode: code, role: "landlord" }, select: { id: true } }))) return { error: "We couldn't find that landlord code. Check it with the CasaVilla office." };
   }
+  if (!allow(`register:${await clientIp()}`, 40, 60)) return { ...keep, error: "Too many sign-ups from this network. Please try again in an hour or contact CasaVilla." };
   const exists = await db.user.findUnique({ where: { email: d.email }, select: { id: true } });
   if (exists) return { error: "An account with this email already exists. Sign in instead." };
 
@@ -101,7 +106,7 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
   // Existing tenants are connected to their landlord by the landlord's CasaVilla code.
   if (linking) await requestLink(u, d.landlordCode!, d.unitNote || null);
   await startSession(u);
-  redirect(safeNext(fd.get("next")) || (u.role === "tenant" ? "/" : homeFor(u.role)));
+  redirect(safePath(fd.get("next")) || (u.role === "tenant" ? "/" : homeFor(u.role)));
 }
 
 /**
@@ -136,6 +141,7 @@ export async function resetPassword(prev: CodeState, fd: FormData): Promise<Code
   if (password.length < 8) return { step: "choose", ticket, sentTo: prev.sentTo, error: prev.step === "choose" ? "The new password must be at least 8 characters" : undefined };
   const u = await db.user.update({ where: { id: found.id }, data: { passwordHash: await bcrypt.hash(password, 10) } });
   await db.auditLog.create({ data: { actorId: u.id, action: "user.password_reset", entity: "user", entityId: u.id, detail: "by email code" } });
+  await endOtherSessions(u.id);
   clearFailures(email);
   await startSession(u);
   redirect(homeFor(u.role));

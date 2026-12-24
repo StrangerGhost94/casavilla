@@ -185,7 +185,7 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
                 </div>
               )}
               {ranked.length > top.length && (
-                <select name="providerIdOther" className="input" defaultValue="" required={top.length === 0}>
+                <select name="providerIdOther" aria-label="Another provider" className="input" defaultValue="" required={top.length === 0}>
                   <option value="">{top.length ? "Or choose someone else…" : "Choose provider…"}</option>
                   {ranked.filter((p) => !top.some((t) => t.id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}{p.category ? "" : " (other trade)"}{p.rating ? ` ★${p.rating}` : ""}</option>)}
                 </select>

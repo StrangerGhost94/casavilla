@@ -37,7 +37,7 @@ export async function Documents({ leaseId, propertyId, viewerId, canUpload = tru
           {leaseId && <input type="hidden" name="leaseId" value={leaseId} />}
           {propertyId && <input type="hidden" name="propertyId" value={propertyId} />}
           <input name="title" className="input" placeholder="Title, e.g. Signed tenancy agreement" required />
-          <FileInput name="file" required accept=".pdf,.doc,.docx,image/*" />
+          <FileInput name="file" aria-label="Choose the document" required accept=".pdf,.doc,.docx,image/*" />
           <Submit className="btn-outline">Upload</Submit>
         </form>
       )}

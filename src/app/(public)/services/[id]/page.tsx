@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = await db.user.findFirst({ where: { id: idFrom((await params).id), role: "provider", status: "active" }, include: { services: { where: { active: true, category: { notIn: CASAVILLA_ONLY } }, select: { category: true } } } });
-  if (!p) return {};
+  if (!p) notFound();
   const name = p.businessName || p.name;
   const cats = [...new Set(p.services.map((s) => s.category))];
   const title = `${name} — ${cats.slice(0, 3).join(", ") || "home services"} in ${p.area || "Kampala"}`;

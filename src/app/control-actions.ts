@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { getUser, homeFor, requireSuperAdmin } from "@/lib/auth";
+import { endOtherSessions, getUser, homeFor, requireSuperAdmin, startSession } from "@/lib/auth";
 import { fail } from "@/lib/flash";
 import { audit } from "@/lib/audit";
 import { requireSignature } from "@/lib/signature";
@@ -66,6 +66,7 @@ export async function completeOnboarding(fd: FormData) {
     data.rulesAcceptedAt = new Date();
   }
   await db.user.update({ where: { id: me.id }, data });
+  if (data.passwordHash) { await endOtherSessions(me.id); await startSession(me); }
   await audit(me.id, "user.onboarded", "user", me.id, data.passwordHash ? "Changed the temporary password and accepted the office rules" : "Accepted the office rules", db, { after: { rules: [...OFFICE_RULES] } });
   redirect("/manager");
 }

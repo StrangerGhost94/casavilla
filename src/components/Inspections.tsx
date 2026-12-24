@@ -216,11 +216,11 @@ export async function InspectionList({ viewer }: { viewer: User }) {
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Inspections" subtitle={`Move-in, move-out and routine condition reports${waiting ? ` · ${waiting} waiting for tenants` : ""}${disputed ? ` · ${disputed} disputed` : ""}.`} />
       <form action={startInspectionAction} className="card mb-4 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto]">
-        <select name="unitId" className="input" required defaultValue="">
+        <select name="unitId" aria-label="Unit" className="input" required defaultValue="">
           <option value="" disabled>Choose a unit…</option>
           {units.map((u) => <option key={u.id} value={u.id}>{u.property.name} · {u.label}{u.leases[0] ? ` — ${u.leases[0].tenant.name}` : " — vacant"}</option>)}
         </select>
-        <select name="kind" className="input" defaultValue="routine"><option value="routine">Routine check</option></select>
+        <select name="kind" aria-label="Kind of inspection" className="input" defaultValue="routine"><option value="routine">Routine check</option></select>
         <Submit className="btn-primary">Start</Submit>
         <p className="text-[11px] text-stone-500 sm:col-span-3">Move-in and move-out reports are started from the tenant&apos;s tenancy page.</p>
       </form>

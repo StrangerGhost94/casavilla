@@ -16,7 +16,7 @@ export function StayCalendar({ booked, today, months = 3 }: { booked: Set<string
               {Array.from({ length: days }, (_, i) => {
                 const d = `${first.toISOString().slice(0, 8)}${String(i + 1).padStart(2, "0")}`;
                 const past = d < today, taken = booked.has(d);
-                return <div key={d} title={taken ? "Booked" : undefined} className={`rounded py-1 ${past ? "text-stone-300" : taken ? "bg-maroon-50 text-maroon-400 line-through" : "bg-brand-50 text-brand-800"}`}>{i + 1}</div>;
+                return <div key={d} title={taken ? "Booked" : undefined} className={`rounded py-1 ${past ? "text-stone-400" : taken ? "bg-maroon-50 text-maroon-600 line-through" : "bg-brand-50 text-brand-800"}`}>{i + 1}</div>;
               })}
             </div>
           </div>

@@ -24,7 +24,8 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const l = await db.saleListing.findUnique({ where: { id: idFrom((await params).id) } });
-  if (!l || !["active", "under_offer", "sold"].includes(l.status)) return { title: "For sale", robots: { index: false } };
+  if (!l) notFound();
+  if (!["active", "under_offer", "sold"].includes(l.status)) return { title: "For sale", robots: { index: false } };
   const size = sizeText(l);
   const title = `${l.title} — ${shortUgx(l.price)}${l.status === "sold" ? " (sold)" : ""}`;
   const description = `${KIND[l.kind as SaleKind]?.label ?? "Property"} for sale in ${l.location}${size ? `, ${size}` : ""}. ${fullUgx(l.price)}${l.negotiable ? " (negotiable)" : ""}.${l.titleStatus === "titled" ? " Has a land title." : ""}${l.titleVerified ? " Title verified by CasaVilla." : ""} Book a viewing or enquire online.`.slice(0, 300);
@@ -177,7 +178,7 @@ export default async function SaleListingPage({ params, searchParams }: { params
                 <summary className="cursor-pointer text-stone-500 hover:text-stone-700">Something wrong with this listing? Report it</summary>
                 <form action={reportListing} className="mt-2 space-y-2">
                   <input type="hidden" name="id" value={l.id} />
-                  <select name="reason" required className="input py-2 text-sm" defaultValue="">
+                  <select name="reason" aria-label="What's wrong with this listing" required className="input py-2 text-sm" defaultValue="">
                     <option value="" disabled>What&apos;s wrong?</option>
                     {REPORT_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
                   </select>

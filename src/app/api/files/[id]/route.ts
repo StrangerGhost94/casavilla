@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { getUser } from "@/lib/auth";
 import { canSeeFile } from "@/lib/access";
+import { idFrom } from "@/lib/seo";
 import { variant } from "@/lib/images";
 
 // A file never changes once uploaded (a new photo gets a new id), so public ones can be kept for a year.
@@ -13,7 +14,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   const width = Number(new URL(req.url).searchParams.get("w")) || 0;
   // Without the bytes: most requests are for a small copy, and photos can be megabytes.
-  const f = await db.file.findUnique({ where: { id: Number(id) || 0 }, select: { id: true, name: true, mimeType: true, isPublic: true, ownerId: true } });
+  const f = await db.file.findUnique({ where: { id: idFrom(id) }, select: { id: true, name: true, mimeType: true, isPublic: true, ownerId: true } });
   if (!f) return new NextResponse("Not found", { status: 404 });
   if (!f.isPublic) {
     const u = await getUser();

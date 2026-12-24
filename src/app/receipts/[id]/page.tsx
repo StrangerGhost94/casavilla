@@ -24,6 +24,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
   const accent = r.brand.accentColor;
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
+      <h1 className="sr-only">Receipt {r.p.receiptNo}</h1>
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <Link href={homeFor(me.role)} className="btn-ghost">← Dashboard</Link>
         <div className="flex flex-wrap gap-2">

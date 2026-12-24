@@ -79,9 +79,12 @@ export function Fold({ title, hint, href, open = false, children }: { title: str
         <ChevronRight className="h-4 w-4 shrink-0 text-stone-400 transition group-open/fold:rotate-90" />
         <span className="font-semibold text-brand-950">{title}</span>
         {hint && <span className="min-w-0 flex-1 truncate text-xs text-stone-500">{hint}</span>}
-        {href && <a href={href} className="link ml-auto shrink-0 text-xs">Open</a>}
       </summary>
-      <div className="border-t border-stone-100 p-3">{children}</div>
+      <div className="border-t border-stone-100 p-3">
+        {children}
+        {/* Not inside the heading above: a link within a button-like row is unreachable for screen readers. */}
+        {href && <a href={href} className="link mt-3 inline-block text-xs">See all: {title}</a>}
+      </div>
     </details>
   );
 }

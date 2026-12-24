@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Building2, ChevronLeft, ChevronRight, FileText, Home, MessageCircle, Phone, Receipt, Users, Wallet, Wrench } from "lucide-react";
+import { safePath } from "@/lib/safe-next";
 import { fmtDate, ugx } from "@/lib/format";
 import { getSnapshot, outboxAll, type OutboxItem, type Saved } from "@/lib/offline-idb";
 import type { LandlordSnapshot, Snapshot, TenantSnapshot } from "@/lib/offline-data";
@@ -44,7 +45,7 @@ export function OfflineApp({ categories }: { categories: readonly string[] }) {
 
   useEffect(() => {
     const f = new URLSearchParams(location.search).get("from") || "/";
-    const safe = f.startsWith("/") && !f.startsWith("//") ? f : "/";
+    const safe = safePath(f) || "/";
     setFrom(safe); setView(startView(safe));
     getSnapshot<Snapshot>().then(setSaved).catch(() => setSaved(null));
     const load = () => outboxAll().then(setOutbox).catch(() => {});
@@ -67,10 +68,10 @@ export function OfflineApp({ categories }: { categories: readonly string[] }) {
   const goTo = (v: View) => { setView(v); window.scrollTo(0, 0); };
 
   return (
-    <div className="min-h-screen bg-cream pb-[calc(5rem+env(safe-area-inset-bottom))]">
+    <main className="min-h-screen bg-cream pb-[calc(5rem+env(safe-area-inset-bottom))]">
       <header className="bg-brand-950 px-4 pb-4 pt-[calc(env(safe-area-inset-top)+44px)] text-white">
         <div className="text-xs text-white/60">Saved on this phone · updated {ago(saved.savedAt)}</div>
-        <div className="mt-0.5 text-lg font-semibold">{d.kind === "tenant" ? `Hello ${d.name.split(" ")[0]}` : "My portfolio"}</div>
+        <h1 className="mt-0.5 text-lg font-semibold">{d.kind === "tenant" ? `Hello ${d.name.split(" ")[0]}` : "My portfolio"}</h1>
       </header>
       {back && view === "report" && (
         <div className="mx-4 mt-3 rounded-xl bg-brand-50 p-3 text-sm text-brand-800">You&apos;re back online. <a href={from} className="link font-semibold">Open the live app</a></div>
@@ -92,17 +93,17 @@ export function OfflineApp({ categories }: { categories: readonly string[] }) {
           );
         })}
       </nav>
-    </div>
+    </main>
   );
 }
 
 function NothingSaved() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-brand-950 px-6 text-center text-white">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-brand-950 px-6 text-center text-white">
       <h1 className="text-lg font-semibold">Nothing saved on this phone yet</h1>
       <p className="mt-2 max-w-xs text-sm text-white/70">Open CasaVilla once with a connection, signed in as a tenant or landlord. Your rent, receipts and repairs are then kept here for times without signal.</p>
       <button type="button" onClick={() => location.reload()} className="btn-gold mt-6">Try again</button>
-    </div>
+    </main>
   );
 }
 

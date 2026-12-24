@@ -80,7 +80,7 @@ export function LeaseFacts({ l, manage = true }: { l: Lease; manage?: boolean })
           {manage && l.settlement != null && l.settlement > 0 && (
             <form action={requestRefund} className="flex flex-wrap gap-2 border-t border-stone-100 pt-3">
               <input type="hidden" name="id" value={l.id} />
-              <select name="method" className="input py-2"><option value="cash">Cash</option><option value="bank">Bank</option><option value="mobile money">Mobile money</option></select>
+              <select name="method" aria-label="Payment method" className="input py-2"><option value="cash">Cash</option><option value="bank">Bank</option><option value="mobile money">Mobile money</option></select>
               <Signature reasonHint="e.g. paid to tenant's MTN, ref 12345" />
               <ConfirmSubmit message="Send this refund for a super admin to approve?" className="btn-primary btn-sm shrink-0">Refund paid: send for approval</ConfirmSubmit>
             </form>
@@ -109,10 +109,10 @@ export async function CashForm({ l }: { l: Lease }) {
         </p>
       </div>
       {open.length > 0 && (
-        <select name="chargeId" className="input sm:col-span-2">{open.map((c) => <option key={c.id} value={c.id}>{c.description} — owes {ugx(c.amount - c.paid)}</option>)}</select>
+        <select name="chargeId" aria-label="Charge to pay" className="input sm:col-span-2">{open.map((c) => <option key={c.id} value={c.id}>{c.description} — owes {ugx(c.amount - c.paid)}</option>)}</select>
       )}
       <input name="amount" type="number" min={1} max={l.status === "active" ? undefined : owed} inputMode="numeric" className="input" placeholder="Amount" defaultValue={owed || undefined} required />
-      <select name="method" className="input"><option value="cash">Cash</option><option value="bank">Bank</option></select>
+      <select name="method" aria-label="Payment method" className="input"><option value="cash">Cash</option><option value="bank">Bank</option></select>
       <input name="reference" className="input" placeholder="Ref (optional)" />
       <div className="sm:col-span-5"><Submit className="btn-outline btn-sm">Record & issue receipt</Submit></div>
     </form>

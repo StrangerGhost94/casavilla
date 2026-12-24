@@ -108,7 +108,7 @@ button, a, summary { -webkit-touch-callout: none; }
 }
 
 /* Nicer file pickers everywhere */
-input[type="file"] { font-size: 0.85rem; color: #78716c; }
+input[type="file"] { font-size: 0.85rem; color: #625b56; }
 input[type="file"]::file-selector-button {
   margin-right: 0.75rem; border: 0; border-radius: 0.6rem; padding: 0.5rem 0.9rem; cursor: pointer;
   background: #eef5f1; color: #124331; font-weight: 600; font-size: 0.8rem;

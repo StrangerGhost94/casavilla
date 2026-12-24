@@ -146,7 +146,7 @@ export async function SaleManage({ viewer, id, fresh }: { viewer: User; id: numb
             : <p className="text-stone-600">{manager ? "Not uploaded yet. The listing can't be published without it." : "Upload the owner's signed letter allowing you to sell. CasaVilla won't publish the listing without it."}</p>}
           <form action={uploadMandate} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="id" value={l.id} />
-            <input type="file" name="mandate" accept="application/pdf,image/*" required className="input max-w-xs py-1.5 text-xs" />
+            <input type="file" name="mandate" aria-label="Signed mandate" accept="application/pdf,image/*" required className="input max-w-xs py-1.5 text-xs" />
             <Submit className="btn-outline btn-sm">{l.mandateFileId ? "Replace" : "Upload"}</Submit>
           </form>
         </div>

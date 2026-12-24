@@ -40,7 +40,7 @@ export function StayBooker({ unitId, nightly, cleaningFee, minNights, maxGuests,
       {problem && <div className="rounded-xl bg-gold-50 p-2.5 text-xs text-gold-800">{problem}</div>}
       <div className="grid grid-cols-[1fr_auto] gap-2">
         <input name="phone" defaultValue={phone.replace("+256", "0")} inputMode="tel" className="input" placeholder="Mobile Money number" required />
-        <select name="network" className="input w-auto"><option value="">Auto</option><option value="mtn">MTN</option><option value="airtel">Airtel</option></select>
+        <select name="network" aria-label="Mobile Money network" className="input w-auto"><option value="">Auto</option><option value="mtn">MTN</option><option value="airtel">Airtel</option></select>
       </div>
       <label className="flex items-start gap-2 text-xs text-stone-600"><input type="checkbox" name="agree" required className="mt-0.5 accent-brand-700" /> I agree to the house rules and to pay for the whole stay now. Free cancellation up to 2 days before check-in.</label>
       {state?.error && <div className="rounded-xl bg-maroon-50 p-3 text-sm text-maroon-600">{state.error}</div>}

@@ -2,7 +2,7 @@
 // on the phone: the offline screens (/offline) and every script, style and font that page needs, plus the
 // offline fallback page and images. Run by `npm run build`.
 import { build } from "esbuild";
-import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, existsSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 

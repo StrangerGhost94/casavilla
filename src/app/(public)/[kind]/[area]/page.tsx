@@ -27,7 +27,7 @@ const where = (area: string) => (area === "Kampala" ? "Kampala" : `${area}, ${["
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const d = await load(await params);
-  if (!d) return {};
+  if (!d) notFound();
   const n = d.rows.length;
   const price = d.market === "rent" ? (n ? ` from ${ugx(d.facts.from)} a month` : "") : d.market === "stays" ? (n ? ` from ${ugx(d.from)} a night` : "") : n ? ` from ${shortUgx(d.from)}` : "";
   const title = `${d.k.noun} in ${where(d.area)}${n ? ` (${n} available)` : ""}`;

@@ -2,6 +2,7 @@ import "server-only";
 import { systemScope } from "@/db/track";
 import { db } from "@/db";
 import { ensureChargesFor, expireStalePayments } from "./billing";
+import { recordError } from "./app-errors";
 import { managerIds, notifyOnce } from "./notify";
 import { fmtDate, kampalaToday, ugx, ymd, daysBetween } from "./format";
 import { sendQueuedEmails } from "./mail";
@@ -15,7 +16,7 @@ import { alertHref, matchesAfter, type AlertKind, type AlertParams } from "./sav
 /**
  * Background routine that keeps the system moving without anyone pressing a button:
  * rent charges and late fees, expired payment requests, rent and lease reminders, and repair escalations.
- * Runs at most once an hour (whoever opens the app first triggers it); every reminder is sent only once.
+ * Runs at most once an hour (a timer in instrumentation.ts, or whoever opens the app first); every reminder is sent only once.
  */
 export function runHousekeeping(force = false) {
   // Background work: not recorded as the change of whoever happened to open a page.
@@ -29,25 +30,30 @@ async function sweep(force: boolean) {
     if (claimed.count === 0) return null;
   }
   const out = { charges: 0, expired: 0, reminders: 0, escalations: 0 };
-  try {
-    await ensureChargesFor("all");
-    out.expired = await expireStalePayments();
-    out.reminders = await rentReminders() + await leaseReminders();
-    out.escalations = await jobEscalations() + await stockAlerts();
-    await expireStaleBookings().catch((e) => console.error("bookings sweep", e));
-    await expireStaleBuildPayments().catch((e) => console.error("build payments sweep", e));
-    await sendQueuedEmails().catch((e) => console.error("email sweep", e));
-    await sendQueuedMessages().catch((e) => console.error("message sweep", e));
-    await retryEfris().catch((e) => console.error("efris sweep", e));
-    await followCreditNotes().catch((e) => console.error("credit note sweep", e));
-    await searchAlerts().catch((e) => console.error("search alerts", e));
-    await viewingReminders().catch((e) => console.error("viewing reminders", e));
-    await taxReminders().catch((e) => console.error("tax reminder", e));
-    await expireAgentListings().catch((e) => console.error("listing expiry", e));
+  // Each step stands alone: a problem in one is reported and the rest still run.
+  const step = async (name: string, f: () => Promise<unknown>) => {
+    try { await f(); } catch (e) { console.error(`housekeeping: ${name}`, e); await recordError(e, `background: ${name}`); }
+  };
+  await step("rent charges", () => ensureChargesFor("all"));
+  await step("expired payments", async () => { out.expired = await expireStalePayments(); });
+  await step("rent reminders", async () => { out.reminders += await rentReminders(); });
+  await step("lease reminders", async () => { out.reminders += await leaseReminders(); });
+  await step("repair follow-up", async () => { out.escalations += await jobEscalations(); });
+  await step("stock alerts", async () => { out.escalations += await stockAlerts(); });
+  await step("bookings", expireStaleBookings);
+  await step("build payments", expireStaleBuildPayments);
+  await step("email", () => sendQueuedEmails());
+  await step("messages", () => sendQueuedMessages());
+  await step("EFRIS receipts", () => retryEfris());
+  await step("EFRIS credit notes", () => followCreditNotes());
+  await step("search alerts", searchAlerts);
+  await step("viewing reminders", viewingReminders);
+  await step("tax reminder", taxReminders);
+  await step("listing expiry", expireAgentListings);
+  await step("tidy up", async () => {
     await db.marker.deleteMany({ where: { key: { startsWith: "sweep:" }, createdAt: { lt: new Date(Date.now() - 7 * 86400000) } } });
-  } catch (e) {
-    console.error("housekeeping failed", e);
-  }
+    await db.appError.deleteMany({ where: { lastAt: { lt: new Date(Date.now() - 90 * 86400000) } } });
+  });
   return out;
 }
 

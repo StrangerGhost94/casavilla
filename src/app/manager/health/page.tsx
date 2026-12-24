@@ -5,6 +5,7 @@ import { requireSuperAdmin } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
 import { runChecks } from "@/lib/integrity";
 import { METRICS, vitalsSummary } from "@/lib/vitals";
+import { recentErrors } from "@/lib/app-errors";
 import { provider } from "@/lib/momo";
 import { mailConfigured } from "@/lib/mail";
 import { PageHeader, SectionTitle } from "@/components/ui";
@@ -20,9 +21,10 @@ export default async function SystemHealth() {
   const me = await requireSuperAdmin();
   const testing = provider === "sandbox";
   const wipe = testing ? await handoverPreview(await keptAccounts(me.id, false)) : null;
-  const [checks, lastSweep] = await Promise.all([
+  const [checks, lastSweep, errors] = await Promise.all([
     runChecks(),
     db.marker.findFirst({ where: { key: { startsWith: "sweep:" } }, orderBy: { createdAt: "desc" } }),
+    recentErrors(),
   ]);
   const ds = await db.locationDataset.findFirst();
   const problems = checks.filter((c) => c.count > 0);
@@ -52,6 +54,17 @@ export default async function SystemHealth() {
               <form action={repairCheck}><input type="hidden" name="check" value={c.id} /><ConfirmSubmit message="Repair these records from their source of truth?" className="btn-primary btn-sm">Fix</ConfirmSubmit></form>
             )}
             {c.count > 0 && !c.fixable && <span className="text-[11px] text-stone-400">Review by hand</span>}
+          </div>
+        ))}
+      </div>
+
+      <SectionTitle title="Errors in the last 7 days" />
+      <div className="card divide-y divide-stone-100 p-0 text-sm">
+        {errors.length === 0 && <p className="px-4 py-3 text-stone-500">None. If someone sees “Something went wrong”, it shows up here.</p>}
+        {errors.map((e) => (
+          <div key={e.key} className="flex items-start gap-3 px-4 py-3">
+            <span className="mt-0.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-gold-400 px-1.5 text-[11px] font-bold text-brand-950" title="Times it happened">{e.count}</span>
+            <div className="min-w-0"><div className="break-words font-medium text-stone-800">{e.message}</div><div className="break-words text-xs text-stone-500">{e.route} · last {fmtDateTime(e.lastAt)}{e.code ? ` · code ${e.code}` : ""}</div></div>
           </div>
         ))}
       </div>

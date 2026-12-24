@@ -6,13 +6,16 @@ import { db } from "@/db";
 export const WIDTHS = [160, 320, 640, 1024, 1600] as const;
 const RESIZABLE = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 
+/** What each type should really contain; HEIC is always converted, as most browsers can't show it. */
+const FORMATS: Record<string, string[]> = { "image/jpeg": ["jpeg"], "image/png": ["png"], "image/webp": ["webp"] };
+
 export const snapWidth = (w: number) => WIDTHS.find((x) => x >= w) ?? WIDTHS[WIDTHS.length - 1];
 
 /**
  * Tidies a photo as it is uploaded: turned the right way up, at most 2000px, compressed, and with its
- * metadata (including the GPS position phones record) removed. Anything that can't be read is kept as it was.
+ * metadata (including the GPS position phones record) removed. A photo that can't be read is refused by the caller.
  */
-export async function normaliseUpload(data: Buffer, mimeType: string): Promise<{ data: Buffer; mimeType: string }> {
+export async function normaliseUpload(data: Buffer, mimeType: string): Promise<{ data: Buffer; mimeType: string } | null> {
   if (!RESIZABLE.includes(mimeType)) return { data, mimeType };
   try {
     const img = sharp(data, { failOn: "none" }).rotate();
@@ -21,10 +24,13 @@ export async function normaliseUpload(data: Buffer, mimeType: string): Promise<{
     // Logos and graphics with see-through parts stay PNG; photos become JPEG.
     const out = meta.hasAlpha ? await fit.png({ compressionLevel: 9, palette: true }).toBuffer() : await fit.jpeg({ quality: 82, mozjpeg: true }).toBuffer();
     const type = meta.hasAlpha ? "image/png" : "image/jpeg";
-    // Keep whichever is smaller (an already-optimised small image can grow when re-encoded).
-    return out.length < data.length || mimeType.startsWith("image/hei") ? { data: out, mimeType: type } : { data, mimeType };
+    // Keep whichever is smaller (an already-optimised small image can grow when re-encoded), but never keep an
+    // original that carries metadata: it can say where the photo was taken.
+    const hasMetadata = !!(meta.exif || meta.xmp || meta.iptc);
+    const readable = FORMATS[mimeType]?.includes(meta.format ?? "");
+    return out.length < data.length || hasMetadata || !readable ? { data: out, mimeType: type } : { data, mimeType };
   } catch {
-    return { data, mimeType };
+    return null;
   }
 }
 

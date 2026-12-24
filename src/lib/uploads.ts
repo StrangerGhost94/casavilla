@@ -12,7 +12,9 @@ export async function saveUpload(f: FormDataEntryValue | null, ownerId: number, 
   if (!f || typeof f === "string" || f.size === 0) return null;
   if (f.size > MAX) return fail("That file is larger than 8 MB. Please choose a smaller one.");
   if (!OK.includes(f.type) || (imagesOnly && !f.type.startsWith("image/"))) return fail(imagesOnly ? "Please choose a photo (JPG or PNG)." : "Please choose a PDF, Word document or photo.");
-  const { data, mimeType } = await normaliseUpload(Buffer.from(await f.arrayBuffer()), f.type);
+  const tidy = await normaliseUpload(Buffer.from(await f.arrayBuffer()), f.type);
+  if (!tidy) return fail("That photo couldn't be read. Try another one, or take a screenshot of it and upload that.");
+  const { data, mimeType } = tidy;
   const row = await db.file.create({ data: { ownerId, name: f.name, mimeType, size: data.length, data: new Uint8Array(data), isPublic }, select: { id: true } });
   return row.id;
 }

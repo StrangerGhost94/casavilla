@@ -42,7 +42,7 @@ export function CardBones({ count = 3 }: { count?: number }) {
 /** The cards still loading on a page whose top is already shown. */
 export function CardsSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <div aria-busy="true" aria-label="Loading" className="mx-auto max-w-6xl px-4 pt-5">
+    <div role="status" aria-busy="true" aria-label="Loading" className="mx-auto max-w-6xl px-4 pt-5">
       <Bone className="h-6 w-40" />
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: count }, (_, i) => <Card key={i} />)}</div>
     </div>
@@ -92,7 +92,7 @@ export function DetailSkeleton() {
 /** Dashboards and lists inside the signed-in areas. */
 export function PortalSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading" className="mx-auto max-w-5xl">
+    <div role="status" aria-busy="true" aria-label="Loading" className="mx-auto max-w-5xl">
       <Bone className="h-7 w-52" />
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Bone key={i} className="h-24 rounded-2xl" />)}</div>
       <div className="mt-5 divide-y divide-stone-100 rounded-2xl border border-stone-200/70 bg-white">

@@ -29,6 +29,7 @@ export async function initiateCharge(opts: {
     if (json.status !== "success") return { ok: false, error: json.message || "Payment could not be started" };
     return { ok: true, redirect: json.meta?.authorization?.redirect };
   } catch (e) {
+    console.error("payment provider", e);
     return { ok: false, error: "Could not reach the payment provider. Try again." };
   }
 }

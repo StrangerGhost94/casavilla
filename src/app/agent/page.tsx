@@ -45,7 +45,7 @@ export default async function AgentHome() {
               {d.done ? <CheckCircle2 className="h-5 w-5 text-brand-700" /> : <Circle className="h-5 w-5 text-stone-300" />}
               <span className="mr-auto min-w-0">{d.title}</span>
               <input type="hidden" name="kind" value={d.kind} />
-              <input type="file" name="file" accept="application/pdf,image/*" required className="input max-w-[14rem] py-1.5 text-xs" />
+              <input type="file" name="file" aria-label="Choose the document" accept="application/pdf,image/*" required className="input max-w-[14rem] py-1.5 text-xs" />
               <Submit className="btn-outline btn-sm">{d.done ? "Replace" : "Upload"}</Submit>
             </form>
           ))}

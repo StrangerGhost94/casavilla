@@ -142,7 +142,7 @@ export async function SiteManage({ id, update }: { id: number; update?: number }
               <input type="hidden" name="siteId" value={s.id} />
               <textarea name="note" required rows={3} maxLength={2000} className="input" placeholder="What happened on site? e.g. Foundation slab cast today; curing for 7 days." />
               <div className="flex flex-wrap items-center gap-2">
-                <select name="stageId" className="input w-auto py-2" defaultValue={sum.stages.find((x) => x.status === "in_progress")?.id ?? ""}>
+                <select name="stageId" aria-label="Building stage" className="input w-auto py-2" defaultValue={sum.stages.find((x) => x.status === "in_progress")?.id ?? ""}>
                   <option value="">No stage</option>
                   {sum.stages.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select>
@@ -174,9 +174,9 @@ export async function SiteManage({ id, update }: { id: number; update?: number }
               <input type="hidden" name="siteId" value={s.id} />
               <div className="grid grid-cols-2 gap-2">
                 <input name="amount" required inputMode="numeric" className="input py-2" placeholder="Amount (UGX)" />
-                <select name="method" className="input py-2" defaultValue="bank"><option value="bank">Bank transfer</option><option value="cash">Cash</option><option value="mtn">MTN MoMo</option><option value="airtel">Airtel Money</option></select>
+                <select name="method" aria-label="Payment method" className="input py-2" defaultValue="bank"><option value="bank">Bank transfer</option><option value="cash">Cash</option><option value="mtn">MTN MoMo</option><option value="airtel">Airtel Money</option></select>
               </div>
-              <select name="stageId" className="input py-2" defaultValue={sum.next?.id ?? ""}>
+              <select name="stageId" aria-label="Building stage" className="input py-2" defaultValue={sum.next?.id ?? ""}>
                 <option value="">No particular stage</option>
                 {sum.stages.map((x) => <option key={x.id} value={x.id}>{x.name} — {ugx(x.balance)} left</option>)}
               </select>

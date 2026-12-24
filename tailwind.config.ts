@@ -16,6 +16,9 @@ export default {
         // Errors, overdue
         maroon: { 50: "#fdf0ef", 100: "#f9d7d4", 500: "#c2372b", 600: "#a92d23", 700: "#86231b" },
       },
+      // Text only (borders and backgrounds keep Tailwind's greys): the standard 400 and 500 are too faint to read on
+      // cream or in sunlight. These pass WCAG AA (4.5:1) on every light background the app uses.
+      textColor: { stone: { 400: "#706a65", 500: "#625b56" } },
       fontFamily: {
         sans: ["\"Inter Variable\"", "Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
       },
