@@ -126,6 +126,19 @@ t("alerts go only to active super admins, without phone numbers or emails, and s
   assert.equal(await db.telegramLink.findUnique({ where: { userId: a.id } }), null);
 });
 
+t("signing in from an alert goes to the real page, never the alert's own address", async () => {
+  const { db } = await load();
+  const { afterSignIn } = await import("../src/lib/open-notification");
+  const [a, b] = [await mk("manager"), await mk("manager")];
+  const n = await db.notification.create({ data: { userId: a.id, message: "x", link: "/manager/approvals" } });
+  assert.equal(await afterSignIn(`/notifications/${n.id}`, b.id), "/notifications", "someone else's alert isn't followed");
+  assert.equal((await db.notification.findUniqueOrThrow({ where: { id: n.id } })).read, false);
+  assert.equal(await afterSignIn(`/notifications/${n.id}`, a.id), "/manager/approvals");
+  assert.equal((await db.notification.findUniqueOrThrow({ where: { id: n.id } })).read, true);
+  assert.equal(await afterSignIn("/manager/people/3", a.id), "/manager/people/3");
+  assert.equal(await afterSignIn("//evil.example", a.id), "");
+});
+
 test("contact details are masked but money and receipt numbers are not", async () => {
   const { maskContacts } = await import("../src/lib/telegram");
   assert.equal(maskContacts("0772123456 / +256772123456 / 0772 123 456"), "[phone] / [phone] / [phone]");

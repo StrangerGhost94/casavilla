@@ -3,7 +3,7 @@ import { LoginForm } from "@/components/AuthForms";
 import { Logo } from "@/components/ui";
 import { redirect } from "next/navigation";
 import { getUser, homeFor } from "@/lib/auth";
-import { safePath } from "@/lib/safe-next";
+import { afterSignIn } from "@/lib/open-notification";
 
 export const metadata = { title: "Sign in", robots: { index: false, follow: true } };
 
@@ -11,7 +11,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const { next } = await searchParams;
   // Already signed in (e.g. the installed app kept them signed in): go where they were heading.
   const me = await getUser();
-  if (me) redirect(safePath(next) || homeFor(me.role));
+  if (me) redirect((await afterSignIn(next, me.id)) || homeFor(me.role));
   return (
     <main className="md:py-12">
       <div className="mx-auto max-w-md overflow-hidden md:rounded-3xl md:bg-white md:shadow-float">

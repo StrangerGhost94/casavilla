@@ -1,5 +1,4 @@
-import { db } from "@/db";
-import { safePath } from "@/lib/safe-next";
+import { openNotification } from "@/lib/open-notification";
 import { getUser } from "@/lib/auth";
 
 /**
@@ -12,9 +11,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const id = Number((await params).id) || 0;
   const u = await getUser();
   if (!u) return go(`/login?next=${encodeURIComponent(`/notifications/${id}`)}`);
-  const n = await db.notification.findFirst({ where: { id, userId: u.id } });
-  if (n && !n.read) await db.notification.update({ where: { id }, data: { read: true } });
-  // Only follow links inside the app.
-  const to = safePath(n?.link) || "/notifications";
-  return go(to);
+  return go(await openNotification(id, u.id));
 }

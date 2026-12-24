@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
 import { endOtherSessions, homeFor, startSession } from "@/lib/auth";
-import { safePath } from "@/lib/safe-next";
+import { afterSignIn } from "@/lib/open-notification";
 import { clientIp } from "@/lib/client-ip";
 import { normalizePhone, isEmail, isUgPhone } from "@/lib/format";
 import { notifyManagers } from "@/lib/notify";
@@ -47,7 +47,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (u.role === "caretaker") return { error: "Caretaker accounts are no longer used. Contact the CasaVilla office." };
   await startSession(u, fd.get("remember") === "on");
   // Tenants land on the marketplace (their rent and lease are one tap away at the top).
-  redirect(safePath(fd.get("next")) || (u.role === "tenant" ? "/" : homeFor(u.role)));
+  redirect((await afterSignIn(fd.get("next"), u.id)) || (u.role === "tenant" ? "/" : homeFor(u.role)));
 }
 
 const schema = z.object({
@@ -105,7 +105,7 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
   // Existing tenants are connected to their landlord by the landlord's CasaVilla code.
   if (linking) await requestLink(u, d.landlordCode!, d.unitNote || null);
   await startSession(u);
-  redirect(safePath(fd.get("next")) || (u.role === "tenant" ? "/" : homeFor(u.role)));
+  redirect((await afterSignIn(fd.get("next"), u.id)) || (u.role === "tenant" ? "/" : homeFor(u.role)));
 }
 
 /**
