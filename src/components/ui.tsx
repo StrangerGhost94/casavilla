@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Home } from "lucide-react";
+import { ChevronRight, Home, Package } from "lucide-react";
 import { fileSrcSet, fileUrl } from "@/lib/file-url";
 
 /** The roofline from the CasaVilla logo (no lettering). Size it by height, e.g. "h-8". */
@@ -149,7 +149,9 @@ export function Avatar({ name, className = "h-10 w-10 text-sm", tone }: { name: 
  * The default `sizes` deliberately under-states the width on phones so 3× screens get a ~2× copy: still sharp,
  * about a third of the data on slow mobile networks.
  */
-export function Photo({ id, alt, className = "", sizes = "(min-width: 1024px) 400px, 55vw", priority = false }: { id?: number | null; alt: string; className?: string; sizes?: string; priority?: boolean }) {
+export function Photo({ id, alt, className = "", sizes = "(min-width: 1024px) 400px, 55vw", priority = false, item = false }: { id?: number | null; alt: string; className?: string; sizes?: string; priority?: boolean; item?: boolean }) {
+  // Something for sale in the shop, not a building.
+  if (!id && item) return <div className={`flex items-center justify-center bg-brand-50 text-brand-700 ${className}`}><Package className="h-1/3 max-h-12 w-auto" strokeWidth={1.5} /></div>;
   if (!id)
     return (
       <div className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-brand-800 to-brand-950 ${className}`}>

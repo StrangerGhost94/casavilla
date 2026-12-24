@@ -27,7 +27,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
         <Photo id={p.photoId} alt={p.name} className="h-40 w-full" />
         <div className="space-y-3 p-5">
           <div className="flex items-start justify-between gap-2">
-            <div><div className="text-lg font-bold text-brand-950">{p.name} · {b.unit.label}</div><div className="text-xs text-stone-500">{p.location}</div></div>
+            <div><h1 className="text-lg font-bold text-brand-950">{p.name} · {b.unit.label}</h1><div className="text-xs text-stone-500">{p.location}</div></div>
             <Badge>{b.status}</Badge>
           </div>
           <div className="grid grid-cols-2 gap-3 rounded-xl bg-stone-50 p-3 text-sm">

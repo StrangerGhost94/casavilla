@@ -1,3 +1,4 @@
+import { Settled } from "@/components/Settled";
 import type { Metadata, Viewport } from "next";
 import { StatusPill } from "@/components/Offline";
 import "@fontsource-variable/inter";
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Applies the Appearance choice (Profile) before the page draws, so it never flashes the wrong theme. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body>{children}<Suspense fallback={null}><Flash /></Suspense><RegisterSW /><StatusPill /><StandaloneFileLinks /><ViewportFix /><WebVitals /></body>
+      <body><Settled>{children}<Suspense fallback={null}><Flash /></Suspense><RegisterSW /><StatusPill /><StandaloneFileLinks /><ViewportFix /><WebVitals /></Settled></body>
     </html>
   );
 }

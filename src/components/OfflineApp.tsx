@@ -322,9 +322,10 @@ function LandlordViews({ d, view, goTo }: { d: LandlordSnapshot; view: View; goT
   return (
     <>
       <div className="rounded-3xl bg-brand-900 p-5 text-white shadow-card">
-        <div className="text-xs text-white/60">Collected this month</div>
-        <div className="text-2xl font-bold">{ugx(s.collected)}</div>
+        <div className="text-xs text-white/60">This month&apos;s rent paid</div>
+        <div className="text-2xl font-bold">{ugx(s.due_month - Math.max(0, s.left_month))}</div>
         <div className="mt-1 text-xs text-white/70">of {ugx(s.due_month)} due · {ugx(Math.max(0, s.left_month))} still to come</div>
+        <div className="mt-1 text-xs text-white/70">All money received this month: {ugx(s.collected)}</div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <Card className="p-4"><div className={`text-base font-bold ${s.arrears ? "text-maroon-600" : "text-brand-950"}`}>{ugx(s.arrears)}</div><div className="text-xs text-stone-500">Overdue · {s.lateTenants} tenant{s.lateTenants === 1 ? "" : "s"}</div></Card>

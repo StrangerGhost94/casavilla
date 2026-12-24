@@ -8,7 +8,8 @@ import { AGENT_WAITING } from "@/lib/queries";
 import { ensureChargesFor } from "@/lib/billing";
 import { fmtDate, ugx } from "@/lib/format";
 import { Avatar } from "@/components/ui";
-import { portfolioStats, TenantsTable } from "@/components/Portfolio";
+import { TenantsTable } from "@/components/Portfolio";
+import { portfolioStats } from "@/lib/portfolio-stats";
 import { JobList } from "@/components/Jobs";
 import { SmartPanel } from "@/components/Insights";
 import { AreaReport } from "@/components/AreaReport";
@@ -38,7 +39,6 @@ export default async function ManagerHome() {
   const [toApprove, cashToClose, reviewDone] = me.superAdmin
     ? await Promise.all([db.approvalRequest.count({ where: { status: "pending", requestedById: { not: me.id } } }), unclosedCashDays(), accessReviewThisMonth()])
     : [0, 0, true];
-  const vacant = s.units - s.occupied;
   const occupancy = s.units ? Math.round((s.occupied / s.units) * 100) : 0;
   return (
     <div className="mx-auto max-w-5xl">
@@ -51,9 +51,9 @@ export default async function ManagerHome() {
       </DashHeader>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <CollectedCard href="/manager/payments" collected={s.collected} due={s.due_month} left={s.left_month} />
+        <CollectedCard href="/manager/payments" stats={s} />
         <MiniStat href="/manager/tenants" tone="red" icon={<AlertTriangle className="h-[18px] w-[18px]" />} value={ugx(s.arrears)} label={`Overdue · ${s.lateTenants} tenant${s.lateTenants === 1 ? "" : "s"}`} />
-        <MiniStat href="/manager/properties" icon={<Building2 className="h-[18px] w-[18px]" />} value={`${occupancy}% let`} label={`${s.occupied} of ${s.units} units · ${vacant} vacant`} hint={`${s.properties} propert${s.properties === 1 ? "y" : "ies"}`} />
+        <MiniStat href="/manager/properties" icon={<Building2 className="h-[18px] w-[18px]" />} value={`${occupancy}% let`} label={`${s.occupied} of ${s.units} units · ${s.vacant} vacant`} hint={`${s.properties} propert${s.properties === 1 ? "y" : "ies"}${s.stays ? ` · ${s.stays} short stay${s.stays === 1 ? "" : "s"}` : ""}`} />
       </div>
 
         <TodoList rows={[

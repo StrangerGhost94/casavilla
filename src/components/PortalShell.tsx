@@ -9,6 +9,7 @@ import { menuFor, roleLabel, tabs, type ActiveRole } from "@/lib/nav";
 import { CommandPalette, SearchButton } from "./CommandPalette";
 import { PullToRefresh } from "./Loaders";
 import { homeFor } from "@/lib/auth";
+import { Settled } from "./Settled";
 import { Avatar, Logo } from "./ui";
 import { BottomNav, MobileTitle, NavLinks } from "./NavLinks";
 import { InstallPrompt } from "./InstallApp";
@@ -47,13 +48,13 @@ export async function PortalShell({ user, children }: { user: User; children: Re
   const office = user.role === "manager";
   const first = user.name.split(" ")[0];
   return (
-    <div className="portal-shell min-h-screen lg:flex">
+    <div className="portal-shell min-h-screen lg:flex"><Settled>
       {/* Keeps a tenant's or landlord's own data on the phone for offline use (components/Offline.tsx). */}
       <OfflineSync who={`${user.role}:${user.id}`} role={user.role} />
       {/* Desktop sidebar */}
-      <aside className="no-print hidden bg-brand-900 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col">
+      <aside className="no-print hidden bg-brand-900 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col"><Settled>
         {/* The logo's red and green need a light ground to read on the dark sidebar. */}
-        <Link href="/" className="mx-4 mb-3 mt-5 flex shrink-0 justify-center rounded-2xl bg-cream px-4 py-2.5 ring-1 ring-white/10 transition hover:bg-white"><Logo size="md" /></Link>
+        <Link href="/" className="cv-light mx-4 mb-3 mt-5 flex shrink-0 justify-center rounded-2xl bg-cream px-4 py-2.5 ring-1 ring-white/10 transition hover:bg-white"><Logo size="md" /></Link>
         <NavLinks items={items} counts={counts} />
         <div className="shrink-0 border-t border-white/10 p-4">
           <Link href="/profile" className="flex items-center gap-3 rounded-xl p-2 hover:bg-white/5">
@@ -69,36 +70,36 @@ export async function PortalShell({ user, children }: { user: User; children: Re
             </button>
           </form>
         </div>
-      </aside>
+      </Settled></aside>
 
       <div className="min-w-0 flex-1 bg-cream">
         {/* Phone header */}
         {/* Installed app: only the strip behind the clock stays pinned and the greeting bar scrolls away (room on small phones). */}
         <div aria-hidden className="no-print sticky top-0 z-30 hidden h-[env(safe-area-inset-top)] bg-brand-900 max-lg:[@media(display-mode:standalone)]:block" />
         <header className="no-print sticky top-0 z-20 bg-brand-900 px-4 pb-5 pt-[calc(env(safe-area-inset-top)+1rem)] text-white lg:hidden [@media(display-mode:standalone)]:relative [@media(display-mode:standalone)]:pt-8">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3"><Settled>
             <MobileTitle root={homeFor(user.role)} items={[...items, { href: "/profile", label: "Profile", icon: "user" }]} greeting={greetingNow()} name={first}
               avatar={<Avatar name={user.name} tone="bg-gold-400 text-brand-950" className="h-11 w-11 text-sm" />} />
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2"><Settled>
               {office && <SearchButton variant="phone" />}
               <NotificationBell user={user} tone="light" />
-            </div>
-          </div>
+            </Settled></div>
+          </Settled></div>
         </header>
         {/* Desktop top bar */}
-        <header className="no-print hidden items-center justify-end gap-3 px-8 pt-5 lg:flex">
+        <header className="no-print hidden items-center justify-end gap-3 px-8 pt-5 lg:flex"><Settled>
           {(office || user.role === "tenant" || user.role === "landlord") && <SearchButton variant="desktop" office={office} />}
           <span className="text-sm text-stone-500">{greetingNow()}, <span className="font-semibold text-brand-900">{first}</span></span>
           <NotificationBell user={user} tone="dark" />
-        </header>
+        </Settled></header>
         <main className="min-h-[calc(100vh-5rem)] bg-cream px-4 pb-28 pt-5 lg:mx-auto lg:mt-0 lg:max-w-6xl lg:rounded-none lg:px-8 lg:pb-12 lg:pt-2">
-          {children}
+          <Settled>{children}</Settled>
         </main>
       </div>
       <BottomNav tabs={tabs[user.role as ActiveRole]} />
       {(office || user.role === "tenant" || user.role === "landlord") && <CommandPalette role={user.role as "manager" | "tenant" | "landlord"} superAdmin={user.superAdmin} />}
       <InstallPrompt />
       <PullToRefresh />
-    </div>
+    </Settled></div>
   );
 }

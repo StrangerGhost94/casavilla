@@ -87,9 +87,12 @@ export default async function Services({ searchParams }: { searchParams: Promise
         ) : (
           <div className="mt-4 rounded-3xl border border-dashed border-stone-300 bg-white/70 px-6 py-10 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Wrench className="h-6 w-6" /></div>
-            <div className="mt-3 font-semibold text-brand-950">No providers found</div>
-            <p className="mt-1 text-sm text-stone-500">{area.length > 1 ? "Nobody covers this exact area yet. Try the district instead." : "Try another category or a different search."}</p>
-            <Link href="/services" className="btn-outline btn-sm mt-4">See all providers</Link>
+            <div className="mt-3 font-semibold text-brand-950">{label && !q ? `No ${label.toLowerCase()} listed here yet` : "No providers found"}</div>
+            <p className="mt-1 text-sm text-stone-500">{label && !q ? "Tell CasaVilla what you need and we'll look for someone for you." : area.length > 1 ? "Nobody covers this exact area yet. Try the district instead." : "Try another category or a different search."}</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {label && !q && <a href={wa} className="btn-primary btn-sm"><MessageCircle className="h-4 w-4" /> Ask CasaVilla to find one</a>}
+              <Link href="/services" className="btn-outline btn-sm">See all providers</Link>
+            </div>
           </div>
         )}
 

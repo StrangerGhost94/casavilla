@@ -11,7 +11,8 @@ import { CategoryTile } from "./MarketCards";
 export function ServicesTop({ q, keep = {}, category, counts, href = (patch) => (patch.category ? `/services?category=${encodeURIComponent(patch.category)}` : "/services") }: {
   q?: string; keep?: Record<string, string | undefined>; category?: string; counts?: Map<string, number>; href?: (patch: Record<string, string | undefined>) => string;
 }) {
-  const perCat = counts ?? new Map<string, number>();
+  // Unknown while loading; 0 once we know nobody offers it yet.
+  const count = (c: string) => (counts ? counts.get(c) ?? 0 : undefined);
   return (
     <>
       <SearchBand title="Services for your home" text="Cleaners, plumbers, electricians and more, vetted by CasaVilla and rated by people who hired them.">
@@ -30,7 +31,7 @@ export function ServicesTop({ q, keep = {}, category, counts, href = (patch) => 
 
       <div className="mx-auto max-w-6xl px-4 pt-5">
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-11">
-          {SERVICE_CATEGORIES.map((c) => <CategoryTile key={c} c={c} n={perCat.get(c) ?? 0} on={category === c} href={href({ category: category === c ? undefined : c })} />)}
+          {SERVICE_CATEGORIES.map((c) => <CategoryTile key={c} c={c} n={count(c)} on={category === c} href={href({ category: category === c ? undefined : c })} />)}
         </div>
 
         {/* Construction and house plans are CasaVilla's own service; interiors and materials stay with providers and the shop */}
@@ -47,7 +48,7 @@ export function ServicesTop({ q, keep = {}, category, counts, href = (patch) => 
           <div className="flex flex-col gap-2 rounded-3xl border border-stone-200/70 bg-white p-4 shadow-card">
             <div className="text-sm font-bold text-brand-950">Fit-out</div>
             <div className="grid grid-cols-2 gap-2">
-              {BUILD_CATEGORIES.map((c) => <CategoryTile key={c} c={c} n={perCat.get(c) ?? 0} on={category === c} href={href({ category: category === c ? undefined : c })} />)}
+              {BUILD_CATEGORIES.map((c) => <CategoryTile key={c} c={c} n={count(c)} on={category === c} href={href({ category: category === c ? undefined : c })} />)}
               <Link href="/shop?sec=Building%20materials" className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-stone-300 px-1 py-3 text-center text-[11px] font-semibold text-stone-600 hover:border-brand-300">Building materials<span className="text-[10px] font-normal text-stone-400">in the shop</span></Link>
             </div>
           </div>

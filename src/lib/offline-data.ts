@@ -3,7 +3,7 @@ import type { User } from "@prisma/client";
 import { db } from "@/db";
 import { activeLease } from "@/app/tenant/lib";
 import { chargesSummary } from "@/components/Ledger";
-import { portfolioStats } from "@/components/Portfolio";
+import { portfolioStats } from "./portfolio-stats";
 import { ensureChargesFor, paidAhead } from "@/lib/billing";
 import { kampalaToday, ymd } from "@/lib/format";
 import { chargeLabel } from "@/lib/rules";
@@ -71,9 +71,8 @@ export async function landlordSnapshot(u: User) {
   await ensureChargesFor("landlord", u.id);
   const today = kampalaToday();
   const [thisMonth, lastMonth] = lastMonths(2);
-  const [s, vacant, rentRoll, recent, leases, properties, current, previous, code] = await Promise.all([
+  const [s, rentRoll, recent, leases, properties, current, previous, code] = await Promise.all([
     portfolioStats(u.id),
-    db.unit.count({ where: { status: "vacant", property: { landlordId: u.id, archivedAt: null } } }),
     db.lease.aggregate({ _sum: { rent: true }, where: { landlordId: u.id, status: "active" } }),
     db.payment.findMany({
       where: { status: "success", lease: { landlordId: u.id } }, orderBy: { paidAt: "desc" }, take: 10,
@@ -98,7 +97,7 @@ export async function landlordSnapshot(u: User) {
   });
   return {
     kind: "landlord" as const, name: u.name, office, code,
-    stats: { ...s, vacant, rentRoll: rentRoll._sum.rent ?? 0 },
+    stats: { ...s, rentRoll: rentRoll._sum.rent ?? 0 },
     recent: recent.map((p) => ({ id: p.id, tenant: p.tenant.name, label: chargeLabel(p.charge.kind, p.charge.period), paidAt: iso(p.paidAt), method: p.method, amount: p.amount })),
     tenants: leases.map((l) => ({
       id: l.id, name: l.tenant.name, property: l.unit.property.name, unit: l.unit.label, rent: l.rent,

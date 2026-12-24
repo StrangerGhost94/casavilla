@@ -21,7 +21,7 @@ export async function reportPdf(r: FinancialReport, scopeLabel: string) {
   w.gap(8);
   const t = r.totals;
   w.facts([
-    ["Collected (excl. deposits)", ugx(t.collected)], ["Billed (due in period)", ugx(t.billed)], ["Collection rate", pct(t.collectionRate)],
+    ["Collected (excl. deposits)", ugx(t.collected)], ["Billed (due in period)", ugx(t.billed)], ["Share of bills paid", pct(t.collectionRate)],
     ["Expenses", ugx(t.expenses)], ["CasaVilla commission", ugx(t.commission)], ["Net to landlords", ugx(t.netToLandlords)],
     ["Arrears", ugx(t.arrears)], ["Deposits held (active leases)", ugx(t.depositsHeld)], ["Occupancy", `${pct(t.occupancy)} (${t.occupied}/${t.units} units)`],
   ], 3);
@@ -45,8 +45,8 @@ export async function reportPdf(r: FinancialReport, scopeLabel: string) {
       { widths: [149, 70, 70, 70, 70, 70] });
   }
   w.heading("By property");
-  w.table(["Property", "Billed", "Collected", "Rate", "Expenses", "Arrears"],
-    r.byProperty.map((p) => [`${p.name} · ${p.landlord} · ${p.occupied}/${p.units} let`, n(p.billed), n(p.collected), pct(p.rate), n(p.expenses), n(p.arrears)]),
+  w.table(["Property", "Billed", "Paid", "Collected", "Expenses", "Arrears"],
+    r.byProperty.map((p) => [`${p.name} · ${p.landlord} · ${p.occupied}/${p.units} let`, n(p.billed), pct(p.rate), n(p.collected), n(p.expenses), n(p.arrears)]),
     { widths: [159, 70, 70, 40, 70, 90] });
 
   w.heading("Arrears by age");
@@ -95,7 +95,7 @@ export async function reportXlsx(r: FinancialReport, scopeLabel: string) {
   const kv = (k: string, v: number | string | null, money = true) => { const row = s.addRow([k, v ?? "—"]); if (money && typeof v === "number") row.getCell(2).numFmt = MONEY; return row; };
   const section = (title: string) => { s.addRow([]); const row = s.addRow([title]); row.font = { bold: true, color: { argb: "FFFFFFFF" } }; row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: GREEN } }; };
   section("Headline");
-  kv("Collected (excluding deposits)", t.collected); kv("Billed (due in the period)", t.billed); kv("Collection rate", t.collectionRate == null ? "—" : `${t.collectionRate}%`, false);
+  kv("Collected (excluding deposits)", t.collected); kv("Billed (due in the period)", t.billed); kv("Share of bills paid", t.collectionRate == null ? "—" : `${t.collectionRate}%`, false);
   kv("Expenses", t.expenses); kv("CasaVilla commission", t.commission); kv("Net to landlords", t.netToLandlords).font = { bold: true };
   kv("Arrears at period end", t.arrears); kv("Deposits held (active leases)", t.depositsHeld);
   kv("Occupancy", `${t.occupancy ?? "—"}% (${t.occupied} of ${t.units} units)`, false); kv("Landlords / properties", `${t.landlords} / ${t.properties}`, false);
@@ -118,7 +118,7 @@ export async function reportXlsx(r: FinancialReport, scopeLabel: string) {
 
   const P = wb.addWorksheet("By property");
   header(P, [{ header: "Property", key: "name", width: 28 }, { header: "Landlord", key: "landlord", width: 24 }, { header: "Location", key: "location", width: 30 }, { header: "Units", key: "units", width: 8 }, { header: "Let", key: "occupied", width: 8 },
-    { header: "Billed", key: "billed", width: 14, money: true }, { header: "Collected", key: "collected", width: 14, money: true }, { header: "Collection %", key: "rate", width: 12 }, { header: "Expenses", key: "expenses", width: 14, money: true }, { header: "Arrears", key: "arrears", width: 14, money: true }]);
+    { header: "Billed", key: "billed", width: 14, money: true }, { header: "Collected", key: "collected", width: 14, money: true }, { header: "Bills paid %", key: "rate", width: 12 }, { header: "Expenses", key: "expenses", width: 14, money: true }, { header: "Arrears", key: "arrears", width: 14, money: true }]);
   for (const p of r.byProperty) P.addRow(p);
 
   const A = wb.addWorksheet("Arrears");

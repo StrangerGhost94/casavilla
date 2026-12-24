@@ -17,6 +17,9 @@ export const PRESETS = [
   ["this-year", "This year (Jan–Dec)"], ["last-year", "Last year"], ["tax-year", "This tax year (Jul–Jun)"], ["last-tax-year", "Last tax year"], ["custom", "Custom dates"],
 ] as const;
 
+/** Whole-number share paid; never 100% while something is still owed. */
+export const share = (paid: number, of: number) => (of > 0 ? Math.min(paid < of ? 99 : 100, Math.round((paid / of) * 100)) : null);
+
 /** Turns ?period=…&from=…&to=… into concrete dates. Custom ranges are inclusive of the "to" day. */
 export function periodFrom(q: { period?: string; from?: string; to?: string }): Period {
   const t = kampalaToday();
@@ -85,7 +88,7 @@ export async function financialReport(period: Period, scope: Scope = {}) {
     }),
     db.charge.findMany({
       where: { kind: { not: "deposit" }, dueDate: { gte: dFrom, lt: dTo }, lease: leaseWhere },
-      select: { amount: true, lease: { select: { unit: { select: { propertyId: true } } } } },
+      select: { amount: true, paid: true, lease: { select: { unit: { select: { propertyId: true } } } } },
     }),
     db.charge.findMany({
       where: { status: { not: "paid" }, kind: { not: "deposit" }, dueDate: { lt: dTo }, lease: { ...leaseWhere, OR: [{ status: "active" }, { status: "ended", settlement: { lt: 0 } }] } },
@@ -127,7 +130,9 @@ export async function financialReport(period: Period, scope: Scope = {}) {
 
   const billed = billedCharges.reduce((s, c) => s + c.amount, 0);
   const billedByProp = new Map<number, number>();
-  for (const c of billedCharges) add(billedByProp, c.lease.unit.propertyId, c.amount);
+  // How much of those same bills is paid. Money for older debts is income, but it doesn't count here.
+  const billedPaid = billedCharges.reduce((s, c) => s + c.paid, 0), paidByProp = new Map<number, number>();
+  for (const c of billedCharges) { add(billedByProp, c.lease.unit.propertyId, c.amount); add(paidByProp, c.lease.unit.propertyId, c.paid); }
   // Billed per month (by due date) for the trend.
   const billedRows = await db.charge.groupBy({ by: ["dueDate"], where: { kind: { not: "deposit" }, dueDate: { gte: dFrom, lt: dTo }, lease: leaseWhere }, _sum: { amount: true } });
   for (const r of billedRows) bump(r.dueDate.toISOString().slice(0, 7), "billed", r._sum.amount ?? 0);
@@ -174,7 +179,7 @@ export async function financialReport(period: Period, scope: Scope = {}) {
     const units = p.units.filter((u) => u.mode === "long");
     const deps = payments.filter((x) => x.lease.unit.propertyId === p.id).reduce((s, x) => s + x.allocations.filter((a) => a.charge.kind === "deposit").reduce((y, a) => y + a.amount, 0), 0);
     const b = billedByProp.get(p.id) ?? 0, c = (inByProp.get(p.id) ?? 0) - deps;
-    return { id: p.id, name: p.name, location: p.location, landlord: p.landlord.name, units: units.length, occupied: units.filter((u) => u.status === "occupied").length, billed: b, collected: c, rate: b ? Math.round((Math.min(c, b) / b) * 100) : null, expenses: expByProp.get(p.id) ?? 0, arrears: arrByProp.get(p.id) ?? 0 };
+    return { id: p.id, name: p.name, location: p.location, landlord: p.landlord.name, units: units.length, occupied: units.filter((u) => u.status === "occupied").length, billed: b, collected: c, rate: share(paidByProp.get(p.id) ?? 0, b), expenses: expByProp.get(p.id) ?? 0, arrears: arrByProp.get(p.id) ?? 0 };
   }).sort((a, b) => b.collected - a.collected);
 
   const longUnits = properties.flatMap((p) => p.units.filter((u) => u.mode === "long"));
@@ -191,7 +196,7 @@ export async function financialReport(period: Period, scope: Scope = {}) {
   return {
     period, scope, generatedAt: new Date(), asOf,
     totals: {
-      collected, deposits, billed: rentDue, collectionRate: rentDue ? Math.round((Math.min(collected - (byKind.short_stay ?? 0) - (byKind.credit ?? 0), rentDue) / rentDue) * 100) : null,
+      collected, deposits, billed: rentDue, collectionRate: share(billedPaid, rentDue),
       expenses: spent, commission, netToLandlords: collected - spent - commission,
       arrears, depositsHeld: depositCharges.reduce((s, c) => s + c.paid, 0),
       units: longUnits.length, occupied, occupancy: longUnits.length ? Math.round((occupied / longUnits.length) * 100) : null,

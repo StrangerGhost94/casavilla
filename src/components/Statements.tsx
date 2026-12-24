@@ -36,8 +36,8 @@ export async function StatementPage({ viewer, landlordId, month, propertyId, bas
             {landlords.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         )}
-        <select name="month" aria-label="Month" defaultValue={month} className="input">{lastMonths(24).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select>
-        <select name="property" aria-label="Property" defaultValue={propertyId ?? ""} className="input">
+        <select name="month" aria-label="Month" defaultValue={month} className="input col-span-2 sm:col-span-1">{lastMonths(24).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select>
+        <select name="property" aria-label="Property" defaultValue={propertyId ?? ""} className="input col-span-2 sm:col-span-1">
           <option value="">All properties</option>
           {(await db.property.findMany({ where: { landlordId }, orderBy: { name: "asc" }, select: { id: true, name: true } })).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>

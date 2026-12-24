@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { FileSpreadsheet } from "lucide-react";
+import { FileSpreadsheet, SlidersHorizontal } from "lucide-react";
 import { db, type User } from "@/db";
 import { financialReport, periodFrom, scopeName, PRESETS } from "@/lib/reports";
 import { FileButton } from "./FileButton";
+import { PeriodFields } from "./PeriodFields";
 import { PageHeader } from "./ui";
 
 const n = (x: number) => Math.round(x).toLocaleString("en-US");
@@ -31,23 +32,29 @@ export async function FinanceReport({ viewer, q }: { viewer: User; q: Record<str
     <div className="mx-auto max-w-5xl">
       <PageHeader title="Financial reports" subtitle={`${scope} · ${period.label}`} />
 
-      <form action={base} className="card mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <select name="period" aria-label="Period" defaultValue={period.preset} className="input col-span-2 sm:col-span-1">{PRESETS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-        <input type="date" name="from" defaultValue={q.from} className="input" aria-label="From (custom)" />
-        <input type="date" name="to" defaultValue={q.to} className="input" aria-label="To (custom)" />
-        {manager ? (
-          <select name="landlord" aria-label="Landlord" defaultValue={q.landlord ?? ""} className="input col-span-2 sm:col-span-1">
-            <option value="">All landlords</option>
-            {landlords.map((l) => <option key={l.id} value={l.id}>{l.businessName || l.name}</option>)}
+      {/* One line until it's needed, so the numbers come first on a phone. */}
+      <details className="group card mb-4 p-0">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm">
+          <SlidersHorizontal className="h-4 w-4 shrink-0 text-brand-700" />
+          <span className="min-w-0 flex-1 truncate font-semibold text-brand-950">{PRESETS.find(([k]) => k === period.preset)?.[1] ?? period.label} · {scope}</span>
+          <span className="shrink-0 text-xs font-semibold text-brand-700 group-open:hidden">Change</span>
+        </summary>
+        <form action={base} className="grid grid-cols-2 gap-2 border-t border-stone-100 p-4 sm:grid-cols-4">
+          <PeriodFields preset={period.preset} presets={PRESETS} from={q.from} to={q.to} />
+          {manager ? (
+            <select name="landlord" aria-label="Landlord" defaultValue={q.landlord ?? ""} className="input col-span-2 sm:col-span-1">
+              <option value="">All landlords</option>
+              {landlords.map((l) => <option key={l.id} value={l.id}>{l.businessName || l.name}</option>)}
+            </select>
+          ) : null}
+          <select name="property" aria-label="Property" defaultValue={q.property ?? ""} className="input col-span-2 sm:col-span-1">
+            <option value="">All properties{landlordId ? " of this landlord" : ""}</option>
+            {properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-        ) : <span className="hidden sm:block" />}
-        <select name="property" aria-label="Property" defaultValue={q.property ?? ""} className="input col-span-2 sm:col-span-3">
-          <option value="">All properties{landlordId ? " of this landlord" : ""}</option>
-          {properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <button className="btn-primary col-span-2 sm:col-span-1">Show report</button>
-        <p className="col-span-2 text-[11px] text-stone-500 sm:col-span-4">The dates are only used with “Custom dates”. Changing the landlord resets the property list after you tap Show report.</p>
-      </form>
+          <button className="btn-primary col-span-2 sm:col-span-1">Show report</button>
+          {manager && <p className="col-span-2 text-[11px] text-stone-500 sm:col-span-4">Changing the landlord resets the property list after you tap Show report.</p>}
+        </form>
+      </details>
 
       <div className="mb-5 flex flex-wrap gap-2">
         <FileButton href={`/reports/finance/pdf?${qs}`} name="CasaVilla-report.pdf">Download PDF report</FileButton>
@@ -55,8 +62,8 @@ export async function FinanceReport({ viewer, q }: { viewer: User; q: Record<str
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Collected" value={`UGX ${n(t.collected)}`} hint={`${t.payments} payments${t.bookings ? ` · ${t.bookings} stays` : ""}`} strong />
-        <Kpi label="Billed" value={`UGX ${n(t.billed)}`} hint={t.collectionRate != null ? `${t.collectionRate}% collected` : "Nothing due"} />
+        <Kpi label="Collected" value={`UGX ${n(t.collected)}`} hint={`${t.payments} payment${t.payments === 1 ? "" : "s"}${t.bookings ? ` · ${t.bookings} stay${t.bookings === 1 ? "" : "s"}` : ""}`} strong />
+        <Kpi label="Billed" value={`UGX ${n(t.billed)}`} hint={t.collectionRate != null ? `${t.collectionRate}% of it paid` : "Nothing due"} />
         <Kpi label="Net to landlords" value={`UGX ${n(t.netToLandlords)}`} hint={`after UGX ${short(t.expenses + t.commission)} out`} />
         <Kpi label="Arrears" value={`UGX ${n(t.arrears)}`} hint={`as at ${r.asOf}`} warn={t.arrears > 0} />
         <Kpi label="CasaVilla commission" value={`UGX ${n(t.commission)}`} />
@@ -109,8 +116,8 @@ export async function FinanceReport({ viewer, q }: { viewer: User; q: Record<str
             `${l.occupied}/${l.units}`, n(l.collected), n(l.expenses), `${n(l.commission)}${l.commissionPct ? ` (${l.commissionPct}%)` : ""}`, n(l.net), n(l.arrears),
           ])} />
       )}
-      <Table title="By property" head={["Property", "Let", "Billed", "Collected", "Rate", "Expenses", "Arrears"]}
-        rows={r.byProperty.map((p) => [<span key="n"><span className="font-medium">{p.name}</span>{!landlordId && <span className="block text-[11px] text-stone-500">{p.landlord}</span>}</span>, `${p.occupied}/${p.units}`, n(p.billed), n(p.collected), p.rate != null ? `${p.rate}%` : "—", n(p.expenses), n(p.arrears)])} />
+      <Table title="By property" head={["Property", "Let", "Billed", "Paid", "Collected", "Expenses", "Arrears"]}
+        rows={r.byProperty.map((p) => [<span key="n"><span className="font-medium">{p.name}</span>{!landlordId && <span className="block text-[11px] text-stone-500">{p.landlord}</span>}</span>, `${p.occupied}/${p.units}`, n(p.billed), p.rate != null ? `${p.rate}%` : "—", n(p.collected), n(p.expenses), n(p.arrears)])} />
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[18rem_1fr]">
         <Box title="Arrears by age">
@@ -127,7 +134,7 @@ export async function FinanceReport({ viewer, q }: { viewer: User; q: Record<str
           {r.debtors.length > 15 && <p className="pt-2 text-[11px] text-stone-500">…and {r.debtors.length - 15} more in the downloads.</p>}
         </Box>
       </div>
-      <p className="mt-4 text-[11px] text-stone-500">Collected = payments received in the period (Mobile Money, cash, bank, short-stay bookings), excluding security deposits. Billed = rent and charges falling due in the period. Commission = each landlord&apos;s rate on rent, late fees and short stays collected. Amounts in UGX.</p>
+      <p className="mt-4 text-[11px] text-stone-500">Collected = payments received in the period (Mobile Money, cash, bank, short-stay bookings), excluding security deposits. Billed = rent and charges falling due in the period; Paid = how much of those bills is paid so far. Commission = each landlord&apos;s rate on rent, late fees and short stays collected. Amounts in UGX.</p>
     </div>
   );
 }

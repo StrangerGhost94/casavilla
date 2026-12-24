@@ -7,7 +7,8 @@ import { ensureChargesFor } from "@/lib/billing";
 import { fmtDate, ugx } from "@/lib/format";
 import { chargeLabel } from "@/lib/rules";
 import { Avatar, SectionTitle } from "@/components/ui";
-import { portfolioStats, TenantsTable } from "@/components/Portfolio";
+import { TenantsTable } from "@/components/Portfolio";
+import { portfolioStats } from "@/lib/portfolio-stats";
 import { PushToggle } from "@/components/PushToggle";
 import { pushPublicKey } from "@/lib/push";
 import { MyBuildCard } from "@/components/MyBuildCard";
@@ -22,8 +23,7 @@ export default async function LandlordHome() {
   const u = await requireUser("landlord");
   await ensureChargesFor("landlord", u.id);
   const s = await portfolioStats(u.id);
-  const [vacant, rentRoll, recent] = await Promise.all([
-    db.unit.count({ where: { status: "vacant", property: { landlordId: u.id, archivedAt: null } } }),
+  const [rentRoll, recent] = await Promise.all([
     db.lease.aggregate({ _sum: { rent: true }, where: { landlordId: u.id, status: "active" } }),
     db.payment.findMany({
       where: { status: "success", lease: { landlordId: u.id } }, orderBy: { paidAt: "desc" }, take: 6,
@@ -40,10 +40,10 @@ export default async function LandlordHome() {
       </DashHeader>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <CollectedCard href="/landlord/tenants" collected={s.collected} due={s.due_month} left={s.left_month} />
+        <CollectedCard href="/landlord/tenants" stats={s} />
         <MiniStat href="/landlord/tenants?show=overdue" tone={s.arrears ? "red" : "green"} icon={<AlertTriangle className="h-[18px] w-[18px]" />} value={ugx(s.arrears)} label={`Overdue · ${s.lateTenants} tenant${s.lateTenants === 1 ? "" : "s"}`}
           hint={s.pastArrears > 0 ? `+ ${ugx(s.pastArrears)} from former tenants` : undefined} />
-        <MiniStat href="/landlord/properties" icon={<Building2 className="h-[18px] w-[18px]" />} value={`${occ}% let`} label={`${s.occupied} of ${s.units} units · ${vacant} vacant`} hint={`Rent roll ${ugx(rentRoll._sum.rent ?? 0)} / month`} />
+        <MiniStat href="/landlord/properties" icon={<Building2 className="h-[18px] w-[18px]" />} value={`${occ}% let`} label={`${s.occupied} of ${s.units} units · ${s.vacant} vacant`} hint={`Rent roll ${ugx(rentRoll._sum.rent ?? 0)} / month`} />
       </div>
 
       <div className="mt-3 empty:hidden"><PushToggle publicKey={pushPublicKey()} variant="card" text="Know the moment rent comes in, straight on this phone." /></div>

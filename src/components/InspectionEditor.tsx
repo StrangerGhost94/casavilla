@@ -48,7 +48,7 @@ export function InspectionEditor({ items: initial, kind, editable, baseline }: {
             <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-brand-950">{a}</div>
-                <div className="text-xs text-stone-500">{rows.length} items{issues ? ` · ${issues} need attention` : " · all fine"}{worse ? ` · ${worse} worse than move-in` : ""}</div>
+                <div className="text-xs text-stone-500">{rows.length} item{rows.length === 1 ? "" : "s"}{issues ? ` · ${issues} need${issues === 1 ? "s" : ""} attention` : " · all fine"}{worse ? ` · ${worse} worse than move-in` : ""}</div>
               </div>
               <ChevronDown className="h-4 w-4 text-stone-400 transition group-open:rotate-180" />
             </summary>

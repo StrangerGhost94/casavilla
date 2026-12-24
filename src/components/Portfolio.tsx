@@ -3,7 +3,7 @@ import { BadgeCheck, Check, ChevronDown, MessageCircle, Phone, Plus, ShieldCheck
 import { notFound } from "next/navigation";
 import type { Prisma, Property } from "@prisma/client";
 import { db, type User } from "@/db";
-import { fmtDate, kampalaToday, ugx, ymd, kampalaStart } from "@/lib/format";
+import { fmtDate, kampalaToday, ugx, ymd } from "@/lib/format";
 import { SITE } from "@/lib/seo";
 import { Avatar, Badge, Empty, Field, Photo } from "./ui";
 import { Submit, ConfirmSubmit } from "./client";
@@ -192,7 +192,7 @@ export async function PropertyDetail({ id, viewer, base }: { id: number; viewer:
             <div className="flex items-start justify-between gap-3 p-4">
               <div className="min-w-0">
                 <div className="text-xl font-bold text-brand-950">{p.name}</div>
-                <div className="muted">{p.type} · {p.units.length} unit{p.units.length === 1 ? "" : "s"}{p.units.length ? ` · ${occupied} let` : ""}</div>
+                <div className="muted">{p.type} · {p.units.length} unit{p.units.length === 1 ? "" : "s"}{p.units.some((x) => x.mode === "long") ? ` · ${occupied} let` : ""}</div>
                 {trail.length > 1 ? <div className="mt-1 text-xs text-brand-800">{crumbText(trail, true)}{p.lat != null ? " · exact pin saved" : ""}</div>
                   : <Link href={editHref} className="mt-1 inline-block rounded-lg bg-gold-50 px-2 py-1 text-[11px] font-semibold text-gold-700">Location not verified — confirm it →</Link>}
               </div>
@@ -777,40 +777,4 @@ export async function LeaseDetail({ id, viewer, base }: { id: number; viewer: Us
       </div>
     </div>
   );
-}
-
-/**
- * Headline numbers for one landlord, or for everyone when landlordId is omitted. Everything about "due" and
- * "overdue" is for current tenants, so it matches the breakdowns (by age, by area, tenants list). What tenants
- * who have moved out still owe is counted separately (`pastArrears`) instead of being mixed in.
- */
-export async function portfolioStats(landlordId?: number) {
-  const today = kampalaToday();
-  const month = today.slice(0, 7);
-  const monthStart = kampalaStart(month);
-  const byProp: Prisma.UnitWhereInput = { property: { archivedAt: null, ...(landlordId ? { landlordId } : {}) } };
-  const byLease: Prisma.LeaseWhereInput = landlordId ? { landlordId } : {};
-  const current: Prisma.LeaseWhereInput = { ...byLease, status: "active" };
-  const past: Prisma.LeaseWhereInput = { ...byLease, status: { not: "active" } };
-  const late = { status: { not: "paid" }, dueDate: { lt: new Date(`${today}T00:00:00Z`) } };
-  const [units, occupied, properties, collected, overdueCharges, dueMonth, pastCharges] = await Promise.all([
-    db.unit.count({ where: byProp }),
-    db.unit.count({ where: { ...byProp, status: "occupied" } }),
-    db.property.count({ where: { archivedAt: null, ...(landlordId ? { landlordId } : {}) } }),
-    db.payment.aggregate({ _sum: { amount: true }, where: { status: "success", paidAt: { gte: monthStart }, lease: byLease } }),
-    db.charge.findMany({ where: { ...late, lease: current }, select: { amount: true, paid: true, leaseId: true } }),
-    db.charge.aggregate({ _sum: { amount: true, paid: true }, where: { period: month, lease: current } }),
-    db.charge.findMany({ where: { status: { not: "paid" }, lease: past }, select: { amount: true, paid: true, leaseId: true } }),
-  ]);
-  const sum = (cs: { amount: number; paid: number }[]) => cs.reduce((t, c) => t + c.amount - c.paid, 0);
-  return {
-    units, occupied, properties,
-    collected: collected._sum.amount ?? 0,
-    arrears: sum(overdueCharges),
-    lateTenants: new Set(overdueCharges.map((c) => c.leaseId)).size,
-    due_month: dueMonth._sum.amount ?? 0,
-    left_month: (dueMonth._sum.amount ?? 0) - (dueMonth._sum.paid ?? 0),
-    pastArrears: sum(pastCharges),
-    pastTenants: new Set(pastCharges.map((c) => c.leaseId)).size,
-  };
 }

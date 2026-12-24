@@ -44,7 +44,7 @@ export default async function ProviderProducts() {
           {list.map((p) => (
             <details key={p.id} className="group">
               <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-stone-50">
-                <Photo id={p.photoId} alt={p.name} className="h-14 w-14 shrink-0 rounded-xl" sizes="56px" />
+                <Photo item id={p.photoId} alt={p.name} className="h-14 w-14 shrink-0 rounded-xl" sizes="56px" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold text-stone-800">{p.name}</div>
                   <div className="text-xs text-stone-500">{p.category ? `${p.category} · ` : ""}{ugx(p.price)} · <span className={p.stock === 0 ? "font-semibold text-maroon-600" : p.stock <= 3 ? "font-semibold text-gold-700" : ""}>{p.stock === 0 ? "Sold out" : `${p.stock} in stock`}</span></div>

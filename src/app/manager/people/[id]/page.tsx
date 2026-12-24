@@ -13,7 +13,8 @@ import { History } from "@/components/History";
 import { deletionBlockers } from "@/lib/account-deletion";
 import { deleteAccountByOffice } from "@/app/account-actions";
 import { CollectedCard, MiniStat } from "@/components/Dashboard";
-import { PropertyList, TenantsTable, portfolioStats } from "@/components/Portfolio";
+import { PropertyList, TenantsTable } from "@/components/Portfolio";
+import { portfolioStats } from "@/lib/portfolio-stats";
 import { landlordCodeFor } from "@/lib/landlord-code";
 import { SITE } from "@/lib/seo";
 import { newLandlordCode, setSuperAdmin, setUserStatus } from "../../actions";
@@ -118,7 +119,7 @@ export default async function Person({ params }: { params: Promise<{ id: string 
       {s && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <CollectedCard href={`/manager/statements?landlord=${u.id}`} collected={s.collected} due={s.due_month} left={s.left_month} />
+            <CollectedCard href={`/manager/statements?landlord=${u.id}`} stats={s} />
             <MiniStat href="/manager/tenants" tone={s.arrears ? "red" : "green"} icon={<AlertTriangle className="h-[18px] w-[18px]" />} value={ugx(s.arrears)} label={`Overdue · ${s.lateTenants} tenant${s.lateTenants === 1 ? "" : "s"}`} />
             <MiniStat href="#properties" icon={<Building2 className="h-[18px] w-[18px]" />} value={`${s.units ? Math.round((s.occupied / s.units) * 100) : 0}% let`} label={`${s.occupied} of ${s.units} units`} hint={`${s.properties} propert${s.properties === 1 ? "y" : "ies"}`} />
           </div>

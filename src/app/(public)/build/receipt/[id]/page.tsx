@@ -25,6 +25,7 @@ export default async function BuildReceipt({ params }: { params: Promise<{ id: s
   const upTo = s.payments.filter((x) => x.status === "success" && (at(x)[0] < t0 || (at(x)[0] === t0 && x.id <= id0))).reduce((a, x) => a + x.amount, 0);
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
+      <h1 className="sr-only">Receipt {p.receiptNo}</h1>
       <div className="no-print mb-4 flex items-center justify-between gap-2">
         <Link href={`/build/my/${s.id}`} className="btn-ghost">← My project</Link>
         <PrintButton />

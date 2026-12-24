@@ -182,7 +182,7 @@ export async function SiteManage({ id, update }: { id: number; update?: number }
               </select>
               <div className="grid grid-cols-2 gap-2">
                 <input name="reference" maxLength={80} className="input py-2" placeholder="Bank / slip reference" />
-                <input name="paidOn" type="date" defaultValue={kampalaToday()} className="input py-2" />
+                <input name="paidOn" type="date" aria-label="Date paid" defaultValue={kampalaToday()} className="input py-2" />
               </div>
               <Submit className="btn-primary btn-sm w-full">Record payment</Submit>
             </form>

@@ -134,6 +134,39 @@ async function main() {
     { userId: nakato.id, message: "David Mugisha applied for Rubaga Court · Apt B1", link: "/landlord/applications" },
     { userId: manager.id, message: "New provider sign-up awaiting approval: Wasswa Carpentry Works", link: "/manager/people" },
   ] });
+  // An approved agent: a short-stay house, land for sale (live, waiting, under offer) and people asking about it.
+  const agent = await mk({ name: "Sarah Atim", email: "agent@demo.casavilla", role: "agent", phone: "+256772660118" });
+  const lake = await prisma.property.create({ data: { landlordId: agent.id, name: "Lakeside Cottage", type: "Standalone house", location: "Entebbe, Wakiso", verifiedAt: new Date(), description: "Quiet cottage near the lake, 10 minutes from the airport." } });
+  const cottage = await prisma.unit.create({ data: { propertyId: lake.id, label: "Whole house", bedrooms: 2, bathrooms: 2, rent: 0, status: "vacant", listed: true, furnished: true, amenities: ["Wi-Fi", "Garden", "Parking"], mode: "short", nightlyRate: 250_000, cleaningFee: 50_000, minNights: 1, maxGuests: 4 } });
+  const inDays = (k: number) => day(new Date(Date.now() + k * 86400000).toISOString().slice(0, 10));
+  await prisma.booking.createMany({ data: [
+    { unitId: cottage.id, guestId: okello.id, checkIn: inDays(10), checkOut: inDays(12), nights: 2, guests: 2, nightly: 250_000, cleaningFee: 50_000, total: 550_000, status: "confirmed", reference: "SEEDSTAY1", method: "mtn", phone: "+256778220114", receiptNo: "CV-S-SEED1", paidAt: new Date() },
+    { unitId: cottage.id, guestId: amina.id, checkIn: inDays(20), checkOut: inDays(21), nights: 1, guests: 2, nightly: 250_000, cleaningFee: 50_000, total: 300_000, status: "cancelled", reference: "SEEDSTAY2" },
+  ] });
+  const live = { status: "active", publishedAt: new Date(), expiresAt: inDays(60) };
+  const plot = await prisma.saleListing.create({ data: { ownerId: agent.id, kind: "land", title: "50 by 100 ft plot in Kira", description: "Flat residential plot, ready to build.", price: 85_000_000, sizeValue: 12.5, sizeUnit: "decimals", tenure: "mailo", titleStatus: "titled", titleVerified: true, location: "Kira, Wakiso", locationId: kira?.id, ...live } });
+  await prisma.saleListing.createMany({ data: [
+    { ownerId: agent.id, kind: "house", title: "4-bedroom house in Najjera", description: "Storeyed family house with a garden.", price: 420_000_000, bedrooms: 4, bathrooms: 3, tenure: "freehold", titleStatus: "titled", location: "Najjera, Wakiso", ...live, status: "under_offer" },
+    { ownerId: agent.id, kind: "farm", title: "10 acres of farm land in Luweero", price: 150_000_000, sizeValue: 10, sizeUnit: "acres", tenure: "customary", titleStatus: "processing", location: "Luweero" },
+  ] });
+  await prisma.saleEnquiry.create({ data: { listingId: plot.id, userId: david.id, name: david.name, phone: david.phone, message: "Is the price negotiable?", wantsViewing: true, viewingDate: inDays(5) } });
+
+  // Build with CasaVilla: a plan, a finished project, a new request, and a job under way that Brian is paying in stages.
+  const plan = await prisma.housePlan.create({ data: { title: "Three-bedroom bungalow", style: "bungalow", bedrooms: 3, bathrooms: 2, floors: 1, areaSqm: 140, plotSize: "50 x 100 ft", price: 1_500_000, buildFrom: 140_000_000, buildTo: 180_000_000, summary: "A compact family home.", published: true } });
+  await prisma.buildProject.create({ data: { title: "Family home in Entebbe", kind: "house", location: "Entebbe", year: now.getFullYear() - 1, summary: "Three bedrooms, handed over on time.", published: true } });
+  await prisma.buildRequest.create({ data: { userId: david.id, name: david.name, phone: david.phone, kind: "renovation", location: "Mukono", timeline: "3m", message: "Add two rooms at the back." } });
+  const agreed = await prisma.buildRequest.create({ data: { userId: okello.id, name: okello.name, phone: okello.phone, kind: "house", planId: plan.id, location: "Kira", plot: "yes", budget: 150_000_000, timeline: "asap", status: "won", quote: 150_000_000 } });
+  const site = await prisma.buildSite.create({ data: { requestId: agreed.id, clientId: okello.id, clientName: okello.name, clientPhone: okello.phone, planId: plan.id, title: "Okello family home", location: "Kira, Wakiso", contractSum: 150_000_000, startDate: inDays(-40), targetDate: inDays(200) } });
+  const stage = async (sort: number, name: string, amount: number, status: string) => prisma.buildStage.create({ data: { siteId: site.id, sort, name, amount, status, startedAt: status === "upcoming" ? null : inDays(-40 + sort * 20), doneAt: status === "done" ? inDays(-20) : null } });
+  const mobilise = await stage(0, "Deposit & mobilisation", 50_000_000, "done"), base = await stage(1, "Foundation", 40_000_000, "in_progress");
+  await stage(2, "Walls, roof & finishes", 60_000_000, "upcoming");
+  await prisma.buildUpdate.create({ data: { siteId: site.id, stageId: base.id, authorId: manager.id, note: "Trenches dug and hardcore delivered." } });
+  await prisma.buildPayment.create({ data: { siteId: site.id, stageId: mobilise.id, payerId: okello.id, amount: 50_000_000, method: "bank", reference: "SEEDBUILD1", status: "success", receiptNo: "CV-B-SEED1", paidAt: inDays(-38), recordedById: manager.id } });
+
+  // A move-in report waiting for the tenant to agree or disagree.
+  await prisma.inspection.create({ data: { unitId: u[0].id, leaseId: L[0].id, kind: "move_in", status: "submitted", conductedById: manager.id, conductedOn: L[0].startDate, keys: 2, submittedAt: new Date(), items: { create: [
+    { area: "Kitchen", item: "Sink and taps", sort: 0, condition: "good" }, { area: "Bedroom 1", item: "Walls and paint", sort: 1, condition: "fair", note: "Small mark behind the door" },
+  ] } } });
   console.log(`Seeded. All demo accounts use password: ${PASSWORD}`);
 }
 

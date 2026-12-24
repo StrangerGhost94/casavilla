@@ -58,7 +58,7 @@ export function ProductCard({ p, signedIn, next = "/shop" }: { p: ProductRow; si
   return (
     <div className="card group flex flex-col overflow-hidden p-0 transition hover:shadow-float">
       <div className="relative aspect-[4/3] overflow-hidden">
-        <Photo id={p.photoId} alt={p.name} className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-[1.04]" sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw" />
+        <Photo item id={p.photoId} alt={p.name} className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-[1.04]" sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw" />
         {p.stock === 0 ? <span className="pill absolute left-2 top-2 bg-stone-900/80 text-[10px] text-white sm:left-3 sm:top-3">Sold out</span>
           : low ? <span className="pill absolute left-2 top-2 bg-gold-400 text-[10px] text-brand-950 sm:left-3 sm:top-3">Only {p.stock} left</span> : null}
       </div>
@@ -95,13 +95,13 @@ export function ProductCard({ p, signedIn, next = "/shop" }: { p: ProductRow; si
 }
 
 /** Category tile for the services page. */
-export function CategoryTile({ c, n, on, href }: { c: string; n: number; on: boolean; href: string }) {
+export function CategoryTile({ c, n, on, href }: { c: string; n?: number; on: boolean; href: string }) {
   return (
     <Link href={href} aria-current={on ? "page" : undefined}
       className={`flex flex-col items-center gap-1.5 rounded-2xl border px-1 py-3 text-center shadow-card transition hover:-translate-y-0.5 ${on ? "border-brand-800 bg-brand-800 text-white" : "border-stone-200/70 bg-white hover:border-brand-200"}`}>
       <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${on ? "bg-white/10 text-gold-300" : "bg-brand-50 text-brand-700"}`}><CategoryIcon category={c} /></span>
       <span className={`text-[11px] font-semibold leading-tight ${on ? "text-white" : "text-stone-700"}`}>{categoryLabel[c] ?? c}</span>
-      <span className={`text-[10px] ${on ? "text-white/70" : "text-stone-400"}`}>{n || "—"}</span>
+      <span className={`text-[10px] ${on ? "text-white/70" : "text-stone-400"}`}>{n === undefined ? "—" : n || "Ask us"}</span>
     </Link>
   );
 }

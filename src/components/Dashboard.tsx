@@ -20,15 +20,21 @@ export function DashHeader({ title, children }: { title: string; children?: Reac
   );
 }
 
-/** The big green "collected this month" card with progress towards what's due. */
-export function CollectedCard({ href, collected, due, left }: { href: string; collected: number; due: number; left: number }) {
-  const pct = due ? Math.min(100, Math.round((collected / due) * 100)) : 0;
+/**
+ * How much of this month's rent is paid. Money received for anything else (older debts, deposits, rent ahead) is on its
+ * own line below, so it can never make this month look better than it is.
+ */
+export function CollectedCard({ href, stats: s }: { href: string; stats: { due_month: number; left_month: number; collected: number; olderDebts: number } }) {
+  const due = s.due_month, left = Math.max(0, s.left_month), paid = due - left;
+  // Never "100%" while anything is still owed.
+  const pct = due ? Math.min(left > 0 ? 99 : 100, Math.round((paid / due) * 100)) : 0;
   return (
     <Link href={href} className="tap col-span-2 overflow-hidden rounded-2xl bg-brand-900 p-5 text-white shadow-card hover:bg-brand-950">
-      <div className="flex items-center justify-between text-xs text-white/70"><span>Collected this month</span>{due > 0 && <span className="font-semibold text-gold-300">{pct}%</span>}</div>
-      <div className="mt-1 text-2xl font-bold sm:text-3xl"><RollingNumber text={ugx(collected)} /></div>
+      <div className="flex items-center justify-between text-xs text-white/70"><span>This month&apos;s rent paid</span>{due > 0 && <span className="font-semibold text-gold-300">{pct}%</span>}</div>
+      <div className="mt-1 text-2xl font-bold sm:text-3xl"><RollingNumber text={ugx(paid)} /></div>
       <div className="mt-4 h-2 rounded-full bg-white/15"><div className="h-2 rounded-full bg-gold-400" style={{ width: `${pct}%` }} /></div>
-      <div className="mt-2 flex justify-between gap-3 text-xs text-white/70"><span>of {ugx(due)} due</span><span>{ugx(Math.max(0, left))} still to come</span></div>
+      <div className="mt-2 flex justify-between gap-3 text-xs text-white/70"><span>of {ugx(due)} due</span><span>{ugx(left)} still to come</span></div>
+      <div className="mt-3 border-t border-white/10 pt-2.5 text-xs text-white/70">All money received this month: <span className="font-semibold text-white">{ugx(s.collected)}</span>{s.olderDebts > 0 && <>, including {ugx(s.olderDebts)} for earlier months</>}</div>
     </Link>
   );
 }

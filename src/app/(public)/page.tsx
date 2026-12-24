@@ -153,7 +153,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         </div>
       </section>
 
-      <div className="relative z-10 mx-auto -mt-5 max-w-6xl rounded-t-3xl bg-cream px-4 pt-4 md:rounded-none md:pt-8">
+      <div className="relative z-10 mx-auto -mt-5 max-w-6xl rounded-t-3xl bg-cream px-4 pt-4 md:mt-0 md:rounded-none md:pt-8">
         {u && <div className="mb-4"><MyStrip u={u} /></div>}
         {u && <MyBuildCard u={u} className="mb-4" />}
 
@@ -199,7 +199,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           <Rail title="Shop for your home" href="/shop">
             {products.map((p) => (
               <Link key={p.id} href="/shop" className="card w-[42vw] max-w-[11rem] shrink-0 snap-start overflow-hidden p-0 transition hover:-translate-y-0.5">
-                <Photo id={p.photoId} alt={p.name} className="h-28 w-full" sizes="(min-width: 768px) 240px, 42vw" />
+                <Photo item id={p.photoId} alt={p.name} className="h-28 w-full" sizes="(min-width: 768px) 240px, 42vw" />
                 <div className="p-3">
                   <div className="truncate text-sm font-semibold text-stone-800">{p.name}</div>
                   <div className="text-sm font-bold text-brand-700">{ugx(p.price)}</div>
