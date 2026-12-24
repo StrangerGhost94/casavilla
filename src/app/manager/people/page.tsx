@@ -48,7 +48,7 @@ export default async function People({ searchParams }: { searchParams: Promise<{
                 <td data-label="Status"><Badge>{u.status}</Badge></td>
                 <td data-label="">{u.id !== me.id && (
                   <div className="flex gap-1">
-                    {<Link href={`/manager/people/${u.id}`} className={u.status === "pending" ? "btn-primary btn-sm" : "btn-ghost btn-sm"}>{u.status === "pending" ? (u.role === "landlord" || u.role === "agent" ? "Set commission & approve" : "Review & approve") : "Open"}</Link>}
+                    {<Link href={`/manager/people/${u.id}`} className={u.status === "pending" ? "btn-primary btn-sm" : "btn-ghost btn-sm"}>{u.status === "pending" ? (u.role === "agent" ? "Set commission & approve" : "Review & approve") : "Open"}</Link>}
                   </div>
                 )}</td>
               </tr>

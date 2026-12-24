@@ -1,4 +1,5 @@
 "use client";
+import { useNudge } from "@/components/client";
 import { useActionState, useMemo, useState } from "react";
 import { FullScreenLoader, Spinner } from "./Loaders";
 import { bookStay } from "@/app/stay-actions";
@@ -13,6 +14,7 @@ export function StayBooker({ unitId, nightly, cleaningFee, minNights, maxGuests,
   initial?: { checkIn?: string; checkOut?: string; guests?: number };
 }) {
   const [state, action, pending] = useActionState(bookStay, undefined);
+  useNudge(pending);
   const [checkIn, setIn] = useState(initial?.checkIn ?? "");
   const [checkOut, setOut] = useState(initial?.checkOut ?? "");
   const [guests, setGuests] = useState(initial?.guests ?? 1);

@@ -1,4 +1,5 @@
 "use client";
+import { useNudge } from "@/components/client";
 import { useActionState, useState } from "react";
 import { FullScreenLoader, Spinner } from "@/components/Loaders";
 import { Check } from "lucide-react";
@@ -23,6 +24,7 @@ const networks = [
  */
 export function PayForm({ chargeId, balance, rent, max, momoMax, phone }: { chargeId: number; balance: number; rent: number; max: number; momoMax: number; phone: string }) {
   const [state, action, pending] = useActionState(startPayment, undefined);
+  useNudge(pending);
   const [amount, setAmount] = useState(balance > 0 ? balance : rent);
   const ahead = [0, 1, 2, 3].map((n) => ({ n, value: balance + n * rent }))
     // Months ahead are only offered while the total fits in one Mobile Money payment.

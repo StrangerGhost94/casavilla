@@ -55,7 +55,7 @@ export async function sendBuildRequest(_: BuildRequestState, fd: FormData): Prom
     },
   });
   const what = plan ? `${BUILD_KINDS[kind as keyof typeof BUILD_KINDS].short} · plan “${plan.title}”` : listing ? `${BUILD_KINDS[kind as keyof typeof BUILD_KINDS].short} on “${listing.title}”` : BUILD_KINDS[kind as keyof typeof BUILD_KINDS].label;
-  await notifyManagers(`New build request from ${name} (${phone}): ${what}${budget ? `, budget ${shortUgx(budget)}` : ""}.`, `/manager/build/${r.id}`);
+  await notifyManagers(`New build request from ${name} (${phone}): ${what}${budget ? `, budget ${shortUgx(budget)}` : ""}.`, `/manager/build/${r.id}`, undefined, { important: true });
   await audit(me?.id ?? null, "build.request", "build_request", r.id, `${name} ${phone}`);
   return { ok: true };
 }

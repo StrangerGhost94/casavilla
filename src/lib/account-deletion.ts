@@ -54,6 +54,8 @@ export async function eraseAccount(userId: number, actorId: number | null, by: "
         emailReceipts: false, messageOptIn: false, phoneVerifiedAt: null, lastLoginAt: null, mustChangePassword: false,
       } }),
       db.pushSubscription.deleteMany({ where: { userId: u.id } }),
+      db.telegramLink.deleteMany({ where: { userId: u.id } }),
+      db.approvalRequest.updateMany({ where: { kind: "landlord", entityId: u.id, status: "pending" }, data: { status: "cancelled", decidedAt: new Date() } }),
       db.notification.deleteMany({ where: { userId: u.id } }),
       db.savedListing.deleteMany({ where: { userId: u.id } }),
       db.searchAlert.deleteMany({ where: { userId: u.id } }),

@@ -1,4 +1,5 @@
 "use client";
+import { useNudge } from "@/components/client";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { CalendarDays, CloudUpload, Loader2, Share2 } from "lucide-react";
 import { SuccessTick } from "./Motion";
@@ -17,6 +18,7 @@ export function SaleViewCounter({ id }: { id: number }) {
 /** Ask a question or request a viewing — works with or without an account. */
 export function SaleEnquiryForm({ listingId, me, title }: { listingId: number; me: { name: string; phone: string } | null; title: string }) {
   const [state, action, pending] = useActionState(sendSaleEnquiry, undefined);
+  useNudge(pending);
   const [viewing, setViewing] = useState(true);
   const [queued, setQueued] = useState(false);
   const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);

@@ -1,4 +1,5 @@
 "use client";
+import { useNudge } from "@/components/client";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { Building, Check, Eye, EyeOff, Home, KeyRound, Lock, Mail, MessageCircle, Phone, ShieldCheck, User, UserRound, Wrench, Tag } from "lucide-react";
@@ -38,6 +39,7 @@ const keepFields = (action: (fd: FormData) => void) => (e: React.FormEvent<HTMLF
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(login, undefined);
+  useNudge(pending);
   return (
     <form action={action} className="space-y-3.5">
       <input type="hidden" name="next" value={next || ""} />
@@ -65,6 +67,7 @@ const roles = [
 
 export function RegisterForm({ role: initial, next, messaging = false, landlordCode }: { role?: string; next?: string; messaging?: boolean; landlordCode?: string }) {
   const [state, action, pending] = useActionState(register, undefined);
+  useNudge(pending);
   const [role, setRole] = useState<string>(roles.some((r) => r.id === initial) ? initial! : "tenant");
   const [editing, setEditing] = useState(false);
   const verifying = state?.step === "verify" && !editing;
@@ -154,6 +157,7 @@ function CodeStep({ state, pending, onBack, backLabel, confirmLabel = "Confirm &
 /** Forgot password: email → code by email → new password. */
 export function ForgotForm() {
   const [state, action, pending] = useActionState(resetPassword, undefined);
+  useNudge(pending);
   const [email, setEmail] = useState("");
   const step = state?.step;
   return (
@@ -213,6 +217,7 @@ export function ExistingTenant({ landlordCode }: { landlordCode?: string }) {
 /** "Confirm your number" on the profile, for accounts made before phone codes existed. */
 export function PhoneCheck() {
   const [state, action, pending] = useActionState(startPhoneCheck, undefined);
+  useNudge(pending);
   if (state?.step === "done") return <div className="flex items-center gap-2 text-sm font-semibold text-brand-700"><Check className="h-4 w-4" /> Number confirmed</div>;
   return (
     <form onSubmit={keepFields(action)} className="space-y-3">

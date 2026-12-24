@@ -36,7 +36,7 @@ export async function requestAccountDeletion(fd: FormData) {
   const key = `delreq:${contact.toLowerCase()}`;
   if (lockedFor(key)) return fail("We already have your request. CasaVilla will contact you.");
   noteFailure(key);
-  await notifyManagers(`Account deletion request from ${me ? `${me.name} (${me.email})` : contact}${reason ? `: ${reason}` : ""}. Delete it from their page within 7 days and confirm with them.`, me ? `/manager/people/${me.id}` : `/manager/people?q=${encodeURIComponent(contact)}`);
+  await notifyManagers(`Account deletion request from ${me ? `${me.name} (${me.email})` : contact}${reason ? `: ${reason}` : ""}. Delete it from their page within 7 days and confirm with them.`, me ? `/manager/people/${me.id}` : `/manager/people?q=${encodeURIComponent(contact)}`, undefined, { important: true });
   await audit(me?.id ?? null, "account.deletion_requested", "user", me?.id ?? null, me ? "Requested in the app" : "Requested on the website");
   redirect("/delete-account?sent=1");
 }

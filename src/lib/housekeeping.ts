@@ -107,7 +107,7 @@ async function rentReminders() {
     if (await notifyOnce(`late:${c.id}`, c.lease.tenantId, `${c.description} is overdue — ${ugx(owed)} outstanding. Please pay as soon as you can.`, pay)) n++;
     if (-days >= 3 && await notifyOnce(`late-l:${c.id}`, c.lease.landlordId, `${c.lease.tenant.name} (${where}) is ${-days} days late on ${c.description.toLowerCase()} — ${ugx(owed)}.`, `/landlord/tenants/${c.leaseId}`)) n++;
     if (-days >= 30) for (const m of managers) {
-      if (await notifyOnce(`late30:${c.id}`, m, `Arrears over 30 days: ${c.lease.tenant.name} (${where}) owes ${ugx(owed)} on ${c.description.toLowerCase()}.`, `/manager/tenants/${c.leaseId}`)) n++;
+      if (await notifyOnce(`late30:${c.id}`, m, `Arrears over 30 days: ${c.lease.tenant.name} (${where}) owes ${ugx(owed)} on ${c.description.toLowerCase()}.`, `/manager/tenants/${c.leaseId}`, { important: true })) n++;
     }
   }
   return n;
@@ -148,8 +148,8 @@ async function jobEscalations() {
   for (const j of jobs) {
     const at = j.property?.name ? ` at ${j.property.name}` : "";
     const link = `/manager/jobs/${j.id}`;
-    const tell = async (key: string, msg: string) => { for (const m of managers) if (await notifyOnce(key, m, msg, link)) n++; };
-    if (j.status === "open" && j.priority === "urgent" && hours(j.createdAt) >= 2) await tell(`esc-urgent:${j.id}`, `URGENT repair still unassigned after ${Math.floor(hours(j.createdAt))}h: "${j.title}"${at}.`);
+    const tell = async (key: string, msg: string, important = false) => { for (const m of managers) if (await notifyOnce(key, m, msg, link, { important })) n++; };
+    if (j.status === "open" && j.priority === "urgent" && hours(j.createdAt) >= 2) await tell(`esc-urgent:${j.id}`, `URGENT repair still unassigned after ${Math.floor(hours(j.createdAt))}h: "${j.title}"${at}.`, true);
     else if (j.status === "open" && hours(j.createdAt) >= 48) await tell(`esc-open:${j.id}`, `Repair waiting 2+ days for a provider: "${j.title}"${at}.`);
     if (j.status === "assigned" && j.assignedAt && hours(j.assignedAt) >= 24) {
       const who = j.provider?.businessName || j.provider?.name || "The provider";

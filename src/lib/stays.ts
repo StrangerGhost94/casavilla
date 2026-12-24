@@ -112,7 +112,7 @@ export async function confirmBooking(bookingId: number) {
     if (!String(e).includes("bookings_no_overlap")) throw e;
     await db.booking.update({ where: { id: bookingId }, data: { paidAt: new Date(), note: `Paid after the hold expired and the nights were taken — refund ${ugx(b0.total)} due` } });
 
-    await notifyManagers(`Late payment on booking ${b0.reference}: nights no longer free — refund ${ugx(b0.total)} to the guest.`, "/manager/stays");
+    await notifyManagers(`Late payment on booking ${b0.reference}: nights no longer free — refund ${ugx(b0.total)} to the guest.`, "/manager/stays", undefined, { important: true });
     await notify(b0.guestId, `Your payment for booking ${b0.reference} arrived after the hold ended and the nights were taken. CasaVilla will refund ${ugx(b0.total)}.`, `/stays/bookings/${b0.id}`);
     return;
   }

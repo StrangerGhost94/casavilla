@@ -1,4 +1,5 @@
 "use client";
+import { useNudge } from "@/components/client";
 import { Children, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { ArrowLeft, ArrowRight, Check, Loader2, Plus, Trash2 } from "lucide-react";
@@ -52,6 +53,7 @@ export function Steps({ titles, submitLabel, children }: { titles: string[]; sub
 
 function FinishButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
+  useNudge(pending);
   return <button type="submit" disabled={pending} className="btn-primary">{pending ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</> : <>{label} <Check className="h-4 w-4" /></>}</button>;
 }
 

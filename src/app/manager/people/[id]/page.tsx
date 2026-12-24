@@ -33,10 +33,13 @@ export default async function Person({ params }: { params: Promise<{ id: string 
     db.buildSite.findMany({ where: { clientId: u.id }, select: { id: true, title: true, status: true } }),
     db.buildRequest.count({ where: { userId: u.id } }),
   ]);
+  // A landlord nobody has approved yet needs two super admins (the first signs here, the second under Approvals).
+  const newLandlord = u.role === "landlord" && u.status !== "active" && (u.status === "pending" || !u.approvedAt);
+  const asked = newLandlord ? await db.approvalRequest.findFirst({ where: { kind: "landlord", entityId: u.id, status: "pending" }, include: { requestedBy: { select: { name: true } } } }) : null;
   const s = u.role === "landlord" ? await portfolioStats(u.id) : null;
-  const code = u.role === "landlord" && u.status !== "pending" ? await landlordCodeFor(u.id) : null;
+  const code = u.role === "landlord" && !newLandlord ? await landlordCodeFor(u.id) : null;
   // Office accounts, and approving a new landlord, are for super admins.
-  const canChange = me.superAdmin || !(u.role === "manager" || ((u.role === "landlord" || u.role === "agent") && u.status === "pending"));
+  const canChange = me.superAdmin || !(u.role === "manager" || ((u.role === "agent" && u.status === "pending") || newLandlord));
   const agentStats = u.role === "agent" ? await Promise.all([
     db.saleListing.groupBy({ by: ["status"], where: { ownerId: u.id }, _count: true }),
     db.property.count({ where: { landlordId: u.id, archivedAt: null } }),
@@ -49,11 +52,13 @@ export default async function Person({ params }: { params: Promise<{ id: string 
       <Link href="/manager/people" className="link text-sm">← People</Link>
       <PageHeader title={u.businessName || u.name} subtitle={`${roleLabel(u)}${u.businessName ? ` · ${u.name}` : ""} · joined ${fmtDate(u.createdAt)}`} />
       <div className="card flex flex-wrap items-center gap-2">
+        {/* The page title is hidden on phones, so the name goes here. */}
+        <span className="w-full text-lg font-semibold text-brand-950 lg:hidden">{u.businessName || u.name}</span>
         <span className="mr-auto text-sm">{u.phone}{u.phoneVerifiedAt ? <span className="text-brand-700"> · verified</span> : ""} · {u.email}</span>
         <Badge color={u.status === "active" ? "green" : u.status === "pending" ? "gold" : "red"}>{u.status}</Badge>
         <a href={`tel:${u.phone}`} className="btn-outline btn-sm"><Phone className="h-3.5 w-3.5" /> Call</a>
         <a href={`https://wa.me/${local}`} className="btn-outline btn-sm"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>
-        {!canChange && u.id !== me.id && <span className="text-xs text-stone-500">{u.role === "manager" ? "Only a super admin can change office accounts" : "A super admin approves landlords and sets their commission"}</span>}
+        {!canChange && u.id !== me.id && <span className="text-xs text-stone-500">{u.role === "manager" ? "Only a super admin can change office accounts" : "Super admins approve landlords and agents and set their commission"}</span>}
       </div>
 
       {/* Changes to an account are signed: a reason and the office member's own password, kept in the audit trail. */}
@@ -66,13 +71,21 @@ export default async function Person({ params }: { params: Promise<{ id: string 
               <Submit className="btn-primary btn-sm">Approve provider</Submit>
             </form>
           )}
-          {canChange && u.status !== "active" && !(provider && u.status === "pending") && (
-            <details className="card text-sm" open={u.status === "pending"}>
-              <summary className="cursor-pointer font-semibold text-brand-950">{u.status === "pending" ? "Approve" : "Reactivate"} this account</summary>
+          {asked && (
+            <div className="card border-gold-200 bg-gold-50/50 text-sm">
+              <div className="font-semibold text-brand-950">1 of 2 approvals done</div>
+              <p className="mt-1 text-stone-600">{asked.requestedBy.name} approved on {fmtDate(asked.createdAt)}. {asked.requestedById === me.id ? "The account opens when another super admin approves too." : me.superAdmin ? "The account opens when you approve too." : "The account opens when another super admin approves too."}</p>
+              {me.superAdmin && <Link href="/manager/approvals" className="btn-outline btn-sm mt-2">{asked.requestedById === me.id ? "See the request" : "Review & decide"}</Link>}
+            </div>
+          )}
+          {canChange && !asked && u.status !== "active" && !(provider && u.status === "pending") && (
+            <details className="card text-sm" open={u.status === "pending" || newLandlord}>
+              <summary className="cursor-pointer font-semibold text-brand-950">{u.status === "pending" || newLandlord ? "Approve" : "Reactivate"} this account</summary>
               <form action={setUserStatus} className="mt-3 space-y-2">
                 <input type="hidden" name="id" value={u.id} /><input type="hidden" name="status" value="active" />
                 {/* A landlord's commission is agreed when they sign up with CasaVilla, so it's set before approval. */}
-                {u.role === "landlord" && u.status === "pending" && <Checklist name="landlord" />}
+                {newLandlord && <p className="text-xs text-stone-500">Two super admins must both approve a new landlord. Yours is the first; the account opens after the second.</p>}
+                {newLandlord && <Checklist name="landlord" />}
                 {u.role === "agent" && u.status === "pending" && <Checklist name="agent" />}
                 {u.role === "agent" && u.status === "pending" && (
                   <div className="flex flex-wrap gap-3">
@@ -82,12 +95,12 @@ export default async function Person({ params }: { params: Promise<{ id: string 
                       <input name="salesCommission" type="number" min={0} max={20} step={0.25} required defaultValue={u.salesCommissionPct || ""} className="input w-20 py-1.5" aria-label="Commission on sales %" />% of the price</label>
                   </div>
                 )}
-                {u.role === "landlord" && u.status === "pending" && (
+                {newLandlord && (
                   <label className="flex items-center gap-1.5"><span className="text-stone-600">Commission agreed</span>
                     <input name="commission" type="number" min={0} max={50} step={0.5} required defaultValue={u.commissionPct || ""} className="input w-20 py-1.5" aria-label="Commission %" />%</label>
                 )}
-                <Signature reasonHint={u.status === "pending" ? "e.g. ID checked, agreement signed" : "Why reactivate?"} />
-                <Submit className="btn-primary btn-sm">{u.status === "pending" ? "Approve" : "Reactivate"}</Submit>
+                <Signature reasonHint={u.status === "pending" || newLandlord ? "e.g. ID checked, agreement signed" : "Why reactivate?"} />
+                <Submit className="btn-primary btn-sm">{newLandlord ? "Approve (1 of 2)" : u.status === "pending" ? "Approve" : "Reactivate"}</Submit>
               </form>
             </details>
           )}

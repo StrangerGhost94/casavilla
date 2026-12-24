@@ -36,7 +36,7 @@ export async function fileRepair(userId: number, lease: Tenancy, r: RepairInput)
       notes: notes.length ? { create: notes.map((body) => ({ authorId: userId, body, system: true })) } : undefined,
     },
   });
-  await notifyManagers(`Repair request (${job.priority}) at ${lease.unit.property.name} · ${lease.unit.label}: ${job.title}`, `/manager/jobs/${job.id}`);
+  await notifyManagers(`Repair request (${job.priority}) at ${lease.unit.property.name} · ${lease.unit.label}: ${job.title}`, `/manager/jobs/${job.id}`, undefined, { important: job.priority === "urgent" });
   await audit(userId, "job.created", "job", job.id, `${r.title} (${priority})`);
   return job.id;
 }

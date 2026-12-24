@@ -1,4 +1,5 @@
 "use client";
+import { useNudge } from "@/components/client";
 import { startTransition, useActionState, useState } from "react";
 import { FullScreenLoader, Spinner } from "./Loaders";
 import { Smartphone } from "lucide-react";
@@ -12,6 +13,7 @@ export function BuildPayForm({ siteId, stages, defaultStageId, phone, max }: {
   siteId: number; stages: { id: number; name: string; balance: number }[]; defaultStageId?: number; phone: string; max: number;
 }) {
   const [state, action, pending] = useActionState(payBuildStage, undefined);
+  useNudge(pending);
   const [stageId, setStageId] = useState(defaultStageId ?? stages[0]?.id);
   const stage = stages.find((s) => s.id === stageId);
   const [amount, setAmount] = useState(fmt(Math.min(stage?.balance ?? 0, max)));

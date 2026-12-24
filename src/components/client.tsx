@@ -7,11 +7,26 @@ import { FullScreenLoader, Spinner } from "./Loaders";
 import { SuccessTick } from "./Motion";
 
 /**
+ * Keeps a busy button from sticking. React can miss the signal that the server's reply has arrived (a timing bug,
+ * mostly on a page that has been open a few seconds): the change is saved, but the screen never updates. Any small
+ * state change makes React look again, so one is made four times a second for as long as something is being sent.
+ */
+export function useNudge(busy: boolean) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => tick((n) => n + 1), 250);
+    return () => clearInterval(t);
+  }, [busy]);
+}
+
+/**
  * Submit button: a spinner while sending (the button keeps its size, so nothing jumps) and a brief "✓ Saved" when
  * the page stays put. `fullScreen` covers the screen instead, for slow steps that mustn't be interrupted.
  */
 export function Submit({ children, className = "btn-primary", pendingText, doneText = "Saved", fullScreen }: { children: React.ReactNode; className?: string; pendingText?: string; doneText?: string; fullScreen?: { title: string; note?: string } }) {
   const { pending } = useFormStatus();
+  useNudge(pending);
   const was = useRef(false);
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -38,6 +53,7 @@ export function Submit({ children, className = "btn-primary", pendingText, doneT
 
 export function ConfirmSubmit({ children, className = "btn-outline btn-sm", message, fullScreen }: { children: React.ReactNode; className?: string; message: string; fullScreen?: { title: string; note?: string } }) {
   const { pending } = useFormStatus();
+  useNudge(pending);
   return (
     <>
       <button type="submit" className={className} disabled={pending} aria-busy={pending} onClick={(e) => { if (!confirm(message)) e.preventDefault(); }}>

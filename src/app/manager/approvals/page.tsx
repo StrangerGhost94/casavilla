@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
@@ -14,7 +15,7 @@ const STATUS: Record<string, { label: string; color: "gold" | "green" | "red" | 
   cancelled: { label: "Withdrawn", color: "gray" }, failed: { label: "Approved, not done", color: "red" },
 };
 
-/** Waivers, refunds and reversals need a second person: anyone in the office asks, a different super admin decides. */
+/** New landlords, waivers, refunds and reversals need a second person: anyone in the office asks, a different super admin decides. */
 export default async function Approvals() {
   const me = await requireUser("manager");
   const include = { requestedBy: { select: { name: true } }, decidedBy: { select: { name: true } } } as const;
@@ -31,13 +32,14 @@ export default async function Approvals() {
       </div>
       <div className="text-xs text-stone-500">{KINDS[r.kind as Kind] ?? r.kind} · asked by {r.requestedBy.name}, {fmtDateTime(r.createdAt)}</div>
       <div className="text-xs text-stone-700">Reason: {r.reason}</div>
+      {r.kind === "landlord" && <Link href={`/manager/people/${r.entityId}`} className="link text-xs">See this landlord&apos;s details</Link>}
       {r.decidedBy && <div className="text-xs text-stone-500">{r.decidedBy.name}, {fmtDateTime(r.decidedAt)}{r.decisionNote ? `: ${r.decisionNote}` : ""}</div>}
       {children}
     </div>
   );
   return (
     <div className="mx-auto max-w-3xl space-y-2">
-      <PageHeader title="Approvals" subtitle="Waivers, refunds and reversals need two people: one asks, a different super admin approves." />
+      <PageHeader title="Approvals" subtitle="New landlords need two super admins to approve. Waivers, refunds and reversals: one person asks, a different super admin approves." />
 
       {me.superAdmin && (
         <section>
@@ -50,7 +52,7 @@ export default async function Approvals() {
                   <form action={decideRequest} className="space-y-1.5 rounded-xl border border-brand-100 bg-brand-50/50 p-2.5">
                     <input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="approve" />
                     <Signature reasonHint="Why it's right, e.g. checked the receipt book" />
-                    <Submit className="btn-primary btn-sm">Approve &amp; do it</Submit>
+                    <Submit className="btn-primary btn-sm">{r.kind === "landlord" ? "Approve (2 of 2)" : "Approve & do it"}</Submit>
                   </form>
                   <form action={decideRequest} className="space-y-1.5 rounded-xl border border-stone-200 p-2.5">
                     <input type="hidden" name="id" value={r.id} /><input type="hidden" name="decision" value="reject" />
@@ -67,7 +69,7 @@ export default async function Approvals() {
       <section>
         <SectionTitle title="Your requests" />
         <div className="card divide-y divide-stone-100 p-0">
-          {mine.length === 0 && <div className="muted p-4">You haven&apos;t asked for anything. Ask from a tenant&apos;s charges (waive), a finished lease (refund) or a receipt (reverse).</div>}
+          {mine.length === 0 && <div className="muted p-4">You haven&apos;t asked for anything. Ask from a new landlord&apos;s page (approve), a tenant&apos;s charges (waive), a finished lease (refund) or a receipt (reverse).</div>}
           {mine.map((r) => (
             <Row key={r.id} r={r}>
               {r.status === "pending" && (

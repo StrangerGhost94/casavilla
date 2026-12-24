@@ -8,7 +8,7 @@ import { endOtherSessions, homeFor, startSession } from "@/lib/auth";
 import { safePath } from "@/lib/safe-next";
 import { clientIp } from "@/lib/client-ip";
 import { normalizePhone, isEmail, isUgPhone } from "@/lib/format";
-import { notify } from "@/lib/notify";
+import { notifyManagers } from "@/lib/notify";
 import { requestLink } from "@/lib/links";
 import { codeMode } from "@/lib/mail";
 import { checkCode, issueCode, maskEmail, maskPhone, phoneTicket, readTicket } from "@/lib/otp";
@@ -100,8 +100,7 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
     messageOptIn: fd.get("optIn") !== "off",
   } });
   if (d.role !== "tenant") {
-    const managers = await db.user.findMany({ where: { role: "manager" }, select: { id: true } });
-    for (const m of managers) await notify(m.id, `New ${d.role} sign-up awaiting approval: ${d.businessName || d.name}`, "/manager/people");
+    await notifyManagers(`New ${d.role} sign-up awaiting approval: ${d.businessName || d.name}`, `/manager/people/${u.id}`, undefined, { important: d.role !== "provider" });
   }
   // Existing tenants are connected to their landlord by the landlord's CasaVilla code.
   if (linking) await requestLink(u, d.landlordCode!, d.unitNote || null);

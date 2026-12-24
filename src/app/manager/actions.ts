@@ -2,7 +2,8 @@
 import { landlordCodeFor, replaceLandlordCode } from "@/lib/landlord-code";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
-import { db } from "@/db";
+import { redirect } from "next/navigation";
+import { db, type User } from "@/db";
 import { requireSuperAdmin, requireUser } from "@/lib/auth";
 import { notify, notifyManagers } from "@/lib/notify";
 import { normalizePhone, isEmail, isUgPhone } from "@/lib/format";
@@ -10,10 +11,33 @@ import { fail } from "@/lib/flash";
 import { audit } from "@/lib/audit";
 import { requireSignature } from "@/lib/signature";
 import { requireChecklist } from "@/lib/checklist";
+import { requestApproval, superAdminIds } from "@/lib/approvals";
 import { runHousekeeping } from "@/lib/housekeeping";
 import { checkIds, fixCheck } from "@/lib/integrity";
 import { advanceOrder } from "@/lib/orders";
 import { id, oneOf, reqText } from "@/lib/validate";
+
+/** A percentage from a form, or null when it's missing or out of range. */
+function pctOf(fd: FormData, k: string, max: number) {
+  const raw = String(fd.get(k) ?? "").replace("%", "").trim();
+  const pct = Number(raw);
+  return raw === "" || !Number.isFinite(pct) || pct < 0 || pct > max ? null : Math.round(pct * 100) / 100;
+}
+
+/** The first of the two signatures on a new landlord. Nothing changes until a different super admin approves. */
+async function askForLandlord(fd: FormData, me: User, u: User) {
+  if (!me.superAdmin) return fail("Only super admins can approve a landlord and set their commission");
+  if (!(await superAdminIds(me.id)).length) return fail("New landlords need two super admins, and you are the only one. Add the second one under People first");
+  const checklist = await requireChecklist(fd, "landlord");
+  const commissionPct = pctOf(fd, "commission", 50);
+  if (commissionPct === null) return fail("Set the landlord's commission (0–50%) before approving them");
+  const reason = await requireSignature(fd, me);
+  const r = await requestApproval(me, { kind: "landlord", entity: "user", entityId: u.id, summary: `New landlord ${u.name}, commission ${commissionPct}%`,
+    payload: { landlordId: u.id, commissionPct, from: u.status === "suspended" ? "suspended" : "pending", checklist }, reason });
+  if (!r.ok) return fail(r.error);
+  revalidatePath("/", "layout");
+  redirect(`/manager/people/${u.id}?ok=sent`);
+}
 
 export async function setUserStatus(fd: FormData) {
   const me = await requireUser("manager");
@@ -23,32 +47,27 @@ export async function setUserStatus(fd: FormData) {
   const before = await db.user.findUnique({ where: { id: uid } });
   if (!before) return fail("Person not found");
   if (before.status === status) return;
+  // A landlord nobody has approved yet needs two super admins, including one who was suspended while waiting.
+  if (before.role === "landlord" && status === "active" && (before.status === "pending" || !before.approvedAt)) return askForLandlord(fd, me, before);
   // Office accounts, and approving a new landlord (which sets their commission), are for super admins only.
   if (!me.superAdmin && before.role === "manager") return fail("Only a super admin can suspend or reactivate office accounts");
-  if (!me.superAdmin && (before.role === "landlord" || before.role === "agent") && before.status === "pending" && status === "active") return fail(`Only a super admin can approve ${before.role === "agent" ? "an agent" : "a landlord"} and set their commission`);
+  if (!me.superAdmin && before.role === "agent" && before.status === "pending" && status === "active") return fail("Only a super admin can approve an agent and set their commission");
   // Approving follows the written checklist. Approving a service provider is otherwise routine; every other change
-  // of status (suspending, reactivating, approving a landlord) is also signed.
+  // of status (suspending, reactivating, approving an agent) is also signed.
   const approving = before.status === "pending" && status === "active";
   if (approving && before.role === "agent" && !(before.idFileId && before.agreementFileId)) return fail("The agent must upload their ID and signed agreement first");
-  const checklist = approving && (before.role === "landlord" || before.role === "provider" || before.role === "agent") ? await requireChecklist(fd, before.role) : null;
+  const checklist = approving && (before.role === "provider" || before.role === "agent") ? await requireChecklist(fd, before.role) : null;
   const routine = approving && before.role === "provider";
   const reason = routine ? null : await requireSignature(fd, me);
-  // Approving a new landlord: their commission is agreed at sign-up, and they get their private landlord code.
+  // Approving an agent: their commissions are agreed at sign-up.
   let commissionPct: number | undefined, salesCommissionPct: number | undefined;
-  const pctOf = (k: string, max: number) => {
-    const raw = String(fd.get(k) ?? "").replace("%", "").trim();
-    const pct = Number(raw);
-    return raw === "" || !Number.isFinite(pct) || pct < 0 || pct > max ? null : Math.round(pct * 100) / 100;
-  };
-  if (status === "active" && (before.role === "landlord" || before.role === "agent") && before.status === "pending") {
-    const c = pctOf("commission", 50);
-    if (c === null) return fail(`Set the ${before.role}'s commission (0–50%) before approving them`);
+  if (approving && before.role === "agent") {
+    const c = pctOf(fd, "commission", 50);
+    if (c === null) return fail("Set the agent's commission (0–50%) before approving them");
     commissionPct = c;
-    if (before.role === "agent") {
-      const sc = pctOf("salesCommission", 20);
-      if (sc === null) return fail("Set CasaVilla's commission on the agent's sales (0–20%)");
-      salesCommissionPct = sc;
-    }
+    const sc = pctOf(fd, "salesCommission", 20);
+    if (sc === null) return fail("Set CasaVilla's commission on the agent's sales (0–20%)");
+    salesCommissionPct = sc;
   }
   const u = await db.user.update({ where: { id: uid }, data: { status, ...(commissionPct !== undefined ? { commissionPct } : {}), ...(salesCommissionPct !== undefined ? { salesCommissionPct } : {}) } });
   if (u.role === "landlord" && status === "active") await landlordCodeFor(u.id);
@@ -94,6 +113,11 @@ export async function newLandlordCode(fd: FormData) {
   revalidatePath("/", "layout");
 }
 
+/** The other super admins hear about every change to who has office access. */
+async function tellSuperAdmins(exceptId: number, message: string, link: string) {
+  for (const uid of await superAdminIds(exceptId)) await notify(uid, message, link, { important: true });
+}
+
 export async function createStaff(fd: FormData) {
   const me = await requireSuperAdmin();
   const email = String(fd.get("email") || "").trim().toLowerCase();
@@ -108,6 +132,7 @@ export async function createStaff(fd: FormData) {
     data: { name: await reqText(fd, "name", "a name", { max: 100 }), email, phone, passwordHash: await bcrypt.hash(password, 10), role: "manager", status: "active", superAdmin: fd.get("superAdmin") === "on", mustChangePassword: true },
   });
   await audit(me.id, u.superAdmin ? "user.super_admin_created" : "user.staff_created", "user", u.id, `${u.name} · ${email}`, db, { reason, signed: true });
+  await tellSuperAdmins(me.id, `${me.name} added an office account: ${u.name} (${u.superAdmin ? "super admin" : "staff"}).`, `/manager/people/${u.id}`);
   revalidatePath("/manager/people");
 }
 
@@ -121,6 +146,7 @@ export async function setSuperAdmin(fd: FormData) {
   const on = fd.get("on") === "1";
   await db.user.update({ where: { id: u.id }, data: { superAdmin: on } });
   await audit(me.id, on ? "user.super_admin_on" : "user.super_admin_off", "user", u.id, `${u.name} · ${u.email}`, db, { reason, signed: true, before: { superAdmin: u.superAdmin }, after: { superAdmin: on } });
+  await tellSuperAdmins(me.id, `${me.name} ${on ? "made" : "removed"} ${u.name} ${on ? "a super admin" : "as a super admin"}.`, `/manager/people/${u.id}`);
   revalidatePath("/", "layout");
 }
 

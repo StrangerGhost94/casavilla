@@ -1,7 +1,10 @@
-import { BadgeCheck, BellRing, ChevronRight, Clock, KeyRound, MonitorSmartphone, LogOut, MapPin, MessageCircle, Trash2 } from "lucide-react";
+import { BadgeCheck, BellRing, Send, ChevronRight, Clock, KeyRound, MonitorSmartphone, LogOut, MapPin, MessageCircle, Trash2 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { grouped, menuFor, roleLabel } from "@/lib/nav";
 import { changePassword, logout, saveMessagePrefs, signOutOthers } from "@/app/actions";
+import { db } from "@/db";
+import { telegramConfigured } from "@/lib/telegram";
+import { connectTelegram, stopTelegram, testTelegram } from "@/app/telegram-actions";
 import { PushToggle } from "@/components/PushToggle";
 import { ThemeChoice } from "@/components/ThemeChoice";
 import { pushPublicKey } from "@/lib/push";
@@ -22,6 +25,8 @@ export default async function Profile() {
   const u = await requireUser();
   const reviewed = u.role === "landlord" || u.role === "provider" || u.role === "agent";
   const items = menuFor(u).slice(1);
+  const canTelegram = u.role === "manager" && u.superAdmin && telegramConfigured();
+  const telegramOn = canTelegram && !!(await db.telegramLink.findUnique({ where: { userId: u.id }, select: { chatId: true } }))?.chatId;
   const myPlace = await trailFor(u.locationId);
   return (
     <PortalShell user={u}>
@@ -58,6 +63,32 @@ export default async function Profile() {
             </details>
           )}
           <div className="px-4 py-3 empty:hidden"><PushToggle publicKey={pushPublicKey()} /></div>
+          {canTelegram && (
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-stone-50">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Send className="h-[18px] w-[18px]" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-stone-800">Telegram alerts</span>
+                  <span className="block truncate text-xs text-stone-500">{telegramOn ? "Connected" : "Not connected"}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-stone-400 transition group-open:rotate-90" />
+              </summary>
+              <div className="space-y-3 border-t border-stone-100 px-4 pb-4 pt-3">
+                <p className="text-sm text-stone-600">Get the important things on Telegram: approvals, new landlords and agents, urgent repairs, rent over 30 days late and changes to office accounts. Phone numbers and emails are left out.</p>
+                {telegramOn ? (
+                  <div className="flex flex-wrap gap-2">
+                    <form action={testTelegram}><Submit className="btn-outline btn-sm">Send a test</Submit></form>
+                    <form action={stopTelegram}><Submit className="btn-outline btn-sm text-maroon-600">Disconnect</Submit></form>
+                  </div>
+                ) : (
+                  <form action={connectTelegram} className="space-y-2">
+                    <Submit className="btn-primary btn-sm">Connect Telegram</Submit>
+                    <p className="text-xs text-stone-500">Telegram opens. Press Start there, then come back.</p>
+                  </form>
+                )}
+              </div>
+            </details>
+          )}
           <ThemeChoice />
           {messagingConfigured() && <details className="group">
             <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-stone-50">

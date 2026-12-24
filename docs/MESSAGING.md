@@ -30,6 +30,19 @@ VAPID_SUBJECT=mailto:info.casavilla026@gmail.com
 Without them the Turn on button is hidden and nothing is sent.
 
 
+## Telegram alerts for super admins (free)
+
+Important things also reach each super admin on Telegram: approval requests and decisions, new landlord and agent
+sign-ups, urgent repairs, rent over 30 days late, build requests, reported listings, bookings paid too late, account
+deletion requests, and changes to office accounts. Phone numbers and emails are removed first.
+
+1. In Telegram, open **@BotFather**, send `/newbot`, and choose a name and a username ending in `bot`.
+2. Put the token it gives you in Railway as `TELEGRAM_BOT_TOKEN` (never in chat or in the code), and redeploy.
+3. Each super admin: Profile → Telegram alerts → Connect Telegram → press **Start**. "Send a test" checks it.
+
+Nothing can be approved from Telegram; the button opens CasaVilla. `/stop` turns alerts off. If the token ever leaks,
+send `/revoke` to @BotFather, change the Railway variable, and connect again.
+
 CasaVilla sends sign-up codes, password-reset codes, rent reminders, receipts and notices to people's phones.
 It tries **WhatsApp first** and falls back to **SMS**. Until at least one is connected:
 

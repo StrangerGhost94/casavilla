@@ -1,4 +1,5 @@
 "use client";
+import { useNudge } from "@/components/client";
 import { startTransition, useActionState, useState } from "react";
 import { Building, Check, DraftingCompass, Hammer, Home, Loader2, MessageCircle, Store } from "lucide-react";
 import { sendBuildRequest } from "@/app/build-actions";
@@ -15,6 +16,7 @@ export function BuildRequestForm({ me, kind: initialKind = "house", planId, sale
   me: { name: string; phone: string; email: string } | null; kind?: BuildKind; planId?: number; saleListingId?: number; where?: string; budget?: number; compact?: boolean;
 }) {
   const [state, action, pending] = useActionState(sendBuildRequest, undefined);
+  useNudge(pending);
   const [kind, setKind] = useState<BuildKind>(initialKind);
   const [budget, setBudget] = useState(initialBudget ? initialBudget.toLocaleString("en-UG") : "");
 

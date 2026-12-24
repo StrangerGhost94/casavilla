@@ -242,7 +242,7 @@ export async function reportListing(fd: FormData) {
   // Light flood control: a handful per listing per day is plenty.
   if (await db.listingReport.count({ where: { listingId, createdAt: { gt: new Date(Date.now() - 86400000) } } }) >= 10) return fail("Thanks — this listing has already been reported today. CasaVilla is checking it.");
   await db.listingReport.create({ data: { listingId, userId: me?.id ?? null, reason, details: details || null, contact: contact || null } });
-  await notifyManagers(`Listing reported (${reason}): ${l.title}`, `/manager/sale/${l.id}`);
+  await notifyManagers(`Listing reported (${reason}): ${l.title}`, `/manager/sale/${l.id}`, undefined, { important: true });
   redirect(`/sale/${l.id}?reported=1`);
 }
 
