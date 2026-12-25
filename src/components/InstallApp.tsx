@@ -30,7 +30,8 @@ function AppIcon({ className = "h-12 w-12" }: { className?: string }) {
 
 /**
  * "Get the CasaVilla app" card for phone browsers. Android/Chrome installs in one tap;
- * iPhone shows the Share → Add to Home Screen steps. Hidden inside the installed app.
+ * iPhone shows the Share → Add to Home Screen steps. Hidden inside the installed app, and on pages with a form to
+ * fill in, where it would cover the send button.
  */
 export function InstallPrompt() {
   const [mode, setMode] = useState<"none" | "android" | "ios">("none");
@@ -68,7 +69,7 @@ export function InstallPrompt() {
   if (mode === "none" || !visible) return null;
   return (
     <>
-      <div className="no-print fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 [body:has(.action-bar)_&]:bottom-[calc(9.5rem+env(safe-area-inset-bottom))] mx-auto max-w-md animate-fade-up lg:hidden">
+      <div className="no-print fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 [body:has(.action-bar)_&]:bottom-[calc(9.5rem+env(safe-area-inset-bottom))] [body:has(main_form_:is([required],textarea))_&]:hidden mx-auto max-w-md animate-fade-up lg:hidden">
         <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-brand-950/95 p-3 pr-2 text-white shadow-float backdrop-blur">
           <AppIcon className="h-11 w-11" />
           <div className="min-w-0 flex-1">

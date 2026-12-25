@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { backFrom, publicParent, step, type Stop } from "@/lib/trail";
@@ -32,7 +32,14 @@ export function Trail() {
     window.addEventListener("pageshow", show);
     return () => { window.removeEventListener("popstate", pop, true); window.removeEventListener("pageshow", show); };
   }, []);
-  useEffect(() => { record(); }, [path, search]);
+  // A new page starts at the top. Next.js leaves it partway down when some of it is already in view, which happens
+  // after a long form. Back and forward keep the place they left; so do reloads and links to a part of a page.
+  const shown = useRef(path);
+  useEffect(() => {
+    if (shown.current !== path && poppedTo !== location.href && !location.hash) window.scrollTo({ top: 0, behavior: "instant" });
+    shown.current = path;
+    record();
+  }, [path, search]);
   return null;
 }
 
