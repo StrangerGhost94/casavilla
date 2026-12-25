@@ -56,7 +56,7 @@ export async function newestId(kind: AlertKind) {
 export async function matchesAfter(kind: AlertKind, p: AlertParams, afterId: number, notOwner?: number, since?: Date): Promise<number[]> {
   if (kind === "rent") {
     const rows = await listedUnits({ q: p.q, in: p.in, beds: Number(p.beds) || undefined, max: Number(p.max) || undefined, furnished: p.furnished === "1", selfContained: p.sc === "1", limit: 60 });
-    return rows.filter((h) => h.id > afterId || (since && h.listedAt > since)).map((h) => h.id);
+    return rows.filter((h) => h.newestId > afterId || (since && h.listedAt > since)).map((h) => h.id);
   }
   const inside = p.in ? await insideFilter(p.in) : null;
   if (kind === "stays") {

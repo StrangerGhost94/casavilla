@@ -2,19 +2,19 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Check, ChevronDown, ImagePlus, Loader2, RotateCcw, Sparkles, Star, Trash2, TriangleAlert, Upload, X } from "lucide-react";
-import { analyse, enhance, resize, shotList, ROOM_TIPS, type PhotoReport, type Shot } from "@/lib/photo-check";
+import { analyse, enhance, isShot, resize, shotList, ROOM_TIPS, type PhotoReport, type Shot } from "@/lib/photo-check";
 import { deletePhoto, retagPhoto, setCoverPhoto, uploadListingPhoto } from "@/app/photo-actions";
 import { fileUrl } from "@/lib/file-url";
+import { roomOf } from "@/lib/unit-kind";
 
 type Photo = { id: number; fileId: number; room: string; label: string; unitId: number | null; isCover: boolean; quality: number | null };
-type UnitInfo = { id: number; label: string; bedrooms: number; bathrooms: number };
+type UnitInfo = Parameters<typeof shotList>[0][number];
 type Item = {
   key: string; original: Blob; file: Blob; preview: string; report: PhotoReport | null; enhanced: boolean;
   slot: string; replaceId?: number; status: "checking" | "ready" | "uploading" | "done" | "error"; error?: string;
 };
 
 const OTHER: Shot = { key: "other", room: "other", label: "Other photo", unitId: null, required: false };
-const baseLabel = (l: string) => l.replace(/ · \d+$/, "");
 
 /**
  * One screen for listing photos:
@@ -24,7 +24,9 @@ const baseLabel = (l: string) => l.replace(/ · \d+$/, "");
  */
 export function PhotoStudio({ propertyId, units, photos }: { propertyId: number; units: UnitInfo[]; photos: Photo[] }) {
   const router = useRouter();
-  const shots = useMemo(() => shotList(units, units.length > 1), [units]);
+  const [apart, setApart] = useState<number[]>([]); // units given their own photos just now
+  const groups = useMemo(() => shotList(units, photos, apart), [units, photos, apart]);
+  const shots = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const slotByKey = useMemo(() => new Map([...shots, OTHER].map((s) => [s.key, s])), [shots]);
   const [queue, setQueue] = useState<Item[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -33,7 +35,7 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
   const cameraInput = useRef<HTMLInputElement>(null);
   const target = useRef<{ slot: string; replaceId?: number; auto: boolean } | null>(null);
 
-  const filledBy = (s: Shot) => photos.find((p) => baseLabel(p.label) === s.label && p.unitId === s.unitId);
+  const filledBy = (s: Shot) => photos.find((p) => isShot(s, p));
   const required = shots.filter((s) => s.required);
   const doneCount = required.filter((s) => filledBy(s)).length;
   const pct = required.length ? Math.round((doneCount / required.length) * 100) : 0;
@@ -65,20 +67,20 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
       return { key: `${Date.now()}-${n}-${Math.random()}`, original: f, file: f, preview: URL.createObjectURL(f), report: null, enhanced: false, slot, replaceId: n === 0 ? t?.replaceId : undefined, status: "checking" };
     });
     setQueue((q) => [...q, ...items]);
-    const results = await Promise.all(items.map((i) => process(i.key, i.original, slotByKey.get(i.slot)!.room)));
+    const results = await Promise.all(items.map((i) => process(i.key, i.original, (slotByKey.get(i.slot) ?? OTHER).room)));
     // A photo taken for a specific empty slot goes straight up — nothing more to decide.
     if (t?.auto && results[0]) await uploadOne({ ...items[0], ...results[0], status: "ready" });
   };
 
   const uploadOne = async (i: Item) => {
-    const s = slotByKey.get(i.slot)!;
+    const s = (slotByKey.get(i.slot) ?? OTHER);
     setQueue((q) => q.map((x) => (x.key === i.key ? { ...x, status: "uploading" } : x)));
     try {
       const fd = new FormData();
       fd.set("photo", new File([i.file], `${s.label.replace(/\W+/g, "-")}.jpg`, { type: "image/jpeg" }));
       fd.set("propertyId", String(propertyId)); fd.set("room", s.room); fd.set("label", s.label);
       if (s.unitId) fd.set("unitId", String(s.unitId));
-      if (i.replaceId) fd.set("replace", "1");
+      if (i.replaceId) fd.set("replaceId", String(i.replaceId));
       fd.set("quality", String(i.report?.score ?? 0)); fd.set("width", String(i.report?.width ?? 0)); fd.set("height", String(i.report?.height ?? 0));
       await uploadListingPhoto(fd);
       setQueue((q) => q.filter((x) => x.key !== i.key));
@@ -98,12 +100,8 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
 
   const shoot = (slot: string, replaceId?: number) => { target.current = { slot, replaceId, auto: true }; cameraInput.current?.click(); };
   const ready = queue.filter((i) => i.status === "ready" || i.status === "error").length;
-  const groups = useMemo(() => {
-    const g: { title: string; items: Shot[] }[] = [{ title: "Outside", items: shots.filter((s) => s.unitId === null) }];
-    for (const u of units) g.push({ title: units.length > 1 ? u.label : "Inside", items: shots.filter((s) => s.unitId === u.id) });
-    return g;
-  }, [shots, units]);
-  const extras = photos.filter((p) => !shots.some((s) => s.label === p.label && s.unitId === p.unitId));
+  const inSlot = new Set(shots.map((s) => filledBy(s)?.id));
+  const extras = photos.filter((p) => !inSlot.has(p.id));
 
   return (
     <div className="space-y-4">
@@ -154,7 +152,7 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
                     <select value={i.slot} disabled={i.status === "uploading"} onChange={(e) => setQueue((q) => q.map((x) => (x.key === i.key ? { ...x, slot: e.target.value } : x)))} className="input py-1.5" aria-label="What's in this photo?">
                       {groups.map((g) => (
                         <optgroup key={g.title} label={g.title}>
-                          {g.items.map((s) => <option key={s.key} value={s.key}>{s.label.replace(/^.* · /, "")}{filledBy(s) ? " ✓" : s.required ? " *" : ""}</option>)}
+                          {g.items.map((s) => <option key={s.key} value={s.key}>{roomOf(s.label)}{filledBy(s) ? " ✓" : s.required ? " *" : ""}</option>)}
                         </optgroup>
                       ))}
                       <option value="other">Other / extra</option>
@@ -166,7 +164,7 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
                       {i.report && i.status !== "checking" && (
                         <span className={`rounded-full px-2 py-0.5 font-semibold ${i.report.score >= 70 ? "bg-brand-50 text-brand-700" : i.report.score >= 50 ? "bg-gold-50 text-gold-700" : "bg-maroon-50 text-maroon-600"}`}>{i.report.score >= 70 ? "Good" : i.report.score >= 50 ? "OK" : "Weak"} · {i.report.score}</span>
                       )}
-                      {i.enhanced && <button type="button" onClick={async () => { setQueue((q) => q.map((x) => (x.key === i.key ? { ...x, status: "checking" } : x))); const f = await resize(i.original); const r = await analyse(f, slotByKey.get(i.slot)!.room); setQueue((q) => q.map((x) => (x.key === i.key ? { ...x, file: f, report: r, enhanced: false, preview: URL.createObjectURL(f), status: "ready" } : x))); }} className="flex items-center gap-1 rounded-full bg-gold-50 px-2 py-0.5 font-semibold text-gold-700"><Sparkles className="h-3 w-3" /> Brightened · use original</button>}
+                      {i.enhanced && <button type="button" onClick={async () => { setQueue((q) => q.map((x) => (x.key === i.key ? { ...x, status: "checking" } : x))); const f = await resize(i.original); const r = await analyse(f, (slotByKey.get(i.slot) ?? OTHER).room); setQueue((q) => q.map((x) => (x.key === i.key ? { ...x, file: f, report: r, enhanced: false, preview: URL.createObjectURL(f), status: "ready" } : x))); }} className="flex items-center gap-1 rounded-full bg-gold-50 px-2 py-0.5 font-semibold text-gold-700"><Sparkles className="h-3 w-3" /> Brightened · use original</button>}
                       {bad.map((c) => <span key={c.label} className="flex items-center gap-1 text-gold-800" title={c.tip}><TriangleAlert className="h-3 w-3" /> {c.label}</span>)}
                     </div>
                   </div>
@@ -184,7 +182,11 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
       {/* 3. Checklist by area — empty slots open the camera for that room */}
       {groups.map((g) => (
         <div key={g.title} className="card space-y-2">
-          <div className="text-sm font-semibold text-brand-950">{g.title}</div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 text-sm font-semibold text-brand-950">{g.title}</div>
+            {g.units.length > 1 && <span className="pill shrink-0 bg-brand-50 text-brand-800">{g.units.length} units</span>}
+          </div>
+          {g.note && <p className="text-xs text-stone-500">{g.note}</p>}
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {g.items.map((s) => {
               const p = filledBy(s);
@@ -199,7 +201,7 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={queued.preview} alt="" className="h-20 w-full object-cover opacity-60" />
                       : <span className="flex h-20 flex-col items-center justify-center gap-1 text-stone-400"><Camera className="h-5 w-5" /><span className="text-[11px]">Tap to shoot</span></span>}
-                  <span className="block truncate px-1.5 py-1 text-[11px] font-medium text-stone-700">{s.label.replace(/^.* · /, "")}{s.required && !p && <span className="text-maroon-500"> *</span>}</span>
+                  <span className="block truncate px-1.5 py-1 text-[11px] font-medium text-stone-700">{roomOf(s.label)}{s.required && !p && <span className="text-maroon-500"> *</span>}</span>
                   {p && <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-brand-700 text-white"><Check className="h-3 w-3" /></span>}
                   {p?.isCover && <span className="absolute left-1 top-1 rounded-full bg-gold-400 px-1.5 text-[11px] font-bold text-brand-950">COVER</span>}
                   {queued && !p && <span className="absolute inset-x-0 top-7 text-center text-[11px] font-semibold text-brand-900">Ready to upload</span>}
@@ -209,6 +211,18 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
             })}
           </div>
           {g.items.some((s) => !filledBy(s)) && <p className="text-[12px] text-stone-500">{ROOM_TIPS[g.items.find((s) => !filledBy(s))!.room]?.[0]}</p>}
+          {g.units.length > 1 && (() => {
+            const alike = g.units.filter((u) => !shots.some((s) => s.unitId === u.id)); // no photos of their own yet
+            return alike.length > 0 && (
+              <label className="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-2 text-xs text-stone-600">
+                Does one look different?
+                <select value="" onChange={(e) => setApart((a) => [...a, Number(e.target.value)])} className="input w-auto py-1.5 text-xs">
+                  <option value="">Give it its own photos…</option>
+                  {alike.map((u) => <option key={u.id} value={u.id}>{u.label}</option>)}
+                </select>
+              </label>
+            );
+          })()}
         </div>
       ))}
 
@@ -228,7 +242,7 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
         </div>
       )}
 
-      {manage && <ManageSheet p={manage} groups={groups} onClose={() => setManage(null)} onRetake={(slotKey) => { setManage(null); shoot(slotKey, manage.id); }} shotFor={(ph) => shots.find((s) => s.label === baseLabel(ph.label) && s.unitId === ph.unitId)?.key ?? "other"} slotByKey={slotByKey} />}
+      {manage && <ManageSheet p={manage} groups={groups} onClose={() => setManage(null)} onRetake={(slotKey) => { setManage(null); shoot(slotKey, manage.id); }} shotFor={(ph) => shots.find((s) => isShot(s, ph))?.key ?? "other"} slotByKey={slotByKey} />}
     </div>
   );
 }
@@ -251,13 +265,13 @@ function ManageSheet({ p, groups, onClose, onRetake, shotFor, slotByKey }: {
         {p.quality != null && <div className="text-xs text-stone-500">Photo quality {p.quality}/100{p.quality < 50 ? " — a retake in better light would help" : ""}</div>}
         <label className="block"><span className="label">What&apos;s in this photo?</span>
           <select value={slot} onChange={(e) => setSlot(e.target.value)} className="input">
-            {groups.map((g) => <optgroup key={g.title} label={g.title}>{g.items.map((s) => <option key={s.key} value={s.key}>{s.label.replace(/^.* · /, "")}</option>)}</optgroup>)}
+            {groups.map((g) => <optgroup key={g.title} label={g.title}>{g.items.map((s) => <option key={s.key} value={s.key}>{roomOf(s.label)}</option>)}</optgroup>)}
             <option value="other">Other / extra</option>
           </select>
         </label>
         <div className="grid grid-cols-2 gap-2">
           {slot !== shotFor(p)
-            ? <button type="button" disabled={pending} onClick={() => run(retagPhoto, (fd) => { const s = slotByKey.get(slot)!; fd.set("room", s.room); fd.set("label", s.label); if (s.unitId) fd.set("unitId", String(s.unitId)); })} className="btn-primary col-span-2">{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save room"}</button>
+            ? <button type="button" disabled={pending} onClick={() => run(retagPhoto, (fd) => { const s = (slotByKey.get(slot) ?? OTHER); fd.set("room", s.room); fd.set("label", s.label); if (s.unitId) fd.set("unitId", String(s.unitId)); })} className="btn-primary col-span-2">{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save room"}</button>
             : <>
                 {!p.isCover && <button type="button" disabled={pending} onClick={() => run(setCoverPhoto, () => {})} className="btn-outline"><Star className="h-4 w-4" /> Make cover</button>}
                 <button type="button" disabled={pending} onClick={() => onRetake(shotFor(p))} className="btn-outline"><RotateCcw className="h-4 w-4" /> Retake</button>

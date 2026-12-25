@@ -1,6 +1,8 @@
 // On-device photo checks for listings (browser only): size, orientation, light, contrast and sharpness,
 // plus a gentle auto-enhance. Nothing leaves the phone until the landlord taps Save.
 
+import { groupUnits, layoutKey, photoSource, roomOf, unitNames } from "@/lib/unit-kind";
+
 export type PhotoCheck = { ok: boolean; label: string; tip?: string };
 export type PhotoReport = { width: number; height: number; brightness: number; contrast: number; sharpness: number; score: number; checks: PhotoCheck[] };
 
@@ -100,19 +102,48 @@ export async function resize(file: Blob): Promise<Blob> {
 }
 
 export type Shot = { key: string; room: string; label: string; unitId: number | null; required: boolean };
+export type ShotGroup = { title: string; note?: string; items: Shot[]; /** The units these photos stand for. */ units: { id: number; label: string }[] };
+type ShotUnit = Parameters<typeof layoutKey>[0] & { id: number; label: string };
+type Taken = { label: string; unitId: number | null };
 
-/** The shot list for a property: the outside, then each unit's rooms based on its bedrooms and bathrooms. */
-export function shotList(units: { id: number; label: string; bedrooms: number; bathrooms: number }[], multiUnit: boolean): Shot[] {
-  const out: Shot[] = [
+/**
+ * What to photograph: the outside once, then each kind of unit once ("4 × 1-bedroom" is one set of rooms, not four).
+ * The set belongs to one of the units and shows on all of them. A unit that has photos of its own as well, or that is
+ * in `apart`, gets its own optional set: only the rooms that look different need taking.
+ */
+export function shotList(units: ShotUnit[], photos: Taken[] = [], apart: number[] = []): ShotGroup[] {
+  const groups: ShotGroup[] = [{ title: "Outside", units: [], items: [
     { key: "p-exterior", room: "exterior", label: "Front of the property", unitId: null, required: true },
     { key: "p-compound", room: "compound", label: "Compound / parking", unitId: null, required: false },
-  ];
-  for (const u of units) {
-    const pre = multiUnit ? `${u.label} · ` : "";
-    out.push({ key: `${u.id}-living`, room: "living", label: `${pre}${u.bedrooms === 0 ? "Main room" : "Sitting room"}`, unitId: u.id, required: true });
-    out.push({ key: `${u.id}-kitchen`, room: "kitchen", label: `${pre}Kitchen`, unitId: u.id, required: false });
-    for (let b = 1; b <= u.bedrooms; b++) out.push({ key: `${u.id}-bed${b}`, room: "bedroom", label: `${pre}Bedroom ${u.bedrooms > 1 ? b : ""}`.trim(), unitId: u.id, required: b === 1 });
-    for (let b = 1; b <= Math.max(1, u.bathrooms); b++) out.push({ key: `${u.id}-bath${b}`, room: "bathroom", label: `${pre}Bathroom ${u.bathrooms > 1 ? b : ""}`.trim(), unitId: u.id, required: b === 1 });
+  ] }];
+  const rooms = (u: ShotUnit, must: boolean): Shot[] => {
+    const pre = units.length > 1 ? `${u.label} · ` : "";
+    const shot = (k: string, room: string, name: string, required: boolean) => ({ key: `${u.id}-${k}`, room, label: `${pre}${name}`, unitId: u.id, required: must && required });
+    return [
+      shot("living", "living", u.bedrooms === 0 ? "Main room" : "Sitting room", true),
+      shot("kitchen", "kitchen", "Kitchen", false),
+      ...Array.from({ length: u.bedrooms }, (_, i) => shot(`bed${i + 1}`, "bedroom", u.bedrooms > 1 ? `Bedroom ${i + 1}` : "Bedroom", i === 0)),
+      ...Array.from({ length: Math.max(1, u.bathrooms) }, (_, i) => shot(`bath${i + 1}`, "bathroom", u.bathrooms > 1 ? `Bathroom ${i + 1}` : "Bathroom", i === 0)),
+    ];
+  };
+  for (const kind of groupUnits(units, layoutKey)) {
+    const source = photoSource(kind, photos);
+    groups.push({
+      title: units.length === 1 ? "Inside" : unitNames(kind.map((u) => u.label)), units: kind, items: rooms(source, true),
+      note: kind.length > 1 ? `These ${kind.length} units are the same, so take the photos once, in any of them. They show on all ${kind.length}.` : undefined,
+    });
+    for (const u of kind) if (u.id !== source.id && (apart.includes(u.id) || photos.some((p) => p.unitId === u.id))) {
+      groups.push({ title: `Only ${u.label}`, units: [], items: rooms(u, false), note: `Take only what looks different in ${u.label}. For the rest it shows the shared photos.` });
+    }
   }
-  return out;
+  return groups;
+}
+
+/** Whether a photo is of this room (a unit renamed since keeps its photos). */
+export const isShot = (s: Shot, p: Taken) => p.unitId === s.unitId && roomOf(p.label) === roomOf(s.label);
+
+/** Must-have rooms for a property, and how many are photographed. */
+export function roomsDone(units: ShotUnit[], photos: Taken[]) {
+  const must = shotList(units, photos).flatMap((g) => g.items).filter((s) => s.required);
+  return { must: must.length, done: must.filter((s) => photos.some((p) => isShot(s, p))).length };
 }

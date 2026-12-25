@@ -1,31 +1,9 @@
 import { db } from "@/db";
 import { PhotoStrip } from "./MovingPhotos";
 import { PhotoAlbum, PhotoZoom } from "./PhotoViewer";
+import { insidePhotos, roomOf } from "@/lib/unit-kind";
 import { fileSrcSet, fileUrl } from "@/lib/file-url";
 import { Photo } from "./ui";
-
-/** Swipeable listing photos (cover first): the property's shared photos plus the ones taken for this unit. */
-export async function Gallery({ propertyId, unitId }: { propertyId: number; unitId?: number }) {
-  const photos = await db.propertyPhoto.findMany({
-    where: { propertyId, OR: [{ unitId: null }, ...(unitId ? [{ unitId }] : [])] },
-    orderBy: [{ isCover: "desc" }, { sort: "asc" }],
-  });
-  if (photos.length < 2) return null;
-  return (
-    <section className="mt-6">
-      <h2 className="h2">Photos <span className="text-xs font-normal text-stone-500">({photos.length})</span></h2>
-      <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
-        {photos.map((p, i) => (
-          <PhotoZoom key={p.id} index={i} src={fileUrl(p.fileId, 1600)} alt={p.label} className="relative w-64 shrink-0 snap-start overflow-hidden rounded-2xl bg-stone-100 text-left">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={fileUrl(p.fileId, 640)} srcSet={fileSrcSet(p.fileId, [320, 640])} sizes="16rem" alt={p.label} loading="lazy" decoding="async" className="h-44 w-full object-cover" />
-            <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[12px] font-medium text-white">{p.label}</span>
-          </PhotoZoom>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 export function Features({ u }: { u: { bathrooms: number; selfContained: boolean; furnished: boolean; sizeSqm: number | null; amenities: string[] } }) {
   const items = [`${u.bathrooms} bathroom${u.bathrooms === 1 ? "" : "s"}`, u.selfContained ? "Self-contained" : null, u.furnished ? "Furnished" : "Unfurnished", u.sizeSqm ? `${u.sizeSqm} m²` : null, ...u.amenities].filter(Boolean) as string[];
@@ -39,13 +17,16 @@ export function Features({ u }: { u: { bathrooms: number; selfContained: boolean
 
 type MosaicPhoto = { id: number; fileId: number; label: string };
 
-/** Property photos (shared + this unit's), cover first, as a mosaic / swipe strip. */
+/** Property photos (shared, and the inside of this kind of unit), cover first, as a mosaic / swipe strip. */
 export async function ListingPhotos({ propertyId, unitId, coverId, alt, overlay }: { propertyId: number; unitId?: number; coverId: number | null; alt: string; overlay?: React.ReactNode }) {
-  const photos = await db.propertyPhoto.findMany({
-    where: { propertyId, OR: [{ unitId: null }, ...(unitId ? [{ unitId }] : [])] },
-    orderBy: [{ isCover: "desc" }, { sort: "asc" }],
-    select: { id: true, fileId: true, label: true },
-  });
+  const [all, units] = await Promise.all([
+    db.propertyPhoto.findMany({ where: { propertyId }, orderBy: [{ isCover: "desc" }, { sort: "asc" }], select: { id: true, fileId: true, label: true, unitId: true } }),
+    db.unit.findMany({ where: { propertyId }, select: { id: true, propertyId: true, mode: true, bedrooms: true, bathrooms: true, selfContained: true, furnished: true } }),
+  ]);
+  const unit = units.find((u) => u.id === unitId);
+  const show = new Set([...all.filter((p) => p.unitId === null), ...(unit ? insidePhotos(unit, units, all) : [])]);
+  // Room names only: "Apt 1 · Kitchen" would be confusing on Apt 3, which is the same inside.
+  const photos = all.filter((p) => show.has(p)).map((p) => ({ ...p, label: p.unitId ? roomOf(p.label) : p.label }));
   return <PhotoMosaic photos={photos.length ? photos : coverId ? [{ id: 0, fileId: coverId, label: alt }] : []} alt={alt} overlay={overlay} />;
 }
 

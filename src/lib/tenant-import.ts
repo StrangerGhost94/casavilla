@@ -8,6 +8,7 @@ import { ensureCharges, holdDeposit } from "./billing";
 import { dateOnly, fmtDate, isEmail, isUgPhone, kampalaToday, normalizePhone, ugx, ymd } from "./format";
 import { emailHtml, queueEmail } from "./mail";
 import { notify } from "./notify";
+import { passOnApplications, tellApplicants } from "./pass-on";
 import { SITE } from "./seo";
 import { isUniqueViolation } from "./validate";
 
@@ -300,10 +301,9 @@ export async function addTenant(row: CheckedRow, me: User, reason: string): Prom
         const before = addDays(`${d.start.slice(0, 7)}-01`, -1).slice(0, 7), due = `${before}-${String(d.dueDay).padStart(2, "0")}`, today = kampalaToday();
         await tx.charge.create({ data: { leaseId: lease.id, period: before, kind: "rent", description: "Old rent owed", amount: d.owed, dueDate: dateOnly(due < today ? due : today) } });
       }
-      // Their open requests and applications are answered by this; others who applied for the unit are told it's taken.
+      // Their open requests and applications are answered by this; others who applied for the unit move to one like it, or are told it's taken.
       await tx.tenantLink.updateMany({ where: { tenantId: tenant.id, status: "pending" }, data: { status: "linked", leaseId: lease.id, landlordId: d.landlordId, decidedAt: new Date() } });
-      const others = await tx.application.findMany({ where: { status: "pending", OR: [{ tenantId: tenant.id }, { unitId: d.unitId }] } });
-      await tx.application.updateMany({ where: { id: { in: others.map((o) => o.id) } }, data: { status: "rejected" } });
+      const others = await passOnApplications(tx, d.unitId, tenant.id);
       return { tenant, lease, others };
     });
   } catch (e) {
@@ -315,7 +315,7 @@ export async function addTenant(row: CheckedRow, me: User, reason: string): Prom
   const { tenant, lease, others } = made;
   await ensureCharges(lease);
   await audit(me.id, "lease.imported", "lease", lease.id, `${tenant.name} → ${row.where}, ${ugx(d.rent)}/mo from ${d.start}${d.deposit ? `, deposit held ${ugx(d.deposit)}` : ""}${d.owed ? `, old rent owed ${ugx(d.owed)}` : ""}`, db, { reason, signed: true });
-  for (const o of others) if (o.tenantId !== tenant.id) await notify(o.tenantId, `${row.where} has been let to another tenant.`, "/listings");
+  await tellApplicants(others);
   await notify(tenant.id, `Your lease for ${row.where} is now on CasaVilla: rent ${ugx(d.rent)} a month, charged from ${fmtDate(ymd(lease.startDate))}.`, "/tenant");
   return { leaseId: lease.id, tenantId: tenant.id, invite: tenant.passwordHash === NO_PASSWORD && !!tenant.email };
 }

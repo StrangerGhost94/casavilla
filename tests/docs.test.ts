@@ -18,12 +18,14 @@ test("PDF text is reduced to what the built-in fonts can draw", async () => {
 });
 
 test("the shot list follows bedrooms and bathrooms", () => {
-  const one = shotList([{ id: 1, label: "A1", bedrooms: 2, bathrooms: 1 }], false);
+  const shots = (units: { id: number; label: string; bedrooms: number; bathrooms: number }[]) =>
+    shotList(units.map((u) => ({ propertyId: 1, mode: "long", selfContained: true, furnished: false, ...u }))).flatMap((g) => g.items);
+  const one = shots([{ id: 1, label: "A1", bedrooms: 2, bathrooms: 1 }]);
   assert.deepEqual(one.map((s) => s.label), ["Front of the property", "Compound / parking", "Sitting room", "Kitchen", "Bedroom 1", "Bedroom 2", "Bathroom"]);
   assert.ok(one.find((s) => s.label === "Bedroom 1")!.required && !one.find((s) => s.label === "Bedroom 2")!.required);
-  const studio = shotList([{ id: 2, label: "S1", bedrooms: 0, bathrooms: 1 }], false);
+  const studio = shots([{ id: 2, label: "S1", bedrooms: 0, bathrooms: 1 }]);
   assert.ok(studio.some((s) => s.label === "Main room") && !studio.some((s) => s.room === "bedroom"));
-  const multi = shotList([{ id: 1, label: "A1", bedrooms: 1, bathrooms: 1 }, { id: 2, label: "A2", bedrooms: 1, bathrooms: 2 }], true);
+  const multi = shots([{ id: 1, label: "A1", bedrooms: 1, bathrooms: 1 }, { id: 2, label: "A2", bedrooms: 1, bathrooms: 2 }]);
   assert.ok(multi.some((s) => s.label === "A2 · Bathroom 2"));
 });
 

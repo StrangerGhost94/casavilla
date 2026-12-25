@@ -13,7 +13,7 @@ import { PlaceFields } from "./PlaceFields";
 import { UnitFields } from "./UnitFields";
 import { PhotoStudio } from "./PhotoStudio";
 import { Steps, UnitGroups } from "./NewPropertyFlow";
-import { shotList } from "@/lib/photo-check";
+import { roomsDone } from "@/lib/photo-check";
 import { Ledger } from "./Ledger";
 import { Signature } from "@/components/Signature";
 import { Checklist } from "@/components/Checklist";
@@ -412,17 +412,16 @@ export async function PropertyEdit({ id, viewer, base }: { id: number; viewer: U
  * public page. Mirrors what the listing pages show: photo count, rooms, description, map pin, features, badge.
  */
 function ListingStrength({ p, photos, base, editHref }: {
-  p: Property & { units: { id: number; label: string; bedrooms: number; bathrooms: number; status: string; listed: boolean; mode: string; amenities: string[] }[] };
+  p: Property & { units: (Parameters<typeof roomsDone>[0][number] & { status: string; listed: boolean; mode: string; amenities: string[] })[] };
   photos: { label: string; unitId: number | null }[]; base: string; editHref: string;
 }) {
-  const req = shotList(p.units, p.units.length > 1).filter((s) => s.required);
-  const rooms = req.filter((s) => photos.some((x) => x.label.replace(/ · \d+$/, "") === s.label && x.unitId === s.unitId)).length;
+  const { must, done: rooms } = roomsDone(p.units, photos);
   const open = p.units.filter((u) => u.status === "vacant" && u.listed);
   const featured = open.length > 0 && open.every((u) => u.amenities.length >= 3);
   const photosHref = `${base}/${p.id}/photos`;
   const checks: { ok: boolean; label: string; why: string; href?: string; cta: string }[] = [
     { ok: photos.length >= 5, label: "At least 5 photos", why: `${photos.length} so far. Listings with 5+ photos get the photo count and full gallery.`, href: photosHref, cta: "Add photos" },
-    { ok: req.length > 0 && rooms === req.length, label: "Every must-have room photographed", why: `${rooms} of ${req.length} rooms covered.`, href: photosHref, cta: "See which" },
+    { ok: must > 0 && rooms === must, label: "Every must-have room photographed", why: `${rooms} of ${must} rooms covered.${p.units.length > 1 ? " Units that are the same need one set." : ""}`, href: photosHref, cta: "See which" },
     { ok: (p.description ?? "").trim().length >= 80, label: "A good description", why: "Water, power, parking, security and what's nearby. A few lines is enough.", href: editHref, cta: "Write it" },
     { ok: p.lat != null, label: "Exact spot on the map", why: "Pinned homes show up in “Near me” searches.", href: editHref, cta: "Pin it" },
     { ok: featured, label: "Features ticked on vacant units", why: "Wi-Fi, parking, water tank… shown as a checklist to tenants. Open a unit below to tick them.", cta: "" },
@@ -463,9 +462,8 @@ function ListingStrength({ p, photos, base, editHref }: {
 }
 
 /** Compact photo card on the property page: progress, a strip of thumbnails, and one way in. */
-function PhotoSummary({ base, propertyId, photos, units }: { base: string; propertyId: number; photos: { id: number; fileId: number; label: string; unitId: number | null; isCover: boolean }[]; units: { id: number; label: string; bedrooms: number; bathrooms: number }[] }) {
-  const req = shotList(units, units.length > 1).filter((s) => s.required);
-  const done = req.filter((s) => photos.some((x) => x.label.replace(/ · \d+$/, "") === s.label && x.unitId === s.unitId)).length;
+function PhotoSummary({ base, propertyId, photos, units }: { base: string; propertyId: number; photos: { id: number; fileId: number; label: string; unitId: number | null; isCover: boolean }[]; units: Parameters<typeof roomsDone>[0] }) {
+  const { must, done } = roomsDone(units, photos);
   const href = `${base}/${propertyId}/photos`;
   const sorted = [...photos].sort((a, b) => Number(b.isCover) - Number(a.isCover));
   return (
@@ -473,11 +471,11 @@ function PhotoSummary({ base, propertyId, photos, units }: { base: string; prope
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="font-semibold text-brand-950">Photos</div>
-          <div className="text-xs text-stone-500">{photos.length ? `${photos.length} photo${photos.length === 1 ? "" : "s"} · ${done} of ${req.length} must-have rooms` : "No photos yet — listings with photos fill much faster"}</div>
+          <div className="text-xs text-stone-500">{photos.length ? `${photos.length} photo${photos.length === 1 ? "" : "s"} · ${done} of ${must} must-have rooms` : "No photos yet — listings with photos fill much faster"}</div>
         </div>
         <Link href={href} className={photos.length ? "btn-outline btn-sm shrink-0" : "btn-primary btn-sm shrink-0"}>{photos.length ? "Manage" : "Add photos"}</Link>
       </div>
-      {req.length > 0 && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.round((done / req.length) * 100)}%` }} /></div>}
+      {must > 0 && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-100"><div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.round((done / must) * 100)}%` }} /></div>}
       {sorted.length > 0 && (
         <Link href={href} className="mt-3 flex gap-2 overflow-hidden">
           {sorted.slice(0, 5).map((x) => (
@@ -493,7 +491,7 @@ function PhotoSummary({ base, propertyId, photos, units }: { base: string; prope
 
 /** Dedicated photos screen for one property. */
 export async function PropertyPhotos({ id, viewer, base, fresh }: { id: number; viewer: User; base: string; fresh?: boolean }) {
-  const p = await db.property.findUnique({ where: { id }, include: { units: { orderBy: { label: "asc" }, select: { id: true, label: true, bedrooms: true, bathrooms: true } } } });
+  const p = await db.property.findUnique({ where: { id }, include: { units: { orderBy: { label: "asc" }, select: { id: true, propertyId: true, mode: true, label: true, bedrooms: true, bathrooms: true, selfContained: true, furnished: true } } } });
   if (!p || (viewer.role !== "manager" && p.landlordId !== viewer.id)) notFound();
   const photos = await db.propertyPhoto.findMany({ where: { propertyId: p.id }, orderBy: [{ sort: "asc" }] });
   return (

@@ -4,7 +4,7 @@ import { BadgeCheck, BedDouble, Building2, ChevronRight, HardHat, KeyRound, Layo
 import { db, SERVICE_CATEGORIES, type User } from "@/db";
 import { getUser, homeFor } from "@/lib/auth";
 import { remember } from "@/lib/remember";
-import { areaMatch, listedUnits } from "@/lib/queries";
+import { stayCards, areaMatch, listedUnits } from "@/lib/queries";
 import { CategoryIcon, categoryLabel } from "@/lib/icons";
 import { fmtDate, kampalaToday, ugx, ymd } from "@/lib/format";
 import { Photo } from "@/components/ui";
@@ -93,8 +93,8 @@ async function market(area: string | undefined) {
     listedUnits({ limit: 10, q: area, withLet: true }),
     db.unit.findMany({
       where: { mode: "short", listed: true, nightlyRate: { not: null }, property: { archivedAt: null, landlord: { status: "active" }, ...(where ? { OR: where } : {}) } },
-      include: { ...UNIT_CARD, property: { select: { name: true, location: true, photoId: true, verifiedAt: true, ...PROPERTY_CARD } } }, orderBy: { createdAt: "desc" }, take: 10,
-    }),
+      include: { ...UNIT_CARD, property: { select: { name: true, location: true, photoId: true, verifiedAt: true, ...PROPERTY_CARD } } }, orderBy: { createdAt: "desc" }, take: 100,
+    }).then((r) => stayCards(r, 10)),
     forSale(["land", "farm"]),
     forSale(["house", "apartment", "commercial"]),
     Promise.all([

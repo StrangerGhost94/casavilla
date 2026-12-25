@@ -2,7 +2,8 @@ import "server-only";
 import type { Pricing } from "./service-pricing";
 import type { Prisma } from "@prisma/client";
 import { CASAVILLA_ONLY, db } from "@/db";
-import { cardSlides, photoCount, PROPERTY_CARD, UNIT_CARD } from "./card-photos";
+import { cardSlides, OWN_PHOTOS, photoCount, PROPERTY_CARD, UNIT_CARD } from "./card-photos";
+import { groupUnits, homeKey, insidePhotos, stayKey } from "./unit-kind";
 import { distanceKm, insideFilter, searchKey, searchPlaces } from "./geo";
 
 /**
@@ -40,8 +41,35 @@ const listingInclude = {
 export const LET_SHOWN_DAYS = 30;
 type UnitRow = Prisma.UnitGetPayload<{ include: typeof listingInclude }>;
 
-/** A unit as a listing card. */
-const toListing = (u: UnitRow) => ({
+/**
+ * Gives each card the photos of its kind of home: units like it in the building share one set (see lib/unit-kind),
+ * whichever unit they were taken in, so a card isn't bare because its neighbour is the one that was photographed.
+ */
+async function withKindPhotos<T extends { id: number; propertyId: number; photos: { fileId: number }[]; _count: { photos: number } }>(rows: T[]): Promise<T[]> {
+  const propertyId = { in: [...new Set(rows.map((r) => r.propertyId))] };
+  if (!rows.length) return rows;
+  const [units, photos] = await Promise.all([
+    db.unit.findMany({ where: { propertyId }, select: { id: true, propertyId: true, mode: true, bedrooms: true, bathrooms: true, selfContained: true, furnished: true } }),
+    db.propertyPhoto.findMany({ where: { propertyId, unitId: { not: null } }, orderBy: OWN_PHOTOS.orderBy, select: { fileId: true, unitId: true, label: true } }),
+  ]);
+  const byId = new Map(units.map((u) => [u.id, u]));
+  return rows.map((r) => {
+    const u = byId.get(r.id);
+    if (!u) return r;
+    const inside = insidePhotos(u, units, photos);
+    return { ...r, photos: inside.slice(0, OWN_PHOTOS.take), _count: { ...r._count, photos: inside.length } };
+  });
+}
+
+/** Short stays, one per kind (the oldest of each, so its address stays the same), with how many there are and their photos. */
+export async function stayCards<T extends { id: number; propertyId: number; photos: { fileId: number }[]; _count: { photos: number } } & Parameters<typeof stayKey>[0]>(rows: T[], limit = rows.length) {
+  const groups = groupUnits(rows, stayKey).slice(0, limit);
+  return (await withKindPhotos(groups.map((g) => g.reduce((a, b) => (b.id < a.id ? b : a))))).map((u, i) => ({ ...u, same: groups[i].length }));
+}
+
+/** A unit as a listing card. `same`: how many units exactly like it are on offer, itself included. */
+const toListing = (u: UnitRow, same = 1) => ({
+  same,
   id: u.id, label: u.label, rent: u.rent, bedrooms: u.bedrooms,
   propertyId: u.property.id, property: u.property.name, type: u.property.type, location: u.property.location,
   photoId: u.property.photoId, landlord: u.property.landlord.name, verified: !!u.property.verifiedAt,
@@ -53,7 +81,7 @@ const toListing = (u: UnitRow) => ({
 /** Saved long-term homes as cards, newest saves first, each marked whether it's still on offer. */
 export async function unitsAsListings(ids: number[]) {
   if (!ids.length) return [];
-  const rows = await db.unit.findMany({ where: { id: { in: ids }, mode: "long" }, include: listingInclude });
+  const rows = await withKindPhotos(await db.unit.findMany({ where: { id: { in: ids }, mode: "long" }, include: listingInclude }));
   return ids.map((i) => rows.find((r) => r.id === i)).filter((u): u is UnitRow => !!u)
     .map((u) => ({ ...toListing(u), available: u.listed && u.status === "vacant" && !u.property.archivedAt }));
 }
@@ -90,26 +118,45 @@ async function homesWhere(f: HomesFilter): Promise<Prisma.UnitWhereInput> {
   };
 }
 
-/** How many homes match (for "N homes available" while the list itself loads page by page). */
-export async function countListedUnits(f: HomesFilter) {
-  if (f.near) return (await listedUnits({ ...f, skip: 0, limit: 500 })).length;
-  return db.unit.count({ where: await homesWhere(f) });
-}
-
-export async function listedUnits(f: HomesFilter = {}) {
+/**
+ * Matching homes in order, grouped so that units exactly alike in one building ("4 × 1-bedroom") are one entry.
+ * While any of them is free, the ones just let aren't shown; once all are let, one "Let" card stands for them.
+ */
+async function homeGroups(f: HomesFilter) {
   const rows = await db.unit.findMany({
     where: await homesWhere(f),
-    include: listingInclude,
+    select: { id: true, propertyId: true, mode: true, bedrooms: true, bathrooms: true, selfContained: true, furnished: true, rent: true, status: true, listedAt: true,
+      property: { select: { lat: true, lng: true } }, leases: listingInclude.leases },
     orderBy: f.sort === "price_asc" ? [{ rent: "asc" }, { id: "desc" }] : f.sort === "price_desc" ? [{ rent: "desc" }, { id: "desc" }] : [{ listedAt: "desc" }, { id: "desc" }],
-    take: f.near ? 500 : f.limit ?? 60,
-    skip: f.near ? 0 : f.skip ?? 0,
   });
-  let list = rows.map((u) => ({
-    ...toListing(u),
-    distance: f.near && u.property.lat != null && u.property.lng != null ? distanceKm(f.near, { lat: u.property.lat, lng: u.property.lng }) : undefined,
-  }));
-  if (f.near) list = list.filter((h) => h.distance! <= f.near!.km).sort((a, b) => a.distance! - b.distance!).slice(f.skip ?? 0, (f.skip ?? 0) + (f.limit ?? 60));
-  return list;
+  const free = new Set(rows.filter((u) => u.status === "vacant").map(homeKey));
+  const letOn = (u: (typeof rows)[number]) => u.leases[0]?.createdAt.getTime() ?? 0;
+  const groups = groupUnits(rows.filter((u) => u.status === "vacant" || !free.has(homeKey(u))), homeKey).map((g) => {
+    const vacant = g[0].status === "vacant", p = g[0].property;
+    return {
+      // The card links to the oldest unit on offer, so its address stays the same as others come and go.
+      id: vacant ? Math.min(...g.map((u) => u.id)) : [...g].sort((a, b) => letOn(b) - letOn(a))[0].id,
+      same: vacant ? g.length : 0, newestId: Math.max(...g.map((u) => u.id)), listedAt: new Date(Math.max(...g.map((u) => u.listedAt.getTime()))),
+      distance: f.near && p.lat != null && p.lng != null ? distanceKm(f.near, { lat: p.lat, lng: p.lng }) : undefined,
+    };
+  });
+  return f.near ? groups.filter((g) => g.distance! <= f.near!.km).sort((a, b) => a.distance! - b.distance!) : groups;
+}
+
+/** How many homes match (each unit counts), and how many cards they make (for loading the list page by page). */
+export async function countHomes(f: HomesFilter) {
+  const groups = await homeGroups({ ...f, withLet: true });
+  return { homes: groups.reduce((n, g) => n + g.same, 0), cards: groups.length };
+}
+
+/** Homes to rent as cards, one per kind of home in a building. */
+export async function listedUnits(f: HomesFilter = {}) {
+  const from = f.skip ?? 0, groups = (await homeGroups(f)).slice(from, from + (f.limit ?? 60));
+  const rows = await withKindPhotos(await db.unit.findMany({ where: { id: { in: groups.map((g) => g.id) } }, include: listingInclude }));
+  return groups.flatMap((g) => {
+    const u = rows.find((r) => r.id === g.id);
+    return u ? [{ ...toListing({ ...u, listedAt: g.listedAt }, g.same), distance: g.distance, newestId: g.newestId }] : [];
+  });
 }
 
 const DAY = 86_400_000;

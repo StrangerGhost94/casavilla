@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertButton } from "@/components/AlertButton";
 import { ArrowDownUp, Check, MapPin, MessageCircle, Search, X } from "lucide-react";
-import { countListedUnits, listedUnits, marketPulse, type ListingSort } from "@/lib/queries";
+import { countHomes, listedUnits, marketPulse, type ListingSort } from "@/lib/queries";
 import { homesFilter, PAGE } from "@/lib/browse";
 import { moreHomes } from "@/app/browse-actions";
 import { InfiniteList } from "@/components/Loaders";
@@ -32,7 +32,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
   const f = await homesFilter(sp);
   const { near, km, sort } = { near: f.near, km: f.km, sort: f.sort ?? "new" };
   // The list also keeps homes let in the last month in place, marked "Let"; the count is of homes still available.
-  const [homes, total, shown, pulse] = await Promise.all([listedUnits({ ...f, withLet: true, limit: PAGE }), countListedUnits(f), countListedUnits({ ...f, withLet: true }), marketPulse()]);
+  const [homes, { homes: total, cards: shown }, pulse] = await Promise.all([listedUnits({ ...f, withLet: true, limit: PAGE }), countHomes(f), marketPulse()]);
   const keep = { q: sp.q, beds: sp.beds, max: sp.max, in: sp.in, lat: sp.lat, lng: sp.lng, km: sp.km, furnished: sp.furnished, sc: sp.sc, sort: sp.sort };
   const href = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams(Object.entries({ ...keep, ...patch }).filter(([, v]) => v) as [string, string][]);

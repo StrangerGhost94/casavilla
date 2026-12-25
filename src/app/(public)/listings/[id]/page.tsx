@@ -20,6 +20,7 @@ import { crumbText, trailFor } from "@/lib/geo";
 import { AroundHere, LivingHere } from "@/components/AroundHere";
 import { homeNoun, homeTitle, PropertyCard } from "@/components/PropertyCard";
 import { listedUnits } from "@/lib/queries";
+import { groupUnits, homeKey, sameHome } from "@/lib/unit-kind";
 import { AlertButton } from "@/components/AlertButton";
 import { CONTACT, tel, waLink } from "@/lib/social";
 
@@ -33,7 +34,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const title = `${homeTitle(u.bedrooms, p.type)} for rent in ${area} — ${ugx(u.rent)} a month`;
   const bits = [u.bathrooms && `${u.bathrooms} bathroom${u.bathrooms === 1 ? "" : "s"}`, u.selfContained && "self-contained", u.furnished && "furnished", ...u.amenities.slice(0, 4)].filter(Boolean).join(", ");
   const description = `${homeTitle(u.bedrooms, p.type)} at ${p.name}, ${p.location}. ${ugx(u.rent)} per month${bits ? `; ${bits}` : ""}.${p.verifiedAt ? " Verified by CasaVilla." : ""} Book a viewing or apply online.`.slice(0, 300);
-  const path = rentHref({ id: u.id, bedrooms: u.bedrooms, type: p.type, location: p.location });
+  // Units exactly alike share one address for search engines: the one their card opens.
+  const first = await db.unit.findFirst({ where: { ...sameHome(u), listed: true, status: "vacant" }, orderBy: { id: "asc" }, select: { id: true } });
+  const path = rentHref({ id: first?.id ?? u.id, bedrooms: u.bedrooms, type: p.type, location: p.location });
   const live = u.listed && u.status === "vacant" && !p.archivedAt;
   return {
     title, description, alternates: { canonical: path },
@@ -60,7 +63,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
     ? (await db.lease.findFirst({ where: { unitId: unit.id, status: "active" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }))?.createdAt
     : undefined;
   const [others, user, trail, nearbyRent] = await Promise.all([
-    db.unit.findMany({ where: { propertyId: property.id, listed: true, status: "vacant", mode: "long" }, orderBy: { label: "asc" } }),
+    property.archivedAt ? [] : db.unit.findMany({ where: { propertyId: property.id, listed: true, status: "vacant", mode: "long" }, orderBy: { id: "asc" } }),
     getUser(),
     trailFor(property.locationId),
     listedUnits({ max: Math.round(unit.rent * 1.35), exclude: unit.id, limit: 30 }),
@@ -68,14 +71,18 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   // The landlord of this home, or CasaVilla staff: they manage it rather than apply for it.
   const manages = !!user && (user.id === landlord.id || user.role === "manager");
   const manageHref = user ? `/${user.role === "manager" ? "manager" : "landlord"}/properties/${property.id}` : "";
+  const same = others.filter((o) => homeKey(o) === homeKey(unit)); // on offer and exactly like this one (itself too, if it's on offer)
+  const kinds = groupUnits(others.filter((o) => homeKey(o) !== homeKey(unit)), homeKey);
+  // Asking for one of several identical units is asking for any of them.
   const existing = user?.role === "tenant"
-    ? await db.application.findFirst({ where: { unitId: unit.id, tenantId: user.id }, orderBy: { createdAt: "desc" } })
+    ? await db.application.findFirst({ where: { tenantId: user.id, status: "pending", unit: sameHome(unit) } })
+      ?? await db.application.findFirst({ where: { unitId: unit.id, tenantId: user.id }, orderBy: { createdAt: "desc" } })
     : null;
   const wa = waLink(live ? `Hello CasaVilla, I'm interested in ${property.name} ${unit.label} (${property.location}).` : `Hello CasaVilla, I'm looking for a home like ${homeTitle(unit.bedrooms, property.type).toLowerCase()} at ${property.name} (${property.location}).`);
   const area = [...trail].reverse().find((c) => ["subcounty", "county", "district"].includes(c.level));
   // Similar: other vacant homes within about a third of this rent, nearest in price first.
   const similar = nearbyRent
-    .filter((h) => h.rent >= unit.rent * 0.65)
+    .filter((h) => h.rent >= unit.rent * 0.65 && !same.some((o) => o.id === h.id))
     .sort((a, b) => Math.abs(a.rent - unit.rent) - Math.abs(b.rent - unit.rent)).slice(0, 3);
   const title = homeTitle(unit.bedrooms, property.type);
   // "Homes like this": same area, at least as many bedrooms, up to about a fifth more rent.
@@ -111,7 +118,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
             <div className="flex flex-wrap gap-1.5">
               <span className="pill bg-brand-800 uppercase tracking-wide text-white">For rent</span>
               {property.verifiedAt && <span className="pill bg-brand-50 text-brand-700"><BadgeCheck className="h-3.5 w-3.5" /> Verified</span>}
-              {live ? <span className="pill bg-gold-50 text-gold-700">Available now</span>
+              {live ? <span className="pill bg-gold-50 text-gold-700">{same.length > 1 ? `${same.length} available now` : "Available now"}</span>
                 : <span className="pill bg-stone-200 text-stone-700">{unit.status === "occupied" ? `Let${letAt ? ` · ${letAt.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Africa/Kampala" })}` : ""}` : "Not on offer"}</span>}
             </div>
             <nav aria-label="Breadcrumb" className="mt-3 flex flex-wrap items-center gap-1 text-[12px] text-stone-500">
@@ -125,6 +132,17 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
             <div className="mt-3 text-2xl font-bold text-brand-900 lg:hidden">{ugx(unit.rent)} <span className="text-sm font-normal text-stone-500">/ month</span></div>
 
             <FactTiles facts={facts} />
+            {live && same.length > 1 && (
+              <section className="mt-4 rounded-2xl border border-stone-200/70 bg-white p-4">
+                <h2 className="text-sm font-semibold text-brand-950">{same.length} homes like this are free here</h2>
+                <p className="mt-0.5 text-xs text-stone-500">Same layout, same rent. Apply once: if this one goes to someone else, your application moves to the next. You can also pick a unit.</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {same.map((o) => o.id === unit.id
+                    ? <span key={o.id} aria-current="true" className="chip-active py-2">{o.label}</span>
+                    : <Link key={o.id} href={`/listings/${o.id}`} scroll={false} replace className="chip py-2">{o.label}</Link>)}
+                </div>
+              </section>
+            )}
             {property.verifiedAt && (
               <div className="mt-4 flex items-start gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-3 text-sm">
                 <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
@@ -142,12 +160,12 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
             )}
             <LocationCard address={property.location} landmark={property.landmark} lat={property.lat} lng={property.lng} />
             <LivingHere />
-            {others.length > 1 && (
+            {kinds.length > 0 && (
               <section className="mt-6">
-                <h2 className="h2">Other vacant units here</h2>
+                <h2 className="h2">Other homes here</h2>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {others.filter((o) => o.id !== unit.id).map((o) => (
-                    <Link key={o.id} href={`/listings/${o.id}`} className="chip py-2">{o.label} · {ugx(o.rent)}</Link>
+                  {kinds.map(([o, ...more]) => (
+                    <Link key={o.id} href={`/listings/${o.id}`} className="chip py-2">{homeTitle(o.bedrooms, property.type)} · {ugx(o.rent)}{more.length ? ` · ${more.length + 1} available` : ""}</Link>
                   ))}
                 </div>
               </section>
@@ -191,8 +209,10 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
                 <div className="font-semibold text-brand-950">{unit.status === "occupied" ? "This home has been let" : "This home isn't on offer right now"}</div>
                 <p className="mt-1 text-sm text-stone-600">
                   {letAt && <>It was let in {letAt.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Kampala" })}. </>}
-                  Homes like this go fast. Turn on an alert and we&apos;ll tell you as soon as a similar one is listed.
+                  {same.length > 0 ? <>But {same.length === 1 ? "another one" : `${same.length} others`} exactly like it {same.length === 1 ? "is" : "are"} still free here.</>
+                    : <>Homes like this go fast. Turn on an alert and we&apos;ll tell you as soon as a similar one is listed.</>}
                 </p>
+                {same.length > 0 && <Link href={`/listings/${same[0].id}`} className="btn-primary btn-sm mt-3 w-full">See {same[0].label}</Link>}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <AlertButton kind="rent" params={alikeParams} next={`/listings/${unit.id}`} />
                   <Link href={alikeHref} className="btn-outline btn-sm">Similar homes available</Link>
@@ -234,7 +254,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
         </ActionBar>
       ) : !live ? (
         <ActionBar price={ugx(unit.rent)} per="/ month" sub={unit.status === "occupied" ? "This home has been let" : "Not on offer right now"}>
-          <Link href={alikeHref} className="btn-primary btn-sm">Similar homes</Link>
+          {same.length > 0 ? <Link href={`/listings/${same[0].id}`} className="btn-primary btn-sm">See {same[0].label}</Link> : <Link href={alikeHref} className="btn-primary btn-sm">Similar homes</Link>}
         </ActionBar>
       ) : !sent && !existing && (!user || user.role === "tenant") && (
         <ActionBar price={ugx(unit.rent)} per="/ month" sub={`${title} · ${property.name}`}>

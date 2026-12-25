@@ -29,10 +29,12 @@ export async function uploadListingPhoto(fd: FormData) {
   const height = await int(fd, "height", "the height", { min: 0, max: 20000, fallback: 0 });
   const fileId = await saveUpload(fd.get("photo"), u.id, true, true);
   if (!fileId) return fail("Take or choose a photo first");
-  // "Retake" replaces the photo in that slot; otherwise a second photo of the same room is kept as an extra.
-  const replace = fd.get("replace") === "1";
-  let old = await db.propertyPhoto.findFirst({ where: { propertyId: p.id, unitId, label } });
-  if (old && !replace) {
+  // "Retake" replaces that photo; otherwise a second photo of the same room is kept as an extra.
+  // (`replace` is what pages opened before this version still send.)
+  const replaceId = id(fd, "replaceId");
+  const slot = { propertyId: p.id, unitId, label };
+  let old = await db.propertyPhoto.findFirst({ where: replaceId ? { id: replaceId, propertyId: p.id } : slot });
+  if (old && !replaceId && fd.get("replace") !== "1") {
     const same = await db.propertyPhoto.count({ where: { propertyId: p.id, unitId, label: { startsWith: label } } });
     label = `${label} · ${same + 1}`.slice(0, 80);
     old = null;

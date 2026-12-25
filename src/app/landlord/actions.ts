@@ -20,6 +20,8 @@ import { PROPERTY_TYPES } from "@/lib/property-types";
 import { placeLine, readPlace } from "@/lib/geo-form";
 import { readVideoUrl } from "@/lib/video-form";
 import { saveAgreementSnapshot } from "@/lib/agreement";
+import { passOnApplications, tellApplicants } from "@/lib/pass-on";
+import { layoutKey } from "@/lib/unit-kind";
 import { propertyRemoval, unitRemoval } from "@/lib/removal";
 
 const refresh = () => revalidatePath("/", "layout");
@@ -228,9 +230,8 @@ export async function decideApplication(fd: FormData) {
           startDate: dateOnly(startDate), endDate: dateOnly(endDate), rent, deposit, dueDay, lateFeePct, specialTerms,
         },
       });
-      // Everyone else who applied for this unit is told it's taken; the new tenant's other applications close too.
-      const others = await tx.application.findMany({ where: { status: "pending", OR: [{ unitId: a.unit.id }, { tenantId: a.tenantId }], id: { not: a.id } } });
-      await tx.application.updateMany({ where: { id: { in: others.map((o) => o.id) } }, data: { status: "rejected" } });
+      // Everyone else who applied moves to a free unit exactly like it, or is told it's taken; the new tenant's other applications close.
+      const others = await passOnApplications(tx, a.unit.id, a.tenantId, a.id);
       await tx.tenantLink.updateMany({ where: { tenantId: a.tenantId, status: "pending" }, data: { status: "cancelled", decidedAt: new Date() } });
       return { lease, others };
     });
@@ -241,10 +242,7 @@ export async function decideApplication(fd: FormData) {
     throw e;
   }
   const { lease, others } = result;
-  for (const o of others) {
-    if (o.tenantId === a.tenantId) continue;
-    await notify(o.tenantId, `${where} has been let to another tenant. Similar homes are still available.`, "/listings");
-  }
+  await tellApplicants(others);
   await ensureCharges(lease);
   const firstDue = await leaseBalance(lease.id);
   await notify(a.tenantId, `Approved! Your lease for ${where} starts ${fmtDate(startDate)}. Rent ${ugx(rent)}/month${firstDue ? ` — ${ugx(firstDue)} is due now` : ""}.`, "/tenant");
@@ -420,7 +418,10 @@ export async function removeUnit(fd: FormData) {
   if (!unit || !owns(u, unit.property.landlordId)) return fail("Unit not found");
   const plan = await unitRemoval(unit.id);
   if (!plan.ok) return fail(plan.reason);
+  // Its photos may stand for every unit like it: they pass to the next one instead of going with it.
+  const twin = (await db.unit.findMany({ where: { propertyId: unit.propertyId, id: { not: unit.id } }, orderBy: { id: "asc" } })).find((x) => layoutKey(x) === layoutKey(unit));
   await db.$transaction([
+    ...(twin ? [db.propertyPhoto.updateMany({ where: { unitId: unit.id }, data: { unitId: twin.id } })] : []),
     db.booking.deleteMany({ where: { unitId: unit.id } }),
     db.expense.updateMany({ where: { unitId: unit.id }, data: { unitId: null } }),
     db.unit.delete({ where: { id: unit.id } }),

@@ -12,7 +12,9 @@ import { SaveButton } from "./SaveButton";
 export type Listing = { id: number; label: string; rent: number; bedrooms: number; property: string; type: string; location: string; photoId: number | null; distance?: number; verified?: boolean;
   bathrooms?: number; furnished?: boolean; selfContained?: boolean; sizeSqm?: number | null; photos?: number; slides?: number[]; isNew?: boolean; video?: boolean;
   /** Set while a home that was just let stays on the marketplace, marked "Let". */
-  letAt?: Date | null };
+  letAt?: Date | null;
+  /** How many units exactly like this one are on offer in the building (one card stands for them all). */
+  same?: number };
 
 /** Every marketplace card shares one shape: a 4:3 photo, the price first, then what and where. */
 export function CardShell({ href, photoId, alt, tag, tagTone = "bg-brand-800/90 text-white", verified, corner, photos, slides = [], isNew, video, save, wide = false, muted = false, className = "", children }: {
@@ -57,6 +59,9 @@ export function Price({ amount, per, note }: { amount: string; per?: string; not
   );
 }
 
+/** "4 available": one card for units that are exactly alike. */
+const HowMany = ({ n = 1 }: { n?: number }) => (n > 1 ? <span className="pill ml-auto self-center bg-brand-50 text-[12px] font-semibold text-brand-800">{n} available</span> : null);
+
 export function Where({ text, extra }: { text: string; extra?: React.ReactNode }) {
   return <div className="mt-1 flex items-center gap-1 text-xs text-stone-500"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{text}</span>{extra}</div>;
 }
@@ -83,9 +88,9 @@ export function PropertyCard({ h, wide = false, className = "" }: { h: Listing; 
   }
   return (
     <CardShell href={rentHref(h)} photoId={h.photoId} alt={h.property} tag="For rent" verified={h.verified && "Verified"} photos={h.photos} slides={h.slides} isNew={h.isNew} video={h.video} save={{ kind: "rent", id: h.id }} wide={wide} className={className}>
-      <Price amount={ugx(h.rent)} per="/ month" />
+      <Price amount={ugx(h.rent)} per="/ month" note={<HowMany n={h.same} />} />
       <div className="mt-1 truncate text-sm font-semibold text-stone-800">{homeTitle(h.bedrooms, h.type)}</div>
-      <div className="truncate text-xs text-stone-500">{h.property} · Unit {h.label}</div>
+      <div className="truncate text-xs text-stone-500">{h.property}{(h.same ?? 1) > 1 ? "" : ` · Unit ${h.label}`}</div>
       <Where text={h.location} extra={h.distance != null && <span className="shrink-0 font-semibold text-brand-700">· {fmtKm(h.distance)}</span>} />
       <Facts>
         <span className="flex items-center gap-1.5"><BedDouble className="h-4 w-4 text-stone-400" /> {h.bedrooms || "Studio"}{h.bedrooms ? " bed" : ""}</span>
@@ -98,7 +103,7 @@ export function PropertyCard({ h, wide = false, className = "" }: { h: Listing; 
 }
 
 export type Stay = {
-  id: number; label: string; nightlyRate: number | null; bedrooms: number; maxGuests: number; minNights?: number; photos?: { fileId: number }[]; _count?: { photos: number };
+  id: number; label: string; nightlyRate: number | null; bedrooms: number; maxGuests: number; minNights?: number; same?: number; photos?: { fileId: number }[]; _count?: { photos: number };
   property: { name: string; location: string; photoId: number | null; verifiedAt?: Date | null; videoUrl?: string | null; _count?: { photos: number }; photos?: { fileId: number }[] };
 };
 
@@ -106,8 +111,8 @@ export type Stay = {
 export function StayCard({ u, href = stayHref(u), total, className = "" }: { u: Stay; href?: string; total?: number; className?: string }) {
   return (
     <CardShell href={href} photoId={u.property.photoId} alt={u.property.name} tag="Short stay" tagTone="bg-white/95 text-brand-900" verified={!!u.property.verifiedAt && "Verified"} photos={photoCount(u._count, u.property._count)} slides={cardSlides(u.property.photoId, u.photos, u.property.photos)} video={!!u.property.videoUrl} save={{ kind: "stay", id: u.id }} className={className}>
-      <Price amount={ugx(u.nightlyRate ?? 0)} per="/ night" note={total ? <span className="text-xs font-semibold text-stone-600">· {ugx(total)} total</span> : null} />
-      <div className="mt-1 truncate text-sm font-semibold text-stone-800">{u.property.name} · {u.label}</div>
+      <Price amount={ugx(u.nightlyRate ?? 0)} per="/ night" note={<>{total ? <span className="text-xs font-semibold text-stone-600">· {ugx(total)} total</span> : null}<HowMany n={u.same} /></>} />
+      <div className="mt-1 truncate text-sm font-semibold text-stone-800">{u.property.name}{(u.same ?? 1) > 1 ? "" : ` · ${u.label}`}</div>
       <Where text={u.property.location} />
       <Facts>
         <span className="flex items-center gap-1.5"><BedDouble className="h-4 w-4 text-stone-400" /> {u.bedrooms} bed</span>

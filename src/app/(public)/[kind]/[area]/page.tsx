@@ -25,10 +25,13 @@ async function load(p: Params) {
 
 const where = (area: string) => (area === "Kampala" ? "Kampala" : `${area}, ${["Entebbe", "Mukono", "Wakiso", "Kira", "Najjera", "Nansana", "Kasangati", "Gayaza", "Seeta", "Kajjansi", "Namugongo"].includes(area) ? "near Kampala" : "Kampala"}`);
 
+/** Homes on offer: each unit of a kind counts, ones already let don't. */
+const available = (d: NonNullable<Awaited<ReturnType<typeof load>>>) => (d.market === "sale" ? d.rows.length : (d.rows as { same: number }[]).reduce((n, r) => n + r.same, 0));
+
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const d = await load(await params);
   if (!d) notFound();
-  const n = d.rows.length;
+  const n = available(d);
   const price = d.market === "rent" ? (n ? ` from ${ugx(d.facts.from)} a month` : "") : d.market === "stays" ? (n ? ` from ${ugx(d.from)} a night` : "") : n ? ` from ${shortUgx(d.from)}` : "";
   const title = `${d.k.noun} in ${where(d.area)}${n ? ` (${n} available)` : ""}`;
   const description = n
@@ -42,7 +45,7 @@ export default async function AreaPage({ params }: { params: Promise<Params> }) 
   const d = await load(await params);
   if (!d) notFound();
   const { kind, k, area } = d;
-  const n = d.rows.length;
+  const n = available(d);
   const path = areaHref(kind, area);
   const results = d.market === "rent" ? `/listings?q=${encodeURIComponent(area)}` : d.market === "stays" ? `/stays?q=${encodeURIComponent(area)}` : `/sale?q=${encodeURIComponent(area)}${k.saleKind ? `&kind=${k.saleKind}` : ""}`;
   const wa = `${CONTACT.whatsapp}?text=${encodeURIComponent(`Hello CasaVilla, I'm looking for ${k.short.toLowerCase()} in ${area}.`)}`;

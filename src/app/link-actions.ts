@@ -8,6 +8,7 @@ import { ensureCharges, holdDeposit } from "@/lib/billing";
 import { dateOnly, fmtDate, kampalaToday, ugx, ymd } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { audit } from "@/lib/audit";
+import { passOnApplications, tellApplicants } from "@/lib/pass-on";
 import { fail } from "@/lib/flash";
 import { date, id, int, isUniqueViolation, text } from "@/lib/validate";
 
@@ -83,9 +84,8 @@ export async function confirmLink(fd: FormData) {
       await holdDeposit(tx, created, depositHeld);
       const ok = await tx.tenantLink.updateMany({ where: { id: l.id, status: "pending" }, data: { status: "linked", leaseId: created.id, landlordId: unit.property.landlordId, decidedAt: new Date() } });
       if (!ok.count) throw new Error("CHANGED");
-      // Their open applications elsewhere are no longer needed; others waiting on this unit are told it's taken.
-      const others = await tx.application.findMany({ where: { status: "pending", OR: [{ tenantId: l.tenantId }, { unitId: unit.id }] } });
-      await tx.application.updateMany({ where: { id: { in: others.map((o) => o.id) } }, data: { status: "rejected" } });
+      // Their open applications elsewhere are no longer needed; others waiting on this unit move to one like it, or are told it's taken.
+      const others = await passOnApplications(tx, unit.id, l.tenantId);
       return { created, others };
     });
   } catch (e) {
@@ -95,7 +95,7 @@ export async function confirmLink(fd: FormData) {
     throw e;
   }
   const { created, others } = lease;
-  for (const o of others) if (o.tenantId !== l.tenantId) await notify(o.tenantId, `${unit.property.name} · ${unit.label} has been let to another tenant.`, "/listings");
+  await tellApplicants(others);
 
   await ensureCharges(created);
   const where = `${unit.property.name} · ${unit.label}`;

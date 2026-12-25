@@ -3,7 +3,7 @@ import { PROPERTY_CARD, UNIT_CARD } from "@/lib/card-photos";
 import { AlertButton } from "@/components/AlertButton";
 import { ArrowDownUp, CalendarDays, Check, MapPin, MessageCircle, Moon, Search, Users } from "lucide-react";
 import { db } from "@/db";
-import { areaMatch } from "@/lib/queries";
+import { areaMatch, stayCards } from "@/lib/queries";
 import { fmtDate, kampalaToday } from "@/lib/format";
 import { crumbText, insideFilter, trailFor } from "@/lib/geo";
 import { takenUnits, nightsBetween, checkStay } from "@/lib/stays";
@@ -41,11 +41,12 @@ export default async function Stays({ searchParams }: { searchParams: Promise<Re
       property: { archivedAt: null, landlord: { status: "active" }, ...(inside ? { place: inside } : {}), ...(named ? { OR: named } : {}) },
     },
     include: { ...UNIT_CARD, property: { include: PROPERTY_CARD } },
-    orderBy: sp.sort === "high" ? { nightlyRate: "desc" } : sp.sort === "new" ? { id: "desc" } : { nightlyRate: "asc" }, take: 100,
+    orderBy: sp.sort === "high" ? { nightlyRate: "desc" } : sp.sort === "new" ? { id: "desc" } : { nightlyRate: "asc" }, take: 500,
   });
   const n = dated ? nightsBetween(sp.checkIn!, sp.checkOut!) : 0;
   const taken = dated ? await takenUnits(units.map((u) => u.id), sp.checkIn!, sp.checkOut!) : new Set<number>();
-  const rows = units.map((u) => ({ u, ok: !dated || (!checkStay(u, sp.checkIn!, sp.checkOut!, guests) && !taken.has(u.id)) })).filter((r) => r.ok);
+  const free = units.filter((u) => !dated || (!checkStay(u, sp.checkIn!, sp.checkOut!, guests) && !taken.has(u.id)));
+  const rows = await stayCards(free, 100); // units exactly alike are one card, on one that's free for the dates
   const keep = { q: sp.q, checkIn: sp.checkIn, checkOut: sp.checkOut, guests: sp.guests, in: sp.in, max: sp.max, sort: sp.sort };
   const href = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams(Object.entries({ ...keep, ...patch }).filter(([, v]) => v) as [string, string][]);
@@ -97,7 +98,7 @@ export default async function Stays({ searchParams }: { searchParams: Promise<Re
         <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-brand-950">{dated ? `Free ${day(sp.checkIn!)} – ${day(sp.checkOut!)}` : area.length > 1 ? `Stays in ${area[area.length - 1].name}` : text ? `Stays matching “${text}”` : "All short stays"}</h2>
-            <p className="flex items-center gap-1 text-xs text-stone-500">{rows.length} place{rows.length === 1 ? "" : "s"}{dated && <> · <Moon className="h-3 w-3" /> {n} night{n === 1 ? "" : "s"}, prices include cleaning</>}</p>
+            <p className="flex items-center gap-1 text-xs text-stone-500">{free.length} place{free.length === 1 ? "" : "s"}{dated && <> · <Moon className="h-3 w-3" /> {n} night{n === 1 ? "" : "s"}, prices include cleaning</>}</p>
           </div>
           <div className="flex items-center gap-2"><AlertButton kind="stays" params={{ q: sp.q, in: sp.in, guests: sp.guests, max: sp.max }} next={href({})} /><details className="relative">
             <summary className="chip cursor-pointer list-none"><ArrowDownUp className="h-3.5 w-3.5" /> {sortLabel}</summary>
@@ -111,7 +112,7 @@ export default async function Stays({ searchParams }: { searchParams: Promise<Re
 
         {rows.length > 0 ? (
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {rows.map(({ u }) => <StayCard key={u.id} u={u} href={q(u.id)} total={dated ? u.nightlyRate! * n + u.cleaningFee : undefined} />)}
+            {rows.map((u) => <StayCard key={u.id} u={u} href={q(u.id)} total={dated ? u.nightlyRate! * n + u.cleaningFee : undefined} />)}
           </div>
         ) : (
           <div className="mt-4 rounded-3xl border border-dashed border-stone-300 bg-white/70 px-6 py-10 text-center">

@@ -13,6 +13,7 @@ import { audit } from "@/lib/audit";
 import { activeTenancy, fileRepair } from "@/lib/repairs";
 import { MAX_ADVANCE_MONTHS } from "@/lib/rules";
 import { SERVICE_CATEGORIES } from "@/db";
+import { sameHome } from "@/lib/unit-kind";
 import { date, id, isUniqueViolation, oneOf, reqText, text } from "@/lib/validate";
 
 const MAX_OPEN_APPLICATIONS = 5;
@@ -25,7 +26,8 @@ export async function applyForUnit(fd: FormData) {
   if (unit.mode === "short") return fail("This is a short-stay home — book nights instead of applying");
   const current = await db.lease.findFirst({ where: { tenantId: u.id, unitId, status: "active" } });
   if (current) return fail("You already live here");
-  const dupe = await db.application.findFirst({ where: { unitId, tenantId: u.id, status: "pending" } });
+  // One application covers every unit exactly like this one (they're one listing), so it's never asked for twice.
+  const dupe = await db.application.findFirst({ where: { tenantId: u.id, status: "pending", unit: sameHome(unit) } });
   if (!dupe) {
     const open = await db.application.count({ where: { tenantId: u.id, status: "pending" } });
     if (open >= MAX_OPEN_APPLICATIONS) return fail(`You already have ${open} applications waiting. Withdraw one before applying for another home.`);

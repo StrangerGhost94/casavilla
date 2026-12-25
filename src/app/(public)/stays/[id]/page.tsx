@@ -12,6 +12,7 @@ import { kampalaToday, ugx } from "@/lib/format";
 import { crumbText, trailFor } from "@/lib/geo";
 import { AroundHere } from "@/components/AroundHere";
 import { bookedNights } from "@/lib/stays";
+import { stayKey } from "@/lib/unit-kind";
 import { ListingPhotos } from "@/components/Gallery";
 import { VideoTour } from "@/components/VideoTour";
 import { ActionBar, Checklist, FactTiles, LocationCard, PhotoButtons, shareLink } from "@/components/ListingParts";
@@ -42,6 +43,9 @@ export default async function StayPage({ params, searchParams }: { params: Promi
   if (!u || u.mode !== "short" || !u.nightlyRate || u.property.landlord.status !== "active") notFound();
   const sp = await searchParams;
   const user = await getUser();
+  // Places exactly like this one: worth a look when the dates you want are taken here.
+  const twins = (await db.unit.findMany({ where: { propertyId: u.propertyId, mode: "short", listed: true, nightlyRate: u.nightlyRate, id: { not: u.id } }, orderBy: { id: "asc" } })).filter((x) => stayKey(x) === stayKey(u));
+  const dates = new URLSearchParams(Object.entries({ checkIn: sp.checkIn, checkOut: sp.checkOut, guests: sp.guests }).filter(([, v]) => v) as [string, string][]).toString();
   const today = kampalaToday();
   const booked = await bookedNights(u.id, today, addDays(today, 370));
   const trail = await trailFor(u.property.locationId);
@@ -86,7 +90,10 @@ export default async function StayPage({ params, searchParams }: { params: Promi
             <Checklist title="What this place offers" items={amenities} />
             {p.description && <section className="mt-6"><h2 className="h2">About this place</h2><p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-stone-600">{p.description}</p></section>}
             {u.houseRules && <section className="mt-6"><h2 className="h2">House rules</h2><p className="mt-2 whitespace-pre-line break-words rounded-2xl border border-stone-200/70 bg-white p-4 text-sm text-stone-600">{u.houseRules}</p></section>}
-            <section className="mt-6"><h2 className="h2">Availability</h2><p className="text-xs text-stone-500">Crossed-out nights are already booked.</p><div className="mt-2"><StayCalendar booked={booked} today={today} /></div></section>
+            <section className="mt-6"><h2 className="h2">Availability</h2><p className="text-xs text-stone-500">Crossed-out nights are already booked.</p><div className="mt-2"><StayCalendar booked={booked} today={today} /></div>
+              {twins.length > 0 && <div className="mt-3 rounded-2xl border border-stone-200/70 bg-white p-4"><p className="text-sm text-stone-600"><b className="text-brand-950">Nights taken?</b> {twins.length === 1 ? "There is another place" : `There are ${twins.length} more places`} exactly like this here, at the same price.</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">{twins.map((t) => <Link key={t.id} href={`/stays/${t.id}${dates ? `?${dates}` : ""}`} className="chip py-2">{t.label}</Link>)}</div></div>}
+            </section>
             <LocationCard address={p.location} landmark={p.landmark} lat={p.lat} lng={p.lng} />
             <AroundHere area={area} skip="stays" />
           </div>
