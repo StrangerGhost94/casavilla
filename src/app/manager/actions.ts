@@ -10,6 +10,7 @@ import { requireSuperAdmin, requireUser } from "@/lib/auth";
 import { notify, notifyManagers } from "@/lib/notify";
 import { normalizePhone, isEmail, isUgPhone } from "@/lib/format";
 import { fail } from "@/lib/flash";
+import { userByEmail } from "@/lib/user-email";
 import { audit } from "@/lib/audit";
 import { requireSignature } from "@/lib/signature";
 import { requireChecklist } from "@/lib/checklist";
@@ -121,7 +122,7 @@ export async function addTenantEmail(fd: FormData) {
   if (!u) return fail("This tenant already signs in with their own password");
   const email = String(fd.get("email") || "").trim().toLowerCase();
   if (!isEmail(email) || email.length > 120) return fail("Enter a valid email");
-  const other = await db.user.findUnique({ where: { email }, select: { id: true } });
+  const other = await userByEmail(email);
   if (other && other.id !== u.id) return fail("Someone already uses that email");
   const reason = await requireSignature(fd, me);
   await db.user.updateMany({ where: { id: u.id, passwordHash: NO_PASSWORD }, data: { email } });
@@ -163,7 +164,7 @@ export async function createStaff(fd: FormData) {
   if (password.length < 8) return fail("Password must be at least 8 characters");
   const phone = normalizePhone(String(fd.get("phone") || ""));
   if (!isUgPhone(phone)) return fail("Enter a valid Ugandan phone number");
-  if (await db.user.findUnique({ where: { email } })) return fail("Someone already uses that email");
+  if (await userByEmail(email)) return fail("Someone already uses that email");
   const name = await reqText(fd, "name", "a name", { max: 100 });
   const reason = await requireSignature(fd, me);
   // Everyone starts as staff. Super admin access is a separate step that two super admins sign.

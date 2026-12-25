@@ -11,17 +11,33 @@ import { afterSignIn } from "@/lib/open-notification";
 import { clientIp } from "@/lib/client-ip";
 import { normalizePhone, isEmail, isUgPhone } from "@/lib/format";
 import { notifyManagers } from "@/lib/notify";
-import { NEW_COOKIE, readPerson } from "@/lib/google";
+import { CONNECT_COOKIE, LAST_COOKIE, lastCookie, NEW_COOKIE, readPerson } from "@/lib/google";
+import { connectGoogle } from "@/lib/google-account";
+import { emailKey } from "@/lib/email-key";
+import { userByEmail } from "@/lib/user-email";
+import { isUniqueViolation } from "@/lib/validate";
 import { requestLink } from "@/lib/links";
 import { codeMode, officeCodeOn } from "@/lib/mail";
 import { checkCode, codeWaiting, issueCode, maskEmail, maskPhone, phoneTicket, readTicket } from "@/lib/otp";
 import { allow, clearFailures, lockedFor, noteFailure } from "@/lib/throttle";
 
 /** Sign-up and reset forms move to a "verify" step once a code has been sent. */
-export type CodeState = { error?: string; step?: "verify" | "choose" | "done"; sentTo?: string; channel?: string | null; testCode?: string; sentAt?: number; ticket?: string; accounts?: { id: number; label: string }[] } | undefined;
+export type CodeState = { error?: string; exists?: boolean; step?: "verify" | "choose" | "done"; sentTo?: string; channel?: string | null; testCode?: string; sentAt?: number; ticket?: string; accounts?: { id: number; label: string }[] } | undefined;
 
 /** Compared when no account matches, so a wrong email takes as long to refuse as a wrong password. */
 const NO_ACCOUNT = "$2b$10$ZJSx4Nwn6.VRLs8a1dffEuU6HdBwaApev4DWExFWJJA.4yMIHS3HW";
+
+/**
+ * They came from Google with an email Google doesn't run itself (Yahoo, a company…) and have now proved this account is
+ * theirs, with its password or an emailed code: connect the two, so next time Google opens it.
+ */
+async function finishConnecting(u: User, how: string) {
+  const jar = await cookies();
+  const p = await readPerson(jar.get(CONNECT_COOKIE)?.value, "connect");
+  if (!p) return;
+  jar.delete(CONNECT_COOKIE);
+  if (u.email && emailKey(u.email) === emailKey(p.email)) await connectGoogle(u, p.sub, how);
+}
 
 /**
  * Office accounts can see everyone's money and records, so after the password they also type a code from their email.
@@ -55,7 +71,7 @@ export async function login(prev: CodeState, fd: FormData): Promise<CodeState> {
   // Email, or the phone number. Several accounts can share a phone: the password picks.
   let u = null;
   if (id.includes("@")) {
-    const found = await db.user.findUnique({ where: { email: id } });
+    const found = await userByEmail(id);
     const right = await bcrypt.compare(password, found?.passwordHash ?? NO_ACCOUNT);
     if (found && right) u = found;
   } else if (id.replace(/\D/g, "").length >= 9) {
@@ -71,7 +87,10 @@ export async function login(prev: CodeState, fd: FormData): Promise<CodeState> {
     const next = await officeCode(u, prev, fd);
     if (next) return next;
   }
+  // Only from the form that says so.
+  if (fd.get("connect") === "1") await finishConnecting(u, "signed in with their password");
   await startSession(u, fd.get("remember") === "on");
+  (await cookies()).set(LAST_COOKIE, "email", lastCookie);
   // Tenants land on the marketplace (their rent and lease are one tap away at the top).
   redirect((await afterSignIn(fd.get("next"), u.id)) || (u.role === "tenant" ? "/" : homeFor(u.role)));
 }
@@ -81,7 +100,7 @@ const schema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email"),
   phone: z.string().trim().min(9, "Enter a valid phone number"),
   password: z.string().min(8, "Password must be at least 8 characters"),
-  role: z.enum(["tenant", "landlord", "provider", "agent"]),
+  role: z.enum(["tenant", "landlord", "provider", "agent"], "Choose who you are: tenant, landlord, service provider or agent"),
   businessName: z.string().trim().optional(),
   area: z.string().trim().optional(),
   landlordCode: z.string().trim().max(20).optional(),
@@ -107,11 +126,18 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
     if (!(await db.user.findFirst({ where: { landlordCode: code, role: "landlord" }, select: { id: true } }))) return { error: "We couldn't find that landlord code. Check it with the CasaVilla office." };
   }
   if (!allow(`register:${await clientIp()}`, 40, 60)) return { ...keep, error: "Too many sign-ups from this network. Please try again in an hour or contact CasaVilla." };
-  const exists = await db.user.findUnique({ where: { email: d.email }, select: { id: true } });
-  if (exists) return { error: "An account with this email already exists. Sign in instead." };
+  // One account per email, and it stays what it was made as. Tapped twice: the first tap made it, so just go in.
+  const exists = await userByEmail(d.email);
+  const taken = async (u: User | null): Promise<CodeState> => {
+    if (!google || !u || u.googleId !== google.sub || u.status === "suspended") return { exists: true, error: "You already have a CasaVilla account with this email. Sign in instead." };
+    await startSession(u);
+    redirect((await afterSignIn(fd.get("next"), u.id)) || (u.role === "tenant" ? "/" : homeFor(u.role)));
+  };
+  if (exists) return taken(exists);
 
   // Confirm the email address with a code before the account is created (once email is set up).
-  if (!google && codeMode() !== "off") {
+  // Google has already done it for the mailboxes it runs itself; for any other it may have checked years ago.
+  if (!google?.owned && codeMode() !== "off") {
     const code = String(fd.get("code") || "");
     if (!code || fd.get("intent") === "resend" || !keep) {
       const r = await issueCode(d.email, "signup");
@@ -122,19 +148,26 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
     if (!ok.ok) return { ...keep, error: ok.error };
   }
 
-  const u = await db.user.create({ data: {
+  let u: User;
+  try {
+  u = await db.user.create({ data: {
     name: d.name, email: d.email, googleId: google?.sub ?? null, phone, passwordHash: await bcrypt.hash(d.password, 10), role: d.role,
     // Landlords and providers are reviewed by CasaVilla before they appear publicly.
     status: d.role === "tenant" ? "active" : "pending",
     businessName: d.businessName || null, area: d.area || null,
     messageOptIn: fd.get("optIn") !== "off",
   } });
+  } catch (e) {
+    if (!isUniqueViolation(e)) throw e;
+    return taken(await userByEmail(d.email));
+  }
   if (d.role !== "tenant") {
     await notifyManagers(`New ${d.role} sign-up awaiting approval: ${d.businessName || d.name}`, `/manager/people/${u.id}`, undefined, { important: d.role !== "provider" });
   }
   // Existing tenants are connected to their landlord by the landlord's CasaVilla code.
   if (linking) await requestLink(u, d.landlordCode!, d.unitNote || null);
   if (google) jar.delete(NEW_COOKIE);
+  jar.set(LAST_COOKIE, google ? "google" : "email", lastCookie);
   await startSession(u);
   redirect((await afterSignIn(fd.get("next"), u.id)) || (u.role === "tenant" ? "/" : homeFor(u.role)));
 }
@@ -147,7 +180,7 @@ export async function resetPassword(prev: CodeState, fd: FormData): Promise<Code
   const email = String(fd.get("email") || "").trim().toLowerCase();
   if (!isEmail(email)) return { error: "Enter the email address on your account" };
   const intent = String(fd.get("intent") || "");
-  const find = () => db.user.findFirst({ where: { email, status: { not: "suspended" }, role: { not: "caretaker" } } });
+  const find = async () => { const u = await userByEmail(email); return u && u.status !== "suspended" && u.role !== "caretaker" ? u : null; };
 
   if (!prev?.step || intent === "resend") {
     const u = await find();
@@ -173,6 +206,8 @@ export async function resetPassword(prev: CodeState, fd: FormData): Promise<Code
   await db.auditLog.create({ data: { actorId: u.id, action: "user.password_reset", entity: "user", entityId: u.id, detail: "by email code" } });
   await endOtherSessions(u.id);
   clearFailures(email);
+  await finishConnecting(u, "confirmed their email with a code");
+  (await cookies()).set(LAST_COOKIE, "email", lastCookie);
   await startSession(u);
   redirect(homeFor(u.role));
 }

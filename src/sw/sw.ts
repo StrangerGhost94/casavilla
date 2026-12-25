@@ -42,7 +42,9 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** A dropped request on mobile data often succeeds a moment later; with no connection at all, fail at once. */
 async function fetchWithRetry(req: Request) {
   let last: unknown;
-  for (const delay of self.navigator.onLine === false ? [0] : [0, 1500, 3500]) {
+  // Coming back from Google carries a code that works once: asking twice would turn a success into an error.
+  const once = self.navigator.onLine === false || new URL(req.url).pathname.startsWith("/api/");
+  for (const delay of once ? [0] : [0, 1500, 3500]) {
     if (delay) await wait(delay);
     try { return await fetch(req); } catch (e) { last = e; }
   }

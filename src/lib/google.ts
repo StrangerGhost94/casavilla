@@ -17,6 +17,11 @@ export const googleReturnUrl = () => `${SITE}/api/auth/google/callback`;
 export const TRIP_COOKIE = "cv_google_trip";
 /** Holds the confirmed Google name and email while a new person fills in the rest of the sign-up form. */
 export const NEW_COOKIE = "cv_google_new";
+/** Holds the confirmed Google account while its owner proves the CasaVilla account with the same email is theirs. */
+export const CONNECT_COOKIE = "cv_google_connect";
+/** How this device signed in last ("google" or "email"), for the "Last used" mark. */
+export const LAST_COOKIE = "cv_last_signin";
+export const lastCookie = { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 } as const;
 
 const key = () => new TextEncoder().encode(authSecret());
 /** `use` keeps one kind of cookie from being accepted as another (or as a session). */
@@ -33,10 +38,11 @@ export const signupChoice = (role?: string | null, code?: string | null): Signup
   role: ["tenant", "landlord", "provider", "agent"].includes(role ?? "") ? role! : "", code: (code ?? "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 12),
 });
 
-export type Trip = { state: string; nonce: string; verifier: string; next: string } & SignupChoice;
-export async function startTrip(next: string, choice: SignupChoice = { role: "", code: "" }): Promise<{ url: string; cookie: string }> {
+/** `account` is set when someone signed in connects Google from their profile: the account it's for. */
+export type Trip = { state: string; nonce: string; verifier: string; next: string; account: string } & SignupChoice;
+export async function startTrip(next: string, choice: SignupChoice = { role: "", code: "" }, account = ""): Promise<{ url: string; cookie: string }> {
   const rnd = () => randomBytes(32).toString("base64url");
-  const trip: Trip = { state: rnd(), nonce: rnd(), verifier: rnd(), next, ...choice };
+  const trip: Trip = { state: rnd(), nonce: rnd(), verifier: rnd(), next, account, ...choice };
   const q = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID!, redirect_uri: googleReturnUrl(), response_type: "code", scope: "openid email profile",
     state: trip.state, nonce: trip.nonce, code_challenge: createHash("sha256").update(trip.verifier).digest("base64url"), code_challenge_method: "S256",
@@ -46,21 +52,25 @@ export async function startTrip(next: string, choice: SignupChoice = { role: "",
 }
 export async function readTrip(token?: string): Promise<Trip | null> {
   const p = await open("trip", token);
-  return p ? { state: String(p.state), nonce: String(p.nonce), verifier: String(p.verifier), next: String(p.next ?? ""), ...signupChoice(String(p.role ?? ""), String(p.code ?? "")) } : null;
+  return p ? { state: String(p.state), nonce: String(p.nonce), verifier: String(p.verifier), next: String(p.next ?? ""), account: String(p.account ?? ""), ...signupChoice(String(p.role ?? ""), String(p.code ?? "")) } : null;
 }
 
-export type GooglePerson = { sub: string; email: string; name: string };
-export const sealPerson = (p: GooglePerson) => seal("new", { gid: p.sub, email: p.email, name: p.name }, 30);
-export async function readPerson(token?: string): Promise<GooglePerson | null> {
-  const p = await open("new", token);
-  return p?.gid && p.email ? { sub: String(p.gid), email: String(p.email), name: String(p.name ?? "") } : null;
+/** `owned`: Google runs the mailbox itself, so the email is certainly theirs today (see readIdToken). */
+export type GooglePerson = { sub: string; email: string; name: string; owned: boolean };
+export const sealPerson = (p: GooglePerson, use: "new" | "connect" = "new") => seal(use, { gid: p.sub, email: p.email, name: p.name, owned: p.owned ? "1" : "" }, use === "new" ? 30 : 15);
+export async function readPerson(token?: string, use: "new" | "connect" = "new"): Promise<GooglePerson | null> {
+  const p = await open(use, token);
+  return p?.gid && p.email ? { sub: String(p.gid), email: String(p.email), name: String(p.name ?? ""), owned: p.owned === "1" } : null;
 }
+
+/** Google refuses to open inside other apps' built-in browsers (error "disallowed_useragent"). */
+export const insideAnotherApp = (ua: string) => /FBAN|FBAV|FB_IAB|Instagram|musical_ly|TikTok|BytedanceWebview|Snapchat|Twitter for|LinkedInApp|; wv\)/i.test(ua);
 
 let keys: JWTVerifyGetKey | undefined;
 const googleKeys = () => (keys ??= createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs")));
 
 /** Checks Google's signed answer: from Google, for this app, for this trip, and with an email Google has confirmed. */
-export async function readIdToken(idToken: string, nonce: string, getKey: JWTVerifyGetKey = googleKeys()): Promise<GooglePerson & { owned: boolean }> {
+export async function readIdToken(idToken: string, nonce: string, getKey: JWTVerifyGetKey = googleKeys()): Promise<GooglePerson> {
   const { payload: p } = await jwtVerify(idToken, getKey, {
     algorithms: ["RS256"], issuer: ["https://accounts.google.com", "accounts.google.com"], audience: process.env.GOOGLE_CLIENT_ID!, clockTolerance: 30,
   });
@@ -90,5 +100,7 @@ export const GOOGLE_ERRORS: Record<string, string> = {
   suspended: "This account is suspended. Contact CasaVilla.",
   caretaker: "Caretaker accounts are no longer used. Contact the CasaVilla office.",
   office: "Office accounts sign in with their password and the code we email.",
-  password: "An account with this email already exists. Sign in with its password.",
+  connect: "You already have a CasaVilla account with this email. Sign in once with its password and Google will be connected, so next time it's one tap. No password? Use “Forgot password”.",
+  other: "Your CasaVilla account is connected to a different Google account. Choose that one, or sign in with your password.",
+  browser: "Google can't open inside this app. Open casavillaproperties.com in Chrome or Safari, or use your email or phone number here.",
 };

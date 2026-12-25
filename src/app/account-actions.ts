@@ -27,6 +27,18 @@ export async function deleteMyAccount(fd: FormData) {
   redirect("/delete-account?done=1");
 }
 
+/** Stops Google opening this account. The password is asked for, so nobody is left without a way in. */
+export async function disconnectGoogle(fd: FormData) {
+  const me = await requireUser();
+  const key = `password:${me.id}`;
+  if (lockedFor(key)) return fail("Too many wrong passwords. Try again in 15 minutes.");
+  if (!(await bcrypt.compare(String(fd.get("password") || ""), me.passwordHash))) { noteFailure(key); return fail("Your CasaVilla password was wrong. Never set one? Set it at /forgot first"); }
+  clearFailures(key);
+  await db.user.update({ where: { id: me.id }, data: { googleId: null } });
+  await audit(me.id, "user.google_unlinked", "user", me.id, "from the profile");
+  redirect(`/profile?done=${encodeURIComponent("Google is disconnected. Sign in with your password.")}`);
+}
+
 /** Anyone (signed in or not) asks CasaVilla to delete their account. The office does it and confirms. */
 export async function requestAccountDeletion(fd: FormData) {
   const me = await getUser();

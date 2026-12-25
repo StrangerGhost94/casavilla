@@ -1,4 +1,5 @@
-import { BadgeCheck, BellRing, Send, Clock, KeyRound, MonitorSmartphone, LogOut, MapPin, MessageCircle, Trash2 } from "lucide-react";
+import { BadgeCheck, BellRing, Send, Clock, KeyRound, MonitorSmartphone, LogIn, LogOut, MapPin, MessageCircle, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { grouped, menuFor, roleLabel } from "@/lib/nav";
 import { changePassword, logout, saveMessagePrefs, signOutOthers } from "@/app/actions";
@@ -9,7 +10,9 @@ import { PushToggle } from "@/components/PushToggle";
 import { SettingRow } from "@/components/Back";
 import { ThemeChoice } from "@/components/ThemeChoice";
 import { pushPublicKey } from "@/lib/push";
-import { PhoneCheck } from "@/components/AuthForms";
+import { GoogleButton, PhoneCheck } from "@/components/AuthForms";
+import { disconnectGoogle } from "@/app/account-actions";
+import { googleOn } from "@/lib/google";
 import { messagingConfigured, otpMode } from "@/lib/messaging";
 import { PortalShell } from "@/components/PortalShell";
 import { NavIcon } from "@/components/NavLinks";
@@ -129,6 +132,24 @@ export default async function Profile() {
             <Submit className="btn-primary btn-sm">Change password</Submit>
           </form>
         </SettingRow>
+        {googleOn() && u.role !== "manager" && (
+          <SettingRow id="google" icon={<LogIn className="h-[18px] w-[18px]" />} title="Sign in with Google" detail={u.googleId ? "Connected" : "Not connected"}>
+            <div className="space-y-3 border-t border-stone-100 px-4 pb-4 pt-3">
+              {u.googleId ? (
+                <form action={disconnectGoogle} className="space-y-2">
+                  <p className="text-sm text-stone-600">One tap opens this account. To stop that, enter your CasaVilla password. Never set one? <Link href="/forgot" className="font-semibold text-brand-700 underline">Set it first</Link>.</p>
+                  <input name="password" type="password" autoComplete="current-password" required placeholder="CasaVilla password" aria-label="CasaVilla password" className="input" />
+                  <Submit className="btn-outline btn-sm text-maroon-600">Disconnect Google</Submit>
+                </form>
+              ) : (
+                <>
+                  <p className="text-sm text-stone-600">Sign in with one tap instead of a password. It can be a Google account with a different email.</p>
+                  <GoogleButton connect />
+                </>
+              )}
+            </div>
+          </SettingRow>
+        )}
         <SettingRow id="devices" icon={<MonitorSmartphone className="h-[18px] w-[18px]" />} title="Sign out other devices">
           <form action={signOutOthers} className="space-y-2 border-t border-stone-100 px-4 pb-4 pt-3">
             <p className="text-sm text-stone-600">Lost a phone, or signed in on someone else&apos;s? Every device except this one will have to sign in again.</p>

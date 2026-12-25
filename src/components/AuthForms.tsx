@@ -37,42 +37,83 @@ const keepFields = (action: (fd: FormData) => void) => (e: React.FormEvent<HTMLF
   startTransition(() => action(fd));
 };
 
-/** Google's own colours and wording, as its rules for this button ask. A plain link: it leaves for Google's page. */
-function GoogleButton({ next, role, code }: { next?: string; role?: string; code?: string }) {
-  const q = new URLSearchParams({ ...(next ? { next } : {}), ...(role ? { role } : {}), ...(code ? { code } : {}) }).toString();
+/**
+ * Google's own colours and wording, as its rules for this button ask (cv-light keeps them in the dark theme).
+ * A plain link: it leaves for Google's page. Coming back with the phone's Back button makes it ready again.
+ */
+export function GoogleButton({ next, role, code, connect, last, needRole }: { next?: string; role?: string; code?: string; connect?: boolean; last?: boolean; needRole?: () => void }) {
+  const [going, setGoing] = useState(false);
+  useEffect(() => { const back = () => setGoing(false); window.addEventListener("pageshow", back); return () => window.removeEventListener("pageshow", back); }, []);
+  const q = new URLSearchParams({ ...(next ? { next } : {}), ...(role ? { role } : {}), ...(code ? { code } : {}), ...(connect ? { connect: "1" } : {}) }).toString();
   return (
-    <>
-      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a href={`/api/auth/google${q ? `?${q}` : ""}`} className="flex min-h-[3rem] w-full items-center justify-center gap-3 rounded-2xl border border-[#747775] bg-white px-4 text-[15px] font-medium text-[#1f1f1f] transition hover:bg-stone-50">
+    <div className="cv-light relative">
+      {last && <LastUsed />}
+      <a href={`/api/auth/google${q ? `?${q}` : ""}`} aria-busy={going}
+        onClick={(e) => { if (going) return e.preventDefault(); if (needRole) { e.preventDefault(); return needRole(); } if (!e.metaKey && !e.ctrlKey) setGoing(true); }}
+        className="flex min-h-[3.25rem] w-full items-center justify-center gap-3 rounded-2xl border border-[#747775] bg-white px-4 text-[15px] font-medium text-[#1f1f1f] transition hover:bg-stone-50 active:scale-[0.99]">
         <svg viewBox="0 0 48 48" className="h-5 w-5 shrink-0" aria-hidden>
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
           <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
           <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
           <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
         </svg>
-        Continue with Google
+        {going ? "Opening Google…" : connect ? "Connect Google" : "Continue with Google"}
       </a>
-      <div className="flex items-center gap-3 py-0.5 text-xs text-stone-500"><span className="h-px flex-1 bg-stone-200" />or<span className="h-px flex-1 bg-stone-200" /></div>
-    </>
+    </div>
   );
 }
 
-export function LoginForm({ next, google = false, problem }: { next?: string; google?: boolean; problem?: string }) {
+const LastUsed = () => <span className="absolute -top-2 right-3 z-10 rounded-full bg-[#09251b] px-2 py-0.5 text-[11px] font-semibold text-white">Last used</span>;
+
+/** The second choice: opens the email form, so the page starts with two clear buttons instead of a wall of boxes. */
+function EmailButton({ label, last, onClick }: { label: string; last?: boolean; onClick: () => void }) {
+  return (
+    <div className="relative">
+      {last && <LastUsed />}
+      <button type="button" onClick={onClick} className="btn-primary min-h-[3.25rem] w-full text-[15px]"><Mail className="h-[18px] w-[18px]" /> {label}</button>
+    </div>
+  );
+}
+
+const Legal = () => <p className="text-center text-xs text-stone-500">By continuing you agree to our <Link href="/terms" className="underline underline-offset-2 hover:text-stone-700">Terms</Link> and <Link href="/privacy" className="underline underline-offset-2 hover:text-stone-700">Privacy policy</Link>.</p>;
+
+// The email typed on the sign-up form, handed to the sign-in form (this tab only; never in the address).
+const EMAIL_KEY = "cv-email";
+const takeEmail = () => { try { const e = sessionStorage.getItem(EMAIL_KEY); sessionStorage.removeItem(EMAIL_KEY); return e; } catch { return null; } };
+
+export function LoginForm({ next, google = false, problem, connectEmail, last }: { next?: string; google?: boolean; problem?: string; connectEmail?: string; last?: string }) {
   const [state, action, pending] = useActionState(login, undefined);
   useNudge(pending);
   const form = useRef<HTMLFormElement>(null);
   const [back, setBack] = useState(false);
+  // Without Google there is only one way in, so its form is simply there.
+  const [byEmail, setByEmail] = useState(!google || !!connectEmail);
   // The password stays in the form (just hidden) while an office code is checked. If the page was reloaded in between
   // it's gone, so ask for it again; the code already sent still works.
   useEffect(() => { if (state?.step === "verify") setBack(!(form.current?.elements.namedItem("password") as HTMLInputElement | null)?.value); }, [state]);
+  const box = (name: string) => form.current?.elements.namedItem(name) as HTMLInputElement | null;
+  useEffect(() => {
+    const email = takeEmail();
+    if (!email) return;
+    setByEmail(true);
+    const el = form.current?.elements.namedItem("email") as HTMLInputElement | null;
+    if (el && !el.value) el.value = email;
+  }, []);
   const verifying = state?.step === "verify" && !back;
+  // data-email makes the photo above shorter (login/page.tsx), so the boxes stay clear of the keyboard.
   return (
-    <form ref={form} action={action} onSubmit={keepFields(action)} className="space-y-3.5">
+    <form ref={form} action={action} onSubmit={keepFields(action)} className="space-y-3.5" data-email={byEmail || undefined}>
       <input type="hidden" name="next" value={next || ""} />
-      <div className={verifying ? "hidden" : "space-y-3.5"}>
-      {problem && !state && <div role="alert" className="rounded-xl bg-maroon-50 p-3 text-sm text-maroon-600">{problem}</div>}
-      {google && <GoogleButton next={next} />}
-      <IconInput icon={Mail}><input name="email" required className="input pl-11" placeholder="Email or phone number" autoComplete="username" /></IconInput>
+      {connectEmail && <input type="hidden" name="connect" value="1" />}
+      {problem && !state && <div role="alert" className={`rounded-xl p-3 text-sm ${connectEmail ? "bg-brand-50 text-brand-900" : "bg-maroon-50 text-maroon-600"}`}>{problem}</div>}
+      {!byEmail && (
+        <div className="space-y-4">
+          <GoogleButton next={next} last={last === "google"} />
+          <EmailButton label="Continue with email or phone" last={last === "email"} onClick={() => { setByEmail(true); requestAnimationFrame(() => box("email")?.focus({ preventScroll: true })); }} />
+        </div>
+      )}
+      <div className={verifying || !byEmail ? "hidden" : "space-y-3.5"}>
+      <IconInput icon={Mail}><input name="email" required className="input pl-11" placeholder="Email or phone number" autoComplete="username" defaultValue={connectEmail} /></IconInput>
       <PasswordInput autoComplete="current-password" />
       <div className="flex items-center justify-between text-xs">
         <label className="flex items-center gap-2 text-stone-600">
@@ -83,8 +124,10 @@ export function LoginForm({ next, google = false, problem }: { next?: string; go
       </div>
       {verifying && <CodeStep state={state} pending={pending} onBack={() => setBack(true)} backLabel="Back" confirmLabel="Sign in" />}
       {state?.error && <div role="alert" className="rounded-xl bg-maroon-50 p-3 text-sm text-maroon-600">{state.error}</div>}
-      {!verifying && <button className="btn-primary btn-lg w-full" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>}
-      <p className="pt-2 text-center text-sm text-stone-500">Don&apos;t have an account? <Link href={`/register${next ? `?next=${next}` : ""}`} className="font-semibold text-brand-700 hover:underline">Sign up</Link></p>
+      {!verifying && byEmail && <button className="btn-primary btn-lg w-full" disabled={pending}>{pending ? "Signing in…" : connectEmail ? "Sign in and connect Google" : "Sign in"}</button>}
+      {!verifying && byEmail && google && !connectEmail && <button type="button" onClick={() => setByEmail(false)} className="w-full py-1 text-center text-sm font-semibold text-stone-500 hover:text-stone-700">Other ways to sign in</button>}
+      <p className="pt-1 text-center text-sm text-stone-500">New to CasaVilla? <Link href={`/register${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-brand-700 hover:underline">Sign up</Link></p>
+      <Legal />
     </form>
   );
 }
@@ -99,20 +142,29 @@ const roles = [
 export function RegisterForm({ role: initial, next, messaging = false, landlordCode, google = false, person }: { role?: string; next?: string; messaging?: boolean; landlordCode?: string; google?: boolean; person?: { name: string; email: string } }) {
   const [state, action, pending] = useActionState(register, undefined);
   useNudge(pending);
-  const [role, setRole] = useState<string>(roles.some((r) => r.id === initial) ? initial! : "tenant");
+  const [role, setRole] = useState<string>(roles.some((r) => r.id === initial) ? initial! : "");
+  // Nobody becomes a tenant just because they didn't choose.
+  const [ask, setAsk] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  const needRole = role ? undefined : () => { setAsk(true); top.current?.scrollIntoView({ block: "center", behavior: "smooth" }); };
+  const [byEmail, setByEmail] = useState(!google || !!person);
   const [editing, setEditing] = useState(false);
   // Chosen before going to Google: shown as one line, still easy to change.
   const [picking, setPicking] = useState(!person || !roles.some((r) => r.id === initial));
   const verifying = state?.step === "verify" && !editing;
   useEffect(() => { if (state?.step === "verify") setEditing(false); }, [state]);
+  const form = useRef<HTMLFormElement>(null);
+  const signIn = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
+  const keepEmail = () => { const e = person?.email ?? (form.current?.elements.namedItem("email") as HTMLInputElement | null)?.value; try { if (e) sessionStorage.setItem(EMAIL_KEY, e); } catch {} };
   return (
-    <form onSubmit={keepFields(action)} className="space-y-3.5">
+    <form ref={form} onSubmit={keepFields(action)} className="space-y-3.5">
       <input type="hidden" name="next" value={next || ""} />
       <input type="hidden" name="role" value={role} />
       {person && <input type="hidden" name="google" value="1" />}
       {/* The details stay in the form (just hidden) while the code is checked, so nothing has to be typed twice. */}
       <div className={verifying ? "hidden" : "space-y-3.5"}>
-        <div className="space-y-2.5">
+        <div ref={top} className="space-y-2.5">
+          {ask && !role && <div role="alert" className="rounded-xl bg-gold-50 p-3 text-sm font-medium text-gold-700">First choose who you are.</div>}
           {!picking && <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-stone-500">Signing up as <button type="button" onClick={() => setPicking(true)} className="rounded-lg px-2 py-1 text-sm normal-case tracking-normal text-brand-700 hover:underline">Change</button></div>}
           {roles.filter((r) => picking || r.id === role).map((r) => {
             const on = role === r.id;
@@ -130,7 +182,13 @@ export function RegisterForm({ role: initial, next, messaging = false, landlordC
           })}
         </div>
         {/* After the choice, so Google brings them back as who they said they are. */}
-        {google && !person && <div className="space-y-3.5 pt-2"><GoogleButton next={next} role={role} code={role === "tenant" ? landlordCode : undefined} /></div>}
+        {!byEmail && (
+          <div className="space-y-4 pt-2">
+            <GoogleButton next={next} role={role} code={role === "tenant" ? landlordCode : undefined} needRole={needRole} />
+            <EmailButton label="Continue with email" onClick={() => (needRole ? needRole() : setByEmail(true))} />
+          </div>
+        )}
+        <div className={byEmail ? "space-y-3.5" : "hidden"}>
         <div className="pt-2 text-xs font-semibold uppercase tracking-wide text-stone-500">Your details</div>
         <IconInput icon={User}><input name="name" required className="input pl-11" placeholder="Full name" autoComplete="name" defaultValue={person?.name} /></IconInput>
         {role === "agent" && <IconInput icon={Building}><input name="businessName" className="input pl-11" placeholder="Agency name (optional)" /></IconInput>}
@@ -155,12 +213,14 @@ export function RegisterForm({ role: initial, next, messaging = false, landlordC
           <span>Send me rent reminders, receipts and updates on WhatsApp or SMS</span>
         </label>}
         <input type="hidden" name="optIn" defaultValue="on" />
-        {role !== "tenant" && <p className="text-xs text-stone-500">{role === "agent" ? "CasaVilla checks every agent before their listings go public: after signing up, upload your ID and the signed CasaVilla agent agreement." : `CasaVilla reviews new ${role === "landlord" ? "landlords" : "providers"} before they appear publicly. You can set up your account straight away.`}</p>}
+        {role && role !== "tenant" && <p className="text-xs text-stone-500">{role === "agent" ? "CasaVilla checks every agent before their listings go public: after signing up, upload your ID and the signed CasaVilla agent agreement." : `CasaVilla reviews new ${role === "landlord" ? "landlords" : "providers"} before they appear publicly. You can set up your account straight away.`}</p>}
+        </div>
       </div>
       {verifying && <CodeStep state={state} pending={pending} onBack={() => setEditing(true)} backLabel="Change my details" />}
-      {state?.error && <div role="alert" className="rounded-xl bg-maroon-50 p-3 text-sm text-maroon-600">{state.error}</div>}
-      {!verifying && <button className="btn-primary btn-lg w-full" disabled={pending}>{pending ? "Please wait…" : "Get started"}</button>}
-      <p className="pt-1 text-center text-sm text-stone-500">Already registered? <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-semibold text-brand-700 hover:underline">Sign in</Link></p>
+      {state?.error && <div role="alert" className="rounded-xl bg-maroon-50 p-3 text-sm text-maroon-600">{state.error}{state.exists && <> <Link href={signIn} onClick={keepEmail} className="font-semibold underline">Sign in</Link></>}</div>}
+      {!verifying && byEmail && <button className="btn-primary btn-lg w-full" disabled={pending} onClick={(e) => { if (needRole) { e.preventDefault(); needRole(); } }}>{pending ? "Please wait…" : "Get started"}</button>}
+      {!verifying && <Legal />}
+      <p className="pt-1 text-center text-sm text-stone-500">{person ? "Already have a CasaVilla account?" : "Already registered?"} <Link href={signIn} className="font-semibold text-brand-700 hover:underline">Sign in</Link></p>
     </form>
   );
 }

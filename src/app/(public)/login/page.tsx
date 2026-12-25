@@ -3,7 +3,8 @@ import { LoginForm } from "@/components/AuthForms";
 import { Logo } from "@/components/ui";
 import { redirect } from "next/navigation";
 import { getUser, homeFor } from "@/lib/auth";
-import { GOOGLE_ERRORS, googleOn } from "@/lib/google";
+import { cookies } from "next/headers";
+import { CONNECT_COOKIE, GOOGLE_ERRORS, googleOn, LAST_COOKIE, readPerson } from "@/lib/google";
 import { afterSignIn } from "@/lib/open-notification";
 
 // A tiny blurred copy of the photo, inside the page itself, so the real one doesn't pop in over plain green.
@@ -16,12 +17,16 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   // Already signed in (e.g. the installed app kept them signed in): go where they were heading.
   const me = await getUser();
   if (me) redirect((await afterSignIn(next, me.id)) || homeFor(me.role));
+  const jar = await cookies();
+  // Google confirmed who they are, but the account with that email still has to be proved theirs (see matchGoogle).
+  const connect = google === "connect" ? await readPerson(jar.get(CONNECT_COOKIE)?.value, "connect") : null;
   return (
     <main className="md:py-12">
-      <div className="mx-auto max-w-md overflow-hidden md:rounded-3xl md:bg-white md:shadow-float">
+      <div className="group mx-auto max-w-md overflow-hidden md:rounded-3xl md:bg-white md:shadow-float">
         {/* A fixed height, not a share of the screen: iPhone Safari measures the screen twice while opening, so the form jumped up.
-            And short enough that the password box stays above the keyboard, or tapping it moves the whole page. */}
-        <div style={{ backgroundImage: `url(${BLUR})` }} className="relative flex h-[calc(13rem+env(safe-area-inset-top))] items-center justify-center overflow-hidden bg-brand-900 bg-cover bg-[position:50%_62%] pt-[env(safe-area-inset-top)] md:h-64">
+            Tall while there are only buttons, so they sit within reach of a thumb; short once the email form opens, so the
+            password box stays above the keyboard, or tapping it moves the whole page. */}
+        <div style={{ backgroundImage: `url(${BLUR})` }} className="relative flex h-[calc(21rem+env(safe-area-inset-top))] items-center justify-center overflow-hidden bg-brand-900 bg-cover bg-[position:50%_62%] max-md:[@media(min-height:720px)]:h-[calc(27rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] group-has-[[data-email]]:!h-[calc(13rem+env(safe-area-inset-top))] md:h-64 md:group-has-[[data-email]]:!h-64">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/launch-1200.webp" srcSet="/launch-720.webp 720w, /launch-1200.webp 941w" sizes="(max-width: 768px) 400px, 100vw" fetchPriority="high" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover object-[50%_62%]" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/25" />
@@ -29,9 +34,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <Link href="/" className="absolute right-4 top-[calc(env(safe-area-inset-top)+0.9rem)] rounded-full bg-black/30 px-3.5 py-1.5 text-sm font-semibold text-white backdrop-blur">Skip</Link>
         </div>
         <div className="relative -mt-8 rounded-t-[2rem] bg-cream px-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-8 md:bg-white md:px-8">
-          <h1 className="text-[1.6rem] font-bold text-brand-950">Welcome back</h1>
-          <p className="muted mb-6 mt-1">Sign in to your account</p>
-          <LoginForm next={next} google={googleOn()} problem={google && Object.hasOwn(GOOGLE_ERRORS, google) ? GOOGLE_ERRORS[google] : undefined} />
+          <h1 className="mb-5 text-[1.6rem] font-bold text-brand-950">Sign in</h1>
+          <LoginForm next={next} google={googleOn()} problem={google && Object.hasOwn(GOOGLE_ERRORS, google) ? GOOGLE_ERRORS[google === "connect" && !connect ? "failed" : google] : undefined} connectEmail={connect?.email} last={jar.get(LAST_COOKIE)?.value} />
         </div>
       </div>
     </main>

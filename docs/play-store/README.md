@@ -64,7 +64,7 @@ Developed by Ayebale Elijah for CasaVilla Property Management.
 **App access.** Most features need an account, so Google's reviewers need one. Before submitting, create a tenant
 account on the live site just for them (for example `playreview@casavillaproperties.com`, a long random password), and
 give it in "All or some functionality is restricted" with this note:
-"Sign in with the account above. To see rent payments, open My home. Payments are made with Mobile Money in Uganda."
+"Tap Sign in, then Continue with email or phone, and use the account above. To see rent payments, open My home. Payments are made with Mobile Money in Uganda."
 Don't use a real person's account.
 
 **Ads:** No, the app has no ads.

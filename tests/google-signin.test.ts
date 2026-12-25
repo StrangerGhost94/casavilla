@@ -39,7 +39,7 @@ test("the trip and sign-up cookies can't stand in for each other or for a sessio
   assert.equal(q.get("state"), trip?.state);
   assert.equal(q.get("scope"), "openid email profile");
   assert.ok(!url.includes(trip!.verifier) && !url.includes("test-secret"));
-  const person = await sealPerson({ sub: "1", email: "a@gmail.com", name: "A" });
+  const person = await sealPerson({ sub: "1", email: "a@gmail.com", name: "A", owned: true });
   assert.equal((await readPerson(person))?.email, "a@gmail.com");
   assert.equal(await readPerson(cookie), null);
   assert.equal(await readTrip(person), null);
@@ -65,11 +65,54 @@ t("Google opens the right account, and never an office, suspended or doubtful on
   assert.deepEqual(await matchGoogle(g("nobody")), { isNew: true });
   assert.deepEqual(await matchGoogle(g("boss")), { error: "office" });
   assert.deepEqual(await matchGoogle(g("sus")), { error: "suspended" });
-  assert.deepEqual(await matchGoogle(g("ann", undefined, false)), { error: "password" });
+  assert.deepEqual(await matchGoogle(g("ann", undefined, false)), { error: "connect" });
   const m = await matchGoogle(g("ann"));
   assert.ok("user" in m && m.user.id === a.id);
   await db.user.update({ where: { id: a.id }, data: { email: `moved-${tag}@gmail.com` } });
   const again = await matchGoogle(g("ann"));
   assert.ok("user" in again && again.user.id === a.id, "still theirs after their CasaVilla email changes");
-  assert.deepEqual(await matchGoogle({ ...g("moved"), sub: `else${tag}` }), { error: "password" });
+  assert.deepEqual(await matchGoogle({ ...g("moved"), sub: `else${tag}` }), { error: "other" });
+});
+
+test("the same mailbox is recognised however it was typed", async () => {
+  const { emailKey } = await import("../src/lib/email-key");
+  for (const e of ["Jane.Doe@gmail.com", " janedoe@GMAIL.com", "j.a.n.e.doe@googlemail.com"]) assert.equal(emailKey(e), "janedoe@gmail.com");
+  assert.equal(emailKey("Jane.Doe@Yahoo.com"), "jane.doe@yahoo.com", "dots matter everywhere else");
+  assert.notEqual(emailKey("jane+agent@gmail.com"), emailKey("jane@gmail.com"));
+});
+
+test("Google isn't tried inside other apps' browsers, and still is in Chrome, Safari and our own Android app", async () => {
+  const { insideAnotherApp } = await import("../src/lib/google");
+  for (const ua of ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 350.0", "Mozilla/5.0 (Linux; Android 14; SM-A155F; wv) AppleWebKit/537.36 Version/4.0 Chrome/130.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/480.0]"]) assert.ok(insideAnotherApp(ua));
+  for (const ua of ["Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"]) assert.ok(!insideAnotherApp(ua));
+});
+
+t("one mailbox can't have two accounts, whatever the role", async () => {
+  const { db } = await import("../src/db");
+  const { emailKey } = await import("../src/lib/email-key");
+  const { userByEmail } = await import("../src/lib/user-email");
+  const { matchGoogle } = await import("../src/lib/google-account");
+  const make = (email: string, role: "tenant" | "agent") => db.user.create({ data: { name: "Dot", email, phone: "+256700000000", passwordHash: "none", role } });
+  const a = await make(`do.t.${tag}@gmail.com`, "tenant");
+  await assert.rejects(make(`dot${tag}@gmail.com`, "agent"));
+  await assert.rejects(make(`Do.T.${tag}@Gmail.com`, "agent"));
+  assert.equal((await userByEmail(`DOT${tag}@googlemail.com`))?.id, a.id);
+  const m = await matchGoogle({ sub: `dot${tag}`, email: `dot${tag}@gmail.com`, name: "Dot", owned: true });
+  assert.ok("user" in m && m.user.id === a.id && m.user.role === "tenant", "Google opens the tenant account they already have");
+  for (const e of [" A.B@Gmail.com", "a.b@yahoo.com", "x.y+z@googlemail.com"]) {
+    const [r] = await db.$queryRaw<{ k: string }[]>`SELECT "email_key"(${e}) AS k`;
+    assert.equal(r.k, emailKey(e), "the database and the app agree");
+  }
+});
+
+t("a Google account connects to one CasaVilla account only, and never to an office one", async () => {
+  const { db } = await import("../src/db");
+  const { connectGoogle } = await import("../src/lib/google-account");
+  const add = (n: string, role: "tenant" | "manager" = "tenant") => db.user.create({ data: { name: n, email: `${n}-${tag}@yahoo.com`, phone: "+256700000000", passwordHash: "none", role } });
+  const a = await add("c1"), b = await add("c2"), boss = await add("c3", "manager");
+  assert.equal(await connectGoogle(a, `y${tag}`, "test"), true);
+  assert.equal(await connectGoogle(a, `y${tag}`, "test"), true, "again changes nothing");
+  assert.equal(await connectGoogle(a, `z${tag}`, "test"), false, "already has another");
+  assert.equal(await connectGoogle(b, `y${tag}`, "test"), false, "taken");
+  assert.equal(await connectGoogle(boss, `x${tag}`, "test"), false);
 });

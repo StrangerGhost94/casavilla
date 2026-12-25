@@ -1,6 +1,7 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import { z } from "zod";
+import { emailKey } from "./email-key";
 import { db, type User } from "@/db";
 import { audit } from "./audit";
 import { ensureCharges, holdDeposit } from "./billing";
@@ -168,6 +169,8 @@ export async function checkRows(raw: RawRow[]): Promise<CheckedRow[]> {
   const today = kampalaToday();
   const phones = [...new Set(raw.map((r) => normalizePhone(r.phone)))];
   const emails = [...new Set(raw.map((r) => r.email.toLowerCase()).filter(Boolean))];
+  // The same mailbox however it was typed (Gmail ignores dots).
+  const mailboxes = emails.length ? (await db.$queryRaw<{ id: number }[]>`SELECT "id" FROM "users" WHERE "email_key"("email") = ANY(${emails.map(emailKey)})`).map((u) => u.id) : [];
   const [units, users] = await Promise.all([
     db.unit.findMany({
       where: { property: { archivedAt: null } },
@@ -178,7 +181,7 @@ export async function checkRows(raw: RawRow[]): Promise<CheckedRow[]> {
       },
     }),
     db.user.findMany({
-      where: { OR: [{ phone: { in: phones }, role: "tenant" }, { email: { in: emails } }] },
+      where: { OR: [{ phone: { in: phones }, role: "tenant" }, { id: { in: mailboxes } }] },
       select: { id: true, name: true, phone: true, email: true, role: true, status: true, tenantLeases: { where: { status: "active" }, select: { unit: { select: { label: true, property: { select: { name: true } } } } } } },
     }),
   ]);
@@ -219,10 +222,10 @@ export async function checkRows(raw: RawRow[]): Promise<CheckedRow[]> {
     if (!isUgPhone(phone)) problems.push(r.phone ? `"${r.phone}" isn't a Ugandan phone number` : "Write the phone number");
     else { const twice = first(seen.phone, phone, r.row); if (twice) problems.push(`Row ${twice} has the same phone number`); }
     if (email && (!isEmail(email) || email.length > 120)) problems.push(`"${r.email}" isn't an email address`);
-    else if (email) { const twice = first(seen.email, email, r.row); if (twice) problems.push(`Row ${twice} has the same email`); }
+    else if (email) { const twice = first(seen.email, emailKey(email), r.row); if (twice) problems.push(`Row ${twice} has the same email`); }
 
     // Someone who already has an account keeps it, as long as it is clearly the same person.
-    const mailed = email ? users.find((u) => u.email?.toLowerCase() === email) : undefined;
+    const mailed = email ? users.find((u) => u.email && emailKey(u.email) === emailKey(email)) : undefined;
     const phoned = users.filter((u) => u.role === "tenant" && u.phone === phone);
     let account: (typeof users)[number] | undefined;
     if (mailed && mailed.role !== "tenant") problems.push("That email belongs to an account that isn't a tenant. Use the tenant's own email");
