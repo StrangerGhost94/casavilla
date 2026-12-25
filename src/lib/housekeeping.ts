@@ -11,6 +11,7 @@ import { expireStaleBookings } from "./stays";
 import { expireStaleBuildPayments } from "./build-sites";
 import { followCreditNotes, retryEfris } from "./efris";
 import { taxReminders } from "./tax";
+import { morningSummaries } from "./morning";
 import { alertHref, matchesAfter, type AlertKind, type AlertParams } from "./saved";
 
 /**
@@ -42,6 +43,7 @@ async function sweep(force: boolean) {
   await step("stock alerts", async () => { out.escalations += await stockAlerts(); });
   await step("bookings", expireStaleBookings);
   await step("build payments", expireStaleBuildPayments);
+  await step("morning summary", () => morningSummaries());
   await step("email", () => sendQueuedEmails());
   await step("messages", () => sendQueuedMessages());
   await step("EFRIS receipts", () => retryEfris());
@@ -51,7 +53,7 @@ async function sweep(force: boolean) {
   await step("tax reminder", taxReminders);
   await step("listing expiry", expireAgentListings);
   await step("tidy up", async () => {
-    await db.marker.deleteMany({ where: { key: { startsWith: "sweep:" }, createdAt: { lt: new Date(Date.now() - 7 * 86400000) } } });
+    await db.marker.deleteMany({ where: { OR: [{ key: { startsWith: "sweep:" } }, { key: { startsWith: "morning:" } }], createdAt: { lt: new Date(Date.now() - 7 * 86400000) } } });
     await db.appError.deleteMany({ where: { lastAt: { lt: new Date(Date.now() - 90 * 86400000) } } });
   });
   return out;

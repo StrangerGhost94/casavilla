@@ -58,13 +58,13 @@ export default async function People({ searchParams }: { searchParams: Promise<{
       </div>
       {me.superAdmin && <details className="card mt-6 max-w-2xl">
         <summary className="h2 cursor-pointer">Add a CasaVilla office account</summary>
-        <p className="mt-2 text-sm text-stone-600">Staff do the daily work. A super admin can also add and suspend office accounts, approve landlords, change commission, waive charges and use the system tools.</p>
+        <p className="mt-2 text-sm text-stone-600">Staff do the daily work. A super admin can also add and suspend office accounts, approve landlords, change commission, waive charges and use the system tools, once another super admin approves it.</p>
         <form action={createStaff} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Name"><input name="name" className="input" required /></Field>
           <Field label="Phone"><input name="phone" className="input" required /></Field>
           <Field label="Email"><input name="email" type="email" className="input" required /></Field>
           <Field label="Temporary password"><input name="password" type="password" minLength={8} className="input" required /></Field>
-          <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="superAdmin" className="h-4 w-4" /> Make this account a super admin</label>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="superAdmin" className="h-4 w-4" /> Ask for this account to be a super admin (it starts as staff until another super admin approves)</label>
           <div className="sm:col-span-2"><Signature reasonHint="e.g. new receptionist starting Monday" /></div>
           <div><Submit>Create account</Submit></div>
         </form>

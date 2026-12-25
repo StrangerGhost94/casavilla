@@ -1,6 +1,6 @@
 "use client";
 import { useNudge } from "@/components/client";
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Building, Check, Eye, EyeOff, Home, KeyRound, Lock, Mail, MessageCircle, Phone, ShieldCheck, User, UserRound, Wrench, Tag } from "lucide-react";
 import { login, register, resetPassword, startPhoneCheck, type CodeState } from "@/app/auth-actions";
@@ -40,9 +40,16 @@ const keepFields = (action: (fd: FormData) => void) => (e: React.FormEvent<HTMLF
 export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(login, undefined);
   useNudge(pending);
+  const form = useRef<HTMLFormElement>(null);
+  const [back, setBack] = useState(false);
+  // The password stays in the form (just hidden) while an office code is checked. If the page was reloaded in between
+  // it's gone, so ask for it again; the code already sent still works.
+  useEffect(() => { if (state?.step === "verify") setBack(!(form.current?.elements.namedItem("password") as HTMLInputElement | null)?.value); }, [state]);
+  const verifying = state?.step === "verify" && !back;
   return (
-    <form action={action} className="space-y-3.5">
+    <form ref={form} action={action} onSubmit={keepFields(action)} className="space-y-3.5">
       <input type="hidden" name="next" value={next || ""} />
+      <div className={verifying ? "hidden" : "space-y-3.5"}>
       <IconInput icon={Mail}><input name="email" required className="input pl-11" placeholder="Email or phone number" autoComplete="username" /></IconInput>
       <PasswordInput autoComplete="current-password" />
       <div className="flex items-center justify-between text-xs">
@@ -51,8 +58,10 @@ export function LoginForm({ next }: { next?: string }) {
         </label>
         <Link href="/forgot" className="font-semibold text-brand-700 hover:underline">Forgot password?</Link>
       </div>
-      {state?.error && <div className="rounded-xl bg-maroon-50 p-3 text-sm text-maroon-600">{state.error}</div>}
-      <button className="btn-primary btn-lg w-full" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
+      </div>
+      {verifying && <CodeStep state={state} pending={pending} onBack={() => setBack(true)} backLabel="Back" confirmLabel="Sign in" />}
+      {state?.error && <div role="alert" className="rounded-xl bg-maroon-50 p-3 text-sm text-maroon-600">{state.error}</div>}
+      {!verifying && <button className="btn-primary btn-lg w-full" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>}
       <p className="pt-2 text-center text-sm text-stone-500">Don&apos;t have an account? <Link href={`/register${next ? `?next=${next}` : ""}`} className="font-semibold text-brand-700 hover:underline">Sign up</Link></p>
     </form>
   );

@@ -30,6 +30,14 @@ VAPID_SUBJECT=mailto:info.casavilla026@gmail.com
 Without them the Turn on button is hidden and nothing is sent.
 
 
+## Office sign-in code (free, by email)
+
+Office accounts type a 6-digit code from their email each time they sign in. It is on whenever email is live
+(`RESEND_API_KEY` and `MAIL_FROM`). People who are already signed in stay signed in.
+
+If email ever stops arriving and nobody can get in, set `OFFICE_SIGNIN_CODE=off` in Railway and redeploy. A password
+alone then works; remove the variable as soon as email is back. System health shows whether the code is on.
+
 ## Telegram alerts for super admins (free)
 
 Important things also reach each super admin on Telegram: approval requests and decisions, new landlord and agent
@@ -39,6 +47,8 @@ deletion requests, and changes to office accounts. Phone numbers and emails are 
 1. In Telegram, open **@BotFather**, send `/newbot`, and choose a name and a username ending in `bot`.
 2. Put the token it gives you in Railway as `TELEGRAM_BOT_TOKEN` (never in chat or in the code), and redeploy.
 3. Each super admin: Profile → Telegram alerts → Connect Telegram → press **Start**. The bot replies "you're connected".
+
+Each morning at 7 (Kampala) they also get a summary: money received, who is late, open repairs and approvals waiting.
 
 Nothing can be approved from Telegram; the button opens CasaVilla. `/stop` turns alerts off. If the token ever leaks,
 send `/revoke` to @BotFather, change the Railway variable, and connect again.

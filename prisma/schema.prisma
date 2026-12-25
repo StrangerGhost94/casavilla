@@ -805,7 +805,7 @@ model MessageOutbox {
 model PhoneCode {
   id         Int       @id @default(autoincrement())
   phone      String
-  purpose    String // signup | reset
+  purpose    String // signup | reset | signin
   codeHash   String    @map("code_hash")
   expiresAt  DateTime  @map("expires_at")
   attempts   Int       @default(0)
@@ -1574,7 +1574,7 @@ model BuildPayment {
 /// Something one person asks for and a different super admin must approve before it happens (waiver, refund, reversal).
 model ApprovalRequest {
   id            Int       @id @default(autoincrement())
-  /// waive | refund | reverse | landlord
+  /// waive | refund | reverse | landlord | super_admin
   kind          String
   /// pending | approved | rejected | cancelled | failed
   status        String    @default("pending")

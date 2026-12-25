@@ -31,6 +31,13 @@ const nextConfig = {
   },
   // People get the page in pieces (skeleton first). Search engines and link previews get it whole, with every title and description in <head>.
   htmlLimitedBots: /bot|crawl|spider|slurp|google|bing|facebook|whatsapp|twitter|telegram|linkedin|slack|discord|lighthouse-seo/i,
+  // iPhones and some browsers ask for the icon at fixed addresses, whatever the page says.
+  async rewrites() {
+    return [
+      { source: "/:icon(apple-touch-icon.*\\.png)", destination: "/icons/apple-touch-icon.png" },
+      { source: "/favicon.ico", destination: "/icons/favicon-48.png" },
+    ];
+  },
   // Files in public/ have no hash in their name, so a week (not forever). Next's own hashed files are already cached for a year.
   async headers() {
     // Every page: no framing by other sites (click-jacking), no guessing file types, HTTPS only, and less sent to other sites.

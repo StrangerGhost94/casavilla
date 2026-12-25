@@ -3,25 +3,44 @@ import { normalizeLandlordCode } from "@/lib/landlord-code";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { db } from "@/db";
+import { db, type User } from "@/db";
 import { endOtherSessions, homeFor, startSession } from "@/lib/auth";
 import { afterSignIn } from "@/lib/open-notification";
 import { clientIp } from "@/lib/client-ip";
 import { normalizePhone, isEmail, isUgPhone } from "@/lib/format";
 import { notifyManagers } from "@/lib/notify";
 import { requestLink } from "@/lib/links";
-import { codeMode } from "@/lib/mail";
-import { checkCode, issueCode, maskEmail, maskPhone, phoneTicket, readTicket } from "@/lib/otp";
+import { codeMode, officeCodeOn } from "@/lib/mail";
+import { checkCode, codeWaiting, issueCode, maskEmail, maskPhone, phoneTicket, readTicket } from "@/lib/otp";
 import { allow, clearFailures, lockedFor, noteFailure } from "@/lib/throttle";
 
-export type FormState = { error?: string } | undefined;
 /** Sign-up and reset forms move to a "verify" step once a code has been sent. */
 export type CodeState = { error?: string; step?: "verify" | "choose" | "done"; sentTo?: string; channel?: string | null; testCode?: string; sentAt?: number; ticket?: string; accounts?: { id: number; label: string }[] } | undefined;
 
 /** Compared when no account matches, so a wrong email takes as long to refuse as a wrong password. */
 const NO_ACCOUNT = "$2b$10$ZJSx4Nwn6.VRLs8a1dffEuU6HdBwaApev4DWExFWJJA.4yMIHS3HW";
 
-export async function login(_: FormState, fd: FormData): Promise<FormState> {
+/**
+ * Office accounts can see everyone's money and records, so after the password they also type a code from their email.
+ * The password is checked again with the code. Returns what to show next, or null once the code is right.
+ */
+async function officeCode(u: User, prev: CodeState, fd: FormData): Promise<CodeState | null> {
+  const keep = prev?.step === "verify" ? prev : undefined;
+  const code = String(fd.get("code") || ""), resend = fd.get("intent") === "resend";
+  if (keep && code && !resend) {
+    const ok = await checkCode(u.email, "signin", code);
+    return ok.ok ? null : { ...keep, error: ok.error };
+  }
+  const sentTo = maskEmail(u.email);
+  // They went back and signed in again: the code in their inbox still works.
+  const waiting = resend ? null : await codeWaiting(u.email, "signin");
+  if (waiting && codeMode() === "live") return { step: "verify", sentTo, channel: "email", sentAt: waiting.getTime() };
+  const r = await issueCode(u.email, "signin", u.id);
+  if (!r.ok) return { ...keep, error: r.error };
+  return { step: "verify", sentTo, channel: r.channel, testCode: r.testCode, sentAt: Date.now() };
+}
+
+export async function login(prev: CodeState, fd: FormData): Promise<CodeState> {
   const id = String(fd.get("email") || "").trim().toLowerCase();
   const password = String(fd.get("password") || "");
   const key = id.includes("@") ? id : normalizePhone(id);
@@ -45,6 +64,10 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   clearFailures(key);
   if (u.status === "suspended") return { error: "This account is suspended. Contact CasaVilla." };
   if (u.role === "caretaker") return { error: "Caretaker accounts are no longer used. Contact the CasaVilla office." };
+  if (u.role === "manager" && officeCodeOn()) {
+    const next = await officeCode(u, prev, fd);
+    if (next) return next;
+  }
   await startSession(u, fd.get("remember") === "on");
   // Tenants land on the marketplace (their rent and lease are one tap away at the top).
   redirect((await afterSignIn(fd.get("next"), u.id)) || (u.role === "tenant" ? "/" : homeFor(u.role)));

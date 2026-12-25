@@ -11,11 +11,12 @@ import { fail } from "@/lib/flash";
 import { audit } from "@/lib/audit";
 import { requireSignature } from "@/lib/signature";
 import { requireChecklist } from "@/lib/checklist";
-import { requestApproval, superAdminIds } from "@/lib/approvals";
+import { askForSuperAdmin, requestApproval, superAdminIds } from "@/lib/approvals";
 import { runHousekeeping } from "@/lib/housekeeping";
 import { checkIds, fixCheck } from "@/lib/integrity";
 import { advanceOrder } from "@/lib/orders";
 import { id, oneOf, reqText } from "@/lib/validate";
+import { saveUpload } from "@/lib/uploads";
 
 /** A percentage from a form, or null when it's missing or out of range. */
 function pctOf(fd: FormData, k: string, max: number) {
@@ -32,6 +33,9 @@ async function askForLandlord(fd: FormData, me: User, u: User) {
   const commissionPct = pctOf(fd, "commission", 50);
   if (commissionPct === null) return fail("Set the landlord's commission (0–50%) before approving them");
   const reason = await requireSignature(fd, me);
+  // Kept with the landlord so the second super admin sees the same ID. Only the office can open it.
+  const idFileId = await saveUpload(fd.get("idPhoto"), me.id, false);
+  if (idFileId) await db.user.update({ where: { id: u.id }, data: { idFileId } });
   const r = await requestApproval(me, { kind: "landlord", entity: "user", entityId: u.id, summary: `New landlord ${u.name}, commission ${commissionPct}%`,
     payload: { landlordId: u.id, commissionPct, from: u.status === "suspended" ? "suspended" : "pending", checklist }, reason });
   if (!r.ok) return fail(r.error);
@@ -59,6 +63,12 @@ export async function setUserStatus(fd: FormData) {
   const checklist = approving && (before.role === "provider" || before.role === "agent") ? await requireChecklist(fd, before.role) : null;
   const routine = approving && before.role === "provider";
   const reason = routine ? null : await requireSignature(fd, me);
+  // Bringing back a super admin takes both super admins, like adding one.
+  if (before.role === "manager" && before.superAdmin && status === "active") {
+    const r = await askForSuperAdmin(me, before, reason!, true);
+    if ("error" in r) return fail(r.error);
+    if (r.done === "asked") { revalidatePath("/", "layout"); redirect(`/manager/people/${uid}?ok=sent`); }
+  }
   // Approving an agent: their commissions are agreed at sign-up.
   let commissionPct: number | undefined, salesCommissionPct: number | undefined;
   if (approving && before.role === "agent") {
@@ -127,26 +137,42 @@ export async function createStaff(fd: FormData) {
   const phone = normalizePhone(String(fd.get("phone") || ""));
   if (!isUgPhone(phone)) return fail("Enter a valid Ugandan phone number");
   if (await db.user.findUnique({ where: { email } })) return fail("Someone already uses that email");
+  const name = await reqText(fd, "name", "a name", { max: 100 });
   const reason = await requireSignature(fd, me);
-  const u = await db.user.create({
-    data: { name: await reqText(fd, "name", "a name", { max: 100 }), email, phone, passwordHash: await bcrypt.hash(password, 10), role: "manager", status: "active", superAdmin: fd.get("superAdmin") === "on", mustChangePassword: true },
-  });
-  await audit(me.id, u.superAdmin ? "user.super_admin_created" : "user.staff_created", "user", u.id, `${u.name} · ${email}`, db, { reason, signed: true });
-  await tellSuperAdmins(me.id, `${me.name} added an office account: ${u.name} (${u.superAdmin ? "super admin" : "staff"}).`, `/manager/people/${u.id}`);
+  // Everyone starts as staff. Super admin access is a separate step that two super admins sign.
+  const u = await db.user.create({ data: { name, email, phone, passwordHash: await bcrypt.hash(password, 10), role: "manager", status: "active", mustChangePassword: true } });
+  await audit(me.id, "user.staff_created", "user", u.id, `${u.name} · ${email}`, db, { reason, signed: true });
+  await tellSuperAdmins(me.id, `${me.name} added an office account: ${u.name} (staff).`, `/manager/people/${u.id}`);
+  if (fd.get("superAdmin") === "on") await makeSuperAdmin(me, u, reason);
   revalidatePath("/manager/people");
 }
 
-/** Makes a staff account a super admin, or back to ordinary staff. A super admin can't change their own level, so one always remains. */
+/** Asks the other super admin, or does it at once when this is the first super admin setting up the second. */
+async function makeSuperAdmin(me: User, u: User, reason: string) {
+  const r = await askForSuperAdmin(me, u, reason);
+  if ("error" in r) return fail(r.error);
+  revalidatePath("/", "layout");
+  if (r.done === "asked") redirect(`/manager/people/${u.id}?ok=sent`);
+  await db.user.update({ where: { id: u.id }, data: { superAdmin: true } });
+  await audit(me.id, "user.super_admin_on", "user", u.id, `${u.name} · ${u.email}`, db, { reason, signed: true, before: { superAdmin: false }, after: { superAdmin: true } });
+}
+
+/** Makes a staff account a super admin (two super admins sign), or back to ordinary staff. A super admin can't change their own level, so one always remains. */
 export async function setSuperAdmin(fd: FormData) {
   const me = await requireSuperAdmin();
   const u = await db.user.findFirst({ where: { id: id(fd), role: "manager" } });
   if (!u) return fail("Staff account not found");
   if (u.id === me.id) return fail("You can't change your own level");
   const reason = await requireSignature(fd, me);
-  const on = fd.get("on") === "1";
-  await db.user.update({ where: { id: u.id }, data: { superAdmin: on } });
-  await audit(me.id, on ? "user.super_admin_on" : "user.super_admin_off", "user", u.id, `${u.name} · ${u.email}`, db, { reason, signed: true, before: { superAdmin: u.superAdmin }, after: { superAdmin: on } });
-  await tellSuperAdmins(me.id, `${me.name} ${on ? "made" : "removed"} ${u.name} ${on ? "a super admin" : "as a super admin"}.`, `/manager/people/${u.id}`);
+  if (fd.get("on") === "1") {
+    if (u.superAdmin) return fail(`${u.name} is already a super admin`);
+    if (u.status !== "active") return fail("Reactivate this account first");
+    return makeSuperAdmin(me, u, reason);
+  }
+  if (!u.superAdmin) return;
+  await db.user.update({ where: { id: u.id }, data: { superAdmin: false } });
+  await audit(me.id, "user.super_admin_off", "user", u.id, `${u.name} · ${u.email}`, db, { reason, signed: true, before: { superAdmin: true }, after: { superAdmin: false } });
+  await tellSuperAdmins(me.id, `${me.name} removed ${u.name} as a super admin.`, `/manager/people/${u.id}`);
   revalidatePath("/", "layout");
 }
 

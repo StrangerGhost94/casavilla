@@ -144,3 +144,62 @@ test("contact details are masked but money and receipt numbers are not", async (
   assert.equal(maskContacts("0772123456 / +256772123456 / 0772 123 456"), "[phone] / [phone] / [phone]");
   assert.equal(maskContacts("Reverse UGX 1,200,000 (receipt CV-2026-000123)"), "Reverse UGX 1,200,000 (receipt CV-2026-000123)");
 });
+
+t("a new super admin needs two super admins, and only the first one ever may add one alone", async () => {
+  const { approvals, db } = await load();
+  const [a, b] = [await mk("manager"), await mk("manager")];
+  const x = await mk("manager", { superAdmin: false });
+  const now = () => db.user.findUniqueOrThrow({ where: { id: x.id } });
+  assert.deepEqual(await approvals.askForSuperAdmin(a, x, "joining as director"), { done: "asked" });
+  assert.equal((await now()).superAdmin, false, "one signature changes nothing");
+  assert.ok("error" in (await approvals.askForSuperAdmin(b, x, "me too")), "only one open request per person");
+  const r = await db.approvalRequest.findFirstOrThrow({ where: { kind: "super_admin", entityId: x.id, status: "pending" } });
+  assert.match((await approvals.decide(r.id, a, true, "me again"))!, /can't approve your own/);
+  assert.equal(await approvals.decide(r.id, b, true, "known to me"), null);
+  assert.equal((await now()).superAdmin, true);
+
+  // Bringing back a suspended super admin takes two as well.
+  await db.user.update({ where: { id: x.id }, data: { status: "suspended" } });
+  assert.deepEqual(await approvals.askForSuperAdmin(a, x, "back from leave", true), { done: "asked" });
+  const r2 = await db.approvalRequest.findFirstOrThrow({ where: { kind: "super_admin", entityId: x.id, status: "pending" } });
+  assert.equal((await now()).status, "suspended");
+  // The person who asked must still be a super admin when it goes through.
+  await db.user.update({ where: { id: a.id }, data: { superAdmin: false } });
+  assert.match((await approvals.decide(r2.id, b, true, "fine"))!, /no longer a super admin/);
+  await db.user.update({ where: { id: a.id }, data: { superAdmin: true } });
+  assert.equal(await approvals.decide(r2.id, b, true, "fine"), null);
+  assert.equal((await now()).status, "active");
+
+  // Removing the other super admins doesn't let the last one pick a new "second" person alone.
+  const y = await mk("manager", { superAdmin: false });
+  const all = await db.user.findMany({ where: { role: "manager", superAdmin: true, status: "active", id: { not: a.id } }, select: { id: true } });
+  await db.user.updateMany({ where: { id: { in: all.map((u) => u.id) } }, data: { status: "suspended" } });
+  try {
+    assert.match((await approvals.askForSuperAdmin(a, y, "quietly") as { error: string }).error, /needs two super admins/);
+    assert.deepEqual(await approvals.askForSuperAdmin(a, x, "bring them back", true), { done: "alone" });
+  } finally {
+    await db.user.updateMany({ where: { id: { in: all.map((u) => u.id) } }, data: { status: "active" } });
+  }
+});
+
+t("the morning summary goes once a day, in the morning, to connected super admins", async () => {
+  const { db } = await load();
+  const { morningSummaries, morningText } = await import("../src/lib/morning");
+  const a = await mk("manager"), chat = randomBytes(6).toString("hex");
+  await db.telegramLink.create({ data: { userId: a.id, chatId: chat, connectedAt: new Date() } });
+  const mine = () => sent.filter((x) => x.method === "sendMessage" && x.body.chat_id === chat);
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Kampala" });
+  const at = (h: string) => new Date(`${day}T${h}:05:00+03:00`);
+  await morningSummaries(at("06")); await morningSummaries(at("12"));
+  assert.equal(mine().length, 0, "not before 7 or in the afternoon");
+  answer = () => ({ status: 400, json: { ok: false, description: "nope" } });
+  await morningSummaries(at("07"));
+  answer = () => ({ status: 200, json: { ok: true, result: {} } });
+  const before = mine().length;
+  await morningSummaries(at("08")); await morningSummaries(at("09"));
+  assert.equal(mine().length, before + 1, "a failed one is tried again, a sent one isn't repeated");
+  const text = await morningText(a.id);
+  for (const w of ["Received yesterday: UGX", "Received this month: UGX", "Late:", "Open repairs:", "Waiting for your approval:"]) assert.ok(text.includes(w), w);
+  assert.ok(text.length < 1000, "fits in one message");
+  await db.marker.deleteMany({ where: { key: { startsWith: "morning:" } } });
+});

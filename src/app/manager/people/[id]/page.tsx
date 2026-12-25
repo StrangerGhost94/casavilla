@@ -35,7 +35,7 @@ export default async function Person({ params }: { params: Promise<{ id: string 
   ]);
   // A landlord nobody has approved yet needs two super admins (the first signs here, the second under Approvals).
   const newLandlord = u.role === "landlord" && u.status !== "active" && (u.status === "pending" || !u.approvedAt);
-  const asked = newLandlord ? await db.approvalRequest.findFirst({ where: { kind: "landlord", entityId: u.id, status: "pending" }, include: { requestedBy: { select: { name: true } } } }) : null;
+  const asked = newLandlord || u.role === "manager" ? await db.approvalRequest.findFirst({ where: { kind: { in: ["landlord", "super_admin"] }, entity: "user", entityId: u.id, status: "pending" }, include: { requestedBy: { select: { name: true } } } }) : null;
   const s = u.role === "landlord" ? await portfolioStats(u.id) : null;
   const code = u.role === "landlord" && !newLandlord ? await landlordCodeFor(u.id) : null;
   // Office accounts, and approving a new landlord, are for super admins.
@@ -74,7 +74,7 @@ export default async function Person({ params }: { params: Promise<{ id: string 
           {asked && (
             <div className="card border-gold-200 bg-gold-50/50 text-sm">
               <div className="font-semibold text-brand-950">1 of 2 approvals done</div>
-              <p className="mt-1 text-stone-600">{asked.requestedBy.name} approved on {fmtDate(asked.createdAt)}. {asked.requestedById === me.id ? "The account opens when another super admin approves too." : me.superAdmin ? "The account opens when you approve too." : "The account opens when another super admin approves too."}</p>
+              <p className="mt-1 text-stone-600">{asked.requestedBy.name} approved on {fmtDate(asked.createdAt)}. {asked.requestedById === me.id ? `${u.role === "manager" ? "It takes effect" : "The account opens"} when another super admin approves too.` : me.superAdmin ? `${u.role === "manager" ? "It takes effect" : "The account opens"} when you approve too.` : "The account opens when another super admin approves too."}</p>
               {me.superAdmin && <Link href="/manager/approvals" className="btn-outline btn-sm mt-2">{asked.requestedById === me.id ? "See the request" : "Review & decide"}</Link>}
             </div>
           )}
@@ -99,19 +99,25 @@ export default async function Person({ params }: { params: Promise<{ id: string 
                   <label className="flex items-center gap-1.5"><span className="text-stone-600">Commission agreed</span>
                     <input name="commission" type="number" min={0} max={50} step={0.5} required defaultValue={u.commissionPct || ""} className="input w-20 py-1.5" aria-label="Commission %" />%</label>
                 )}
+                {newLandlord && (
+                  <label className="block"><span className="label">Photo of their ID (the other super admin will see it)</span>
+                    <input name="idPhoto" type="file" accept="image/*,application/pdf" className="block w-full text-sm text-stone-600" />
+                    {u.idFileId && <a href={`/api/files/${u.idFileId}`} target="_blank" rel="noreferrer" className="link text-xs">One is already saved. Open it</a>}</label>
+                )}
+                {u.role === "manager" && u.superAdmin && <p className="text-xs text-stone-500">They are a super admin, so another super admin must approve this too.</p>}
                 <Signature reasonHint={u.status === "pending" || newLandlord ? "e.g. ID checked, agreement signed" : "Why reactivate?"} />
                 <Submit className="btn-primary btn-sm">{newLandlord ? "Approve (1 of 2)" : u.status === "pending" ? "Approve" : "Reactivate"}</Submit>
               </form>
             </details>
           )}
-          {u.role === "manager" && me.superAdmin && u.status === "active" && (
+          {u.role === "manager" && me.superAdmin && u.status === "active" && !asked && (
             <details className="card text-sm">
               <summary className="cursor-pointer font-semibold text-brand-950">{u.superAdmin ? "Make ordinary staff" : "Make super admin"}</summary>
               <form action={setSuperAdmin} className="mt-3 space-y-2">
                 <input type="hidden" name="id" value={u.id} /><input type="hidden" name="on" value={u.superAdmin ? "0" : "1"} />
-                <p className="text-xs text-stone-500">{u.superAdmin ? "They will lose the super admin powers." : "They will be able to manage office accounts, approve landlords, change commission and waive charges."}</p>
+                <p className="text-xs text-stone-500">{u.superAdmin ? "They will lose the super admin powers." : "They will be able to manage office accounts, approve landlords, change commission and waive charges. Two super admins must both approve this. Yours is the first."}</p>
                 <Signature />
-                <Submit className="btn-outline btn-sm">{u.superAdmin ? "Make ordinary staff" : "Make super admin"}</Submit>
+                <Submit className="btn-outline btn-sm">{u.superAdmin ? "Make ordinary staff" : "Approve (1 of 2)"}</Submit>
               </form>
             </details>
           )}
@@ -196,6 +202,8 @@ export default async function Person({ params }: { params: Promise<{ id: string 
           {requests > 0 && <Link href="/manager/build?tab=all" className="mt-1 block text-stone-600 hover:underline">{requests} build request{requests === 1 ? "" : "s"}</Link>}
         </section>
       )}
+
+      {u.role === "landlord" && u.idFileId && <a href={`/api/files/${u.idFileId}`} target="_blank" rel="noreferrer" className="card block text-sm font-semibold text-brand-700">Open their ID</a>}
 
       {u.role === "agent" && agentStats && (
         <section className="card space-y-2 text-sm">
