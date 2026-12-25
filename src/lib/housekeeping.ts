@@ -16,6 +16,7 @@ import { followCreditNotes, retryEfris } from "./efris";
 import { taxReminders } from "./tax";
 import { refreshUsdRate } from "./fx";
 import { morningSummaries } from "./morning";
+import { SIGN_INS_KEPT_DAYS } from "./sign-ins";
 import { alertHref, matchesAfter, type AlertKind, type AlertParams } from "./saved";
 
 /**
@@ -62,6 +63,7 @@ async function sweep(force: boolean) {
   await step("email", () => sendQueuedEmails(150));
   await step("tidy up", async () => {
     await db.marker.deleteMany({ where: { OR: [{ key: { startsWith: "sweep:" } }, { key: { startsWith: "morning:" } }, { key: { startsWith: "rentmail-day:" } }], createdAt: { lt: new Date(Date.now() - 7 * 86400000) } } });
+    await db.signIn.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - SIGN_INS_KEPT_DAYS * 86400000) } } });
     await db.appError.deleteMany({ where: { lastAt: { lt: new Date(Date.now() - 90 * 86400000) } } });
   });
   return out;

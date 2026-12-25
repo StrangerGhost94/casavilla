@@ -60,7 +60,10 @@ t("tenancy agreement PDF builds for every active lease", async () => {
   const { db } = await import("../src/db");
   const { agreementPdf } = await import("../src/lib/agreement");
   for (const l of await db.lease.findMany({ where: { status: "active" } })) {
-    const { bytes } = await agreementPdf(l.id);
+    // Other test files run at the same time and tidy up their own leases: one deleted since the list was read has no agreement.
+    const made = await agreementPdf(l.id).catch(async (e) => { if (await db.lease.findUnique({ where: { id: l.id } })) throw e; return null; });
+    if (!made) continue;
+    const { bytes } = made;
     const pdf = await PDFDocument.load(bytes);
     assert.ok(pdf.getPageCount() >= 2, `lease ${l.id} agreement too short`);
   }

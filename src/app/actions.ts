@@ -3,12 +3,15 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import bcrypt from "bcryptjs";
-import { endOtherSessions, endSession, requireUser, startSession } from "@/lib/auth";
+import { endOtherSessions, endSession, getUser, requireUser, startSession } from "@/lib/auth";
 import { fail } from "@/lib/flash";
 import { clearFailures, lockedFor, noteFailure } from "@/lib/throttle";
 import { audit } from "@/lib/audit";
+import { noteSignIn } from "@/lib/sign-ins";
 
 export async function logout() {
+  const u = await getUser();
+  if (u) await noteSignIn({ userId: u.id, event: "out" });
   await endSession();
   redirect("/login");
 }

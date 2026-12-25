@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, type Role, type User } from "@/db";
+import { noteSignIn, type SignInMethod } from "./sign-ins";
 import { SESSION_COOKIE, signSession, verifySession } from "./session";
 
 export async function getUser(): Promise<User | null> {
@@ -32,7 +33,9 @@ export async function requireSuperAdmin(): Promise<User> {
   return u;
 }
 
-export async function startSession(u: User, remember = true) {
+/** `how` is set when someone is really signing in (it goes in the sign-in trail), not when a session is only renewed. */
+export async function startSession(u: User, remember = true, how?: SignInMethod) {
+  if (how) await noteSignIn({ userId: u.id, event: "in", method: how });
   await db.user.update({ where: { id: u.id }, data: { lastLoginAt: new Date() } }).catch(() => null);
   const token = await signSession({ uid: u.id, role: u.role });
   const store = await cookies();

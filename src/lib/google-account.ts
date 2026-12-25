@@ -5,7 +5,7 @@ import { isUniqueViolation } from "./validate";
 import { userByEmail } from "./user-email";
 import type { GooglePerson } from "./google";
 
-export type GoogleMatch = { user: User } | { error: "suspended" | "caretaker" | "office" | "connect" | "other" } | { isNew: true };
+export type GoogleMatch = { user: User } | { error: "suspended" | "caretaker" | "office" | "connect" | "other"; refused?: number } | { isNew: true };
 
 /** Remembers Google's own id for this account. False when that Google account already opens another CasaVilla account. */
 export async function connectGoogle(u: Pick<User, "id" | "role">, sub: string, how: string): Promise<boolean> {
@@ -31,9 +31,9 @@ export async function matchGoogle(p: GooglePerson): Promise<GoogleMatch> {
   const linked = await db.user.findUnique({ where: { googleId: p.sub } });
   const u = linked ?? (await userByEmail(p.email));
   if (!u) return { isNew: true };
-  if (u.status === "suspended") return { error: "suspended" };
-  if (u.role === "caretaker") return { error: "caretaker" };
-  if (u.role === "manager") return { error: "office" };
+  if (u.status === "suspended") return { error: "suspended", refused: u.id };
+  if (u.role === "caretaker") return { error: "caretaker", refused: u.id };
+  if (u.role === "manager") return { error: "office", refused: u.id };
   if (linked) return { user: linked };
   if (u.googleId) return { error: "other" };
   // Google doesn't run this mailbox, so they prove the account is theirs once, with its password or an emailed code.

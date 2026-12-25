@@ -4,12 +4,13 @@ import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
 import { actionLabel, auditWhere, changes, verifyTrail, type AuditFilter } from "@/lib/audit-view";
+import { SignIns, SignUps } from "@/components/AccessTrail";
 import { PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Activity & audit trail" };
 const PER_PAGE = 50;
 
-type SP = { who?: string; q?: string; from?: string; to?: string; signed?: string; all?: string; page?: string };
+type SP = { who?: string; q?: string; from?: string; to?: string; signed?: string; all?: string; page?: string; view?: string; role?: string; failed?: string; office?: string };
 
 /** Super admins see everyone's activity; office staff see their own. */
 export default async function Activity({ searchParams }: { searchParams: Promise<SP> }) {
@@ -20,7 +21,26 @@ export default async function Activity({ searchParams }: { searchParams: Promise
     actorId: me.superAdmin ? Number(sp.who) || undefined : me.id,
     q: sp.q?.trim().slice(0, 80) || undefined, from: date(sp.from), to: date(sp.to), signed: sp.signed === "1", all: sp.all === "1",
   };
-  const page = Math.max(1, Number(sp.page) || 1);
+  const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
+  const qs = (o: Partial<SP>) => {
+    const v = new URLSearchParams(Object.entries({ ...sp, ...o }).filter(([, x]) => x) as [string, string][]);
+    return `?${v}`;
+  };
+  // Sign-ups are for super admins; staff see only their own sign-ins, like the rest of the trail.
+  const view = sp.view === "signins" ? "signins" : sp.view === "signups" && me.superAdmin ? "signups" : "activity";
+  const head = (
+    <>
+      <PageHeader title="Activity & audit trail" subtitle={me.superAdmin ? "Who joined, who signed in, and everything done: who, when, why and what changed." : "Everything you have done in the app, and when you signed in."} />
+      <nav aria-label="Parts of the trail" className="flex gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
+        {([["activity", "Activity"], ...(me.superAdmin ? [["signups", "Sign-ups"]] : []), ["signins", "Sign-ins"]] as [string, string][]).map(([k, label]) => (
+          <Link key={k} href={k === "activity" ? "/manager/activity" : `/manager/activity?view=${k}`} aria-current={view === k ? "page" : undefined}
+            className={`flex-1 rounded-lg px-3 py-2 text-center transition ${view === k ? "tab-on bg-white text-brand-900 shadow-card" : "text-stone-500 hover:text-stone-800"}`}>{label}</Link>
+        ))}
+      </nav>
+    </>
+  );
+  if (view === "signups") return <div className="mx-auto max-w-5xl space-y-4">{head}<SignUps f={{ q: f.q, from: f.from, to: f.to, role: sp.role }} page={page} qs={qs} /></div>;
+  if (view === "signins") return <div className="mx-auto max-w-5xl space-y-4">{head}<SignIns mine={!me.superAdmin} f={{ userId: f.actorId, q: me.superAdmin ? f.q : undefined, from: f.from, to: f.to, failed: sp.failed === "1", office: sp.office === "1" }} page={page} qs={qs} /></div>;
   const where = auditWhere(f);
   const [rows, total, staff, trail] = await Promise.all([
     db.auditLog.findMany({ where, orderBy: { seq: "desc" }, skip: (page - 1) * PER_PAGE, take: PER_PAGE }),
@@ -28,13 +48,11 @@ export default async function Activity({ searchParams }: { searchParams: Promise
     me.superAdmin ? db.user.findMany({ where: { role: "manager" }, orderBy: { name: "asc" }, select: { id: true, name: true, superAdmin: true } }) : [],
     me.superAdmin ? verifyTrail() : null,
   ]);
-  const qs = (o: Partial<SP>) => {
-    const v = new URLSearchParams(Object.entries({ ...sp, ...o }).filter(([, x]) => x) as [string, string][]);
-    return `?${v}`;
-  };
+  // Someone outside the office, opened from their own page.
+  const other = me.superAdmin && f.actorId && !staff.some((s) => s.id === f.actorId) ? await db.user.findUnique({ where: { id: f.actorId }, select: { id: true, name: true } }) : null;
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <PageHeader title="Activity & audit trail" subtitle={me.superAdmin ? "Everything done in the office: who, when, why and what changed." : "Everything you have done in the app."} />
+      {head}
 
       {trail && (
         <div className={`card flex items-center gap-3 text-sm ${trail.ok ? "border-brand-100 bg-brand-50/60" : "border-maroon-200 bg-maroon-50"}`}>
@@ -52,6 +70,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
         {me.superAdmin && (
           <select name="who" defaultValue={sp.who ?? ""} className="input col-span-2 py-2" aria-label="Person">
             <option value="">Everyone</option>
+            {other && <option value={other.id}>{other.name}</option>}
             {staff.map((s) => <option key={s.id} value={s.id}>{s.name}{s.superAdmin ? " (super admin)" : ""}</option>)}
           </select>
         )}

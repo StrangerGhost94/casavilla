@@ -27,6 +27,7 @@ export default function Privacy() {
             <li><b>Landlords and providers:</b> payout details (Mobile Money number or bank account), and a TIN where needed for URA EFRIS receipts.</li>
             <li><b>Location:</b> the area or map pin you choose for a property, plot or your account.</li>
             <li><b>Your device:</b> if you turn on notifications, a code that lets us send them to that phone; and basic technical records that keep the service secure.</li>
+            <li><b>Signing in:</b> when you sign in or out, or a wrong password is tried, with the kind of device and its network (IP) address. It helps us spot someone else trying to get into your account. We delete these records after a year.</li>
           </ul>
         </Section>
         <Section title="How we use it">

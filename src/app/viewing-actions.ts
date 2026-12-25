@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
+import { audit } from "@/lib/audit";
 import { fail } from "@/lib/flash";
 import { notify, notifyManagers } from "@/lib/notify";
 import { fmtDateTime } from "@/lib/format";
@@ -31,9 +32,10 @@ async function load(fd: FormData) {
 
 /** Host confirms the asked time; or the requester accepts the host's suggested time. */
 export async function confirmViewing(fd: FormData) {
-  const { v, role, what } = await load(fd);
+  const { u, v, role, what } = await load(fd);
   if (!(role === "host" && v.status === "requested") && !(role === "requester" && v.status === "proposed")) return fail("This viewing can't be confirmed now");
   await db.viewing.update({ where: { id: v.id }, data: { status: "confirmed" } });
+  await audit(u.id, "viewing.confirmed", "viewing", v.id, what);
   const msg = `Viewing confirmed: ${what}, ${fmtDateTime(v.at)}.`;
   await (role === "host" ? notify(v.requesterId, msg, "/viewings") : notifyManagers(msg, "/viewings"));
   refresh();
@@ -41,23 +43,25 @@ export async function confirmViewing(fd: FormData) {
 
 /** Host suggests another time. */
 export async function proposeViewing(fd: FormData) {
-  const { v, role, what } = await load(fd);
+  const { u, v, role, what } = await load(fd);
   if (role !== "host" || !["requested", "confirmed"].includes(v.status)) return fail("You can't suggest a time for this viewing");
   const at = viewingTime(fd);
   const bad = checkViewingTime(at);
   if (bad) return fail(bad);
   const hostNote = String(fd.get("hostNote") ?? "").trim().slice(0, 300) || null;
   await db.viewing.update({ where: { id: v.id }, data: { status: "proposed", at: at!, hostNote } });
+  await audit(u.id, "viewing.time_suggested", "viewing", v.id, `${what}, ${fmtDateTime(at)}`);
   await notify(v.requesterId, `CasaVilla suggested another time to view ${what}: ${fmtDateTime(at)}. Accept it or choose again.`, "/viewings");
   refresh();
 }
 
 /** Host declines (e.g. already let). */
 export async function declineViewing(fd: FormData) {
-  const { v, role, what } = await load(fd);
+  const { u, v, role, what } = await load(fd);
   if (role !== "host" || !["requested", "proposed", "confirmed"].includes(v.status)) return fail("This viewing can't be declined now");
   const hostNote = String(fd.get("hostNote") ?? "").trim().slice(0, 300) || null;
   await db.viewing.update({ where: { id: v.id }, data: { status: "declined", hostNote } });
+  await audit(u.id, "viewing.declined", "viewing", v.id, what);
   await notify(v.requesterId, `CasaVilla can't do the viewing of ${what}${hostNote ? `: ${hostNote}` : ""}.`, "/viewings");
   refresh();
 }
@@ -67,6 +71,7 @@ export async function cancelViewing(fd: FormData) {
   const { u, v, role, what } = await load(fd);
   if (!["requested", "proposed", "confirmed"].includes(v.status)) return fail("This viewing is already closed");
   await db.viewing.update({ where: { id: v.id }, data: { status: "cancelled" } });
+  await audit(u.id, "viewing.cancelled", "viewing", v.id, what);
   const off = `${u.name} cancelled the viewing of ${what} (${fmtDateTime(v.at)}).`;
   await (role === "host" ? notify(v.requesterId, off, "/viewings") : notifyManagers(off, "/viewings"));
   refresh();

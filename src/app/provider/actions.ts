@@ -3,8 +3,9 @@ import { revalidatePath } from "next/cache";
 import { ALL_SERVICE_CATEGORIES, db, PRODUCT_CATEGORIES } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { saveUpload } from "@/lib/uploads";
-import { normalizePhone, isUgPhone } from "@/lib/format";
+import { normalizePhone, isUgPhone, ugx } from "@/lib/format";
 import { fail } from "@/lib/flash";
+import { audit } from "@/lib/audit";
 import { advanceOrder } from "@/lib/orders";
 import { id, int, oneOf, optInt, reqText, text } from "@/lib/validate";
 import { Prisma } from "@prisma/client";
@@ -44,10 +45,12 @@ export async function saveService(fd: FormData) {
   if (sid) {
     const r = await db.service.updateMany({ where: { id: sid, providerId: u.id }, data });
     if (!r.count) return fail("Service not found");
+    await audit(u.id, "service.updated", "service", sid, data.title);
   } else {
     const same = await db.service.findFirst({ where: { providerId: u.id, title: { equals: data.title, mode: "insensitive" } } });
     if (same) return fail(`You already list "${same.title}"`);
-    await db.service.create({ data: { ...data, providerId: u.id } });
+    const made = await db.service.create({ data: { ...data, providerId: u.id } });
+    await audit(u.id, "service.added", "service", made.id, data.title);
   }
   refresh();
 }
@@ -55,7 +58,10 @@ export async function saveService(fd: FormData) {
 export async function toggleService(fd: FormData) {
   const u = await requireUser("provider");
   const s = await db.service.findFirst({ where: { id: id(fd), providerId: u.id } });
-  if (s) await db.service.update({ where: { id: s.id }, data: { active: !s.active } });
+  if (s) {
+    await db.service.update({ where: { id: s.id }, data: { active: !s.active } });
+    await audit(u.id, s.active ? "service.hidden" : "service.shown", "service", s.id, s.title);
+  }
   refresh();
 }
 
@@ -72,15 +78,18 @@ export async function saveProduct(fd: FormData) {
   if (pid && !(await db.product.findFirst({ where: { id: pid, providerId: u.id } }))) return fail("Item not found");
   const photoId = await saveUpload(fd.get("photo"), u.id, true, true);
   const full = { ...data, ...(photoId ? { photoId } : {}) };
-  if (pid) await db.product.update({ where: { id: pid }, data: full });
-  else await db.product.create({ data: { ...full, providerId: u.id } });
+  const item = pid ? await db.product.update({ where: { id: pid }, data: full }) : await db.product.create({ data: { ...full, providerId: u.id } });
+  await audit(u.id, pid ? "product.updated" : "product.added", "product", item.id, `${item.name}, ${ugx(item.price)}`);
   refresh();
 }
 
 export async function toggleProduct(fd: FormData) {
   const u = await requireUser("provider");
   const p = await db.product.findFirst({ where: { id: id(fd), providerId: u.id } });
-  if (p) await db.product.update({ where: { id: p.id }, data: { active: !p.active } });
+  if (p) {
+    await db.product.update({ where: { id: p.id }, data: { active: !p.active } });
+    await audit(u.id, p.active ? "product.hidden" : "product.shown", "product", p.id, p.name);
+  }
   refresh();
 }
 
@@ -105,5 +114,6 @@ export async function saveProfile(fd: FormData) {
       phone,
     },
   });
+  await audit(u.id, "user.profile_updated", "user", u.id, phone === u.phone ? "" : "including the phone number");
   refresh();
 }

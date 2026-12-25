@@ -34,9 +34,10 @@ export async function applyForUnit(fd: FormData) {
     const moveIn = await date(fd, "moveIn", "a move-in date", true);
     if (moveIn && moveIn < kampalaToday()) return fail("The move-in date can't be in the past");
     try {
-      await db.application.create({
+      const a = await db.application.create({
         data: { unitId, tenantId: u.id, message: await text(fd, "message", "your message", { optional: true, max: 1000 }), moveIn: moveIn ? dateOnly(moveIn) : null },
       });
+      await audit(u.id, "application.sent", "application", a.id, `${unit.property.name} · ${unit.label}`);
     } catch (e) {
       if (!isUniqueViolation(e)) throw e; // a double-tap: the first application already went through
     }

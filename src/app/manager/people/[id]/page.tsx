@@ -62,6 +62,13 @@ export default async function Person({ params }: { params: Promise<{ id: string 
         {!canChange && u.id !== me.id && <span className="text-xs text-stone-500">{u.role === "manager" ? "Only a super admin can change office accounts" : "Super admins approve landlords and agents and set their commission"}</span>}
       </div>
 
+      {me.superAdmin && (
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/manager/activity?view=signins&who=${u.id}`} className="chip">Sign-in history</Link>
+          <Link href={`/manager/activity?who=${u.id}`} className="chip">What they have done</Link>
+        </div>
+      )}
+
       {/* Changes to an account are signed: a reason and the office member's own password, kept in the audit trail. */}
       {u.id !== me.id && (
         <div className="space-y-2">

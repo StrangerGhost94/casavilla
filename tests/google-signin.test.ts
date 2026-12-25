@@ -60,11 +60,11 @@ t("Google opens the right account, and never an office, suspended or doubtful on
   const { db } = await import("../src/db");
   const { matchGoogle } = await import("../src/lib/google-account");
   const add = (n: string, x: object = {}) => db.user.create({ data: { name: n, email: `${n}-${tag}@gmail.com`, phone: "+256700000000", passwordHash: "none", role: "tenant", ...x } });
-  const a = await add("ann"); await add("boss", { role: "manager" }); await add("sus", { status: "suspended" });
+  const a = await add("ann"), boss = await add("boss", { role: "manager" }), sus = await add("sus", { status: "suspended" });
   const g = (n: string, sub = `${n}${tag}`, owned = true) => ({ sub, email: `${n}-${tag}@gmail.com`, name: n, owned });
   assert.deepEqual(await matchGoogle(g("nobody")), { isNew: true });
-  assert.deepEqual(await matchGoogle(g("boss")), { error: "office" });
-  assert.deepEqual(await matchGoogle(g("sus")), { error: "suspended" });
+  assert.deepEqual(await matchGoogle(g("boss")), { error: "office", refused: boss.id });
+  assert.deepEqual(await matchGoogle(g("sus")), { error: "suspended", refused: sus.id });
   assert.deepEqual(await matchGoogle(g("ann", undefined, false)), { error: "connect" });
   const m = await matchGoogle(g("ann"));
   assert.ok("user" in m && m.user.id === a.id);

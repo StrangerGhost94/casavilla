@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { initiateCharge, provider } from "@/lib/momo";
 import { networkFor, normalizePhone, isUgPhone } from "@/lib/format";
 import { fail } from "@/lib/flash";
+import { audit } from "@/lib/audit";
 import { blockDates, cancelBooking, confirmBooking, failBooking, holdBooking } from "@/lib/stays";
 import { id, text } from "@/lib/validate";
 
@@ -23,6 +24,7 @@ export async function bookStay(_: StayState, fd: FormData): Promise<StayState> {
   if (detected && detected !== network) return { error: `${phone.replace("+256", "0")} looks like an ${detected === "mtn" ? "MTN" : "Airtel"} number` };
   const b = await holdBooking(u, id(fd, "unitId"), String(fd.get("checkIn") || ""), String(fd.get("checkOut") || ""), Number(fd.get("guests")) || 1, network, phone);
   if ("error" in b) return { error: b.error };
+  await audit(u.id, "booking.started", "booking", b.id, `${b.nights} night${b.nights === 1 ? "" : "s"} from ${String(fd.get("checkIn"))}, not paid yet`);
   const res = await initiateCharge({ reference: b.reference, amount: b.total, phone, network, email: u.email!, name: u.name, returnPath: `/stays/pay/${b.reference}` });
   if (!res.ok) { await failBooking(b.id); return { error: res.error }; }
   redirect(res.redirect || `/stays/pay/${b.reference}`);

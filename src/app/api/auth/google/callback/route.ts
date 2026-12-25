@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getUser, homeFor, startSession } from "@/lib/auth";
 import { CONNECT_COOKIE, finishTrip, GOOGLE_ERRORS, googleOn, LAST_COOKIE, lastCookie, NEW_COOKIE, readTrip, sealPerson, TRIP_COOKIE } from "@/lib/google";
 import { connectGoogle, matchGoogle } from "@/lib/google-account";
+import { noteSignIn } from "@/lib/sign-ins";
 import { afterSignIn } from "@/lib/open-notification";
 import { SITE } from "@/lib/seo";
 
@@ -36,6 +37,7 @@ export async function GET(req: NextRequest) {
     }
     const m = await matchGoogle(person);
     if ("error" in m) {
+      if (m.refused) await noteSignIn({ userId: m.refused, event: "refused", method: "google" });
       const res = stop(m.error);
       if (m.error === "connect") res.cookies.set(CONNECT_COOKIE, await sealPerson(person, "connect"), { ...short, maxAge: 900 });
       return res;
@@ -45,7 +47,7 @@ export async function GET(req: NextRequest) {
       res.cookies.set(NEW_COOKIE, await sealPerson(person), { ...short, maxAge: 1800 });
       return res;
     }
-    await startSession(m.user);
+    await startSession(m.user, true, "google");
     const to = (await afterSignIn(trip.next, m.user.id)) || (m.user.role === "tenant" ? "/" : homeFor(m.user.role));
     // They have an account already, so it stays what it is: say so when they had chosen something else on the sign-up form.
     const other = trip.role && trip.role !== m.user.role ? `You already have a CasaVilla account as ${ROLE[m.user.role]}, so we signed you in to it.` : "";

@@ -66,6 +66,7 @@ model User {
   viewingsAsked      Viewing[]             @relation("ViewingRequester")
   viewingsHosted     Viewing[]             @relation("ViewingHost")
   audits             AuditLog[]
+  signIns            SignIn[]
   linkRequests       TenantLink[]          @relation("LinkTenant")
   linkInvites        TenantLink[]          @relation("LinkLandlord")
   serviceAreas       ProviderArea[]
@@ -593,6 +594,26 @@ model TenantLink {
 }
 
 /// Who did what, for accountability and dispute resolution.
+/// The sign-in trail. Apart from the audit trail because it holds network addresses: cleared after a year.
+model SignIn {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// in | out | wrong_password | wrong_code | locked | refused
+  event     String
+  /// password | google | signup | reset | before
+  method    String?
+  /// What was typed when no account matched, masked.
+  tried     String?
+  device    String?
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@map("sign_ins")
+}
+
 model AuditLog {
   id        Int      @id @default(autoincrement())
   actorId   Int?     @map("actor_id")

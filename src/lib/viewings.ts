@@ -1,6 +1,7 @@
 import "server-only";
 import type { User } from "@prisma/client";
 import { db } from "@/db";
+import { audit } from "@/lib/audit";
 import { notifyManagers } from "@/lib/notify";
 import { fmtDateTime } from "@/lib/format";
 
@@ -48,6 +49,7 @@ export async function bookViewing(u: User, fd: FormData): Promise<{ id: number }
   if (open) return { error: "You already have a viewing booked for this home — see Viewings" };
   const note = String(fd.get("note") ?? "").trim().slice(0, 500) || null;
   const v = await db.viewing.create({ data: { unitId, saleListingId, requesterId: u.id, hostId, at: at!, note } });
+  await audit(u.id, "viewing.requested", "viewing", v.id, `${what}, ${fmtDateTime(at)}`);
   await notifyManagers(`${u.name} would like to view ${what} on ${fmtDateTime(at)}. Confirm or suggest another time.`, "/viewings");
   return { id: v.id };
 }

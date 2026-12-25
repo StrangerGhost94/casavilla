@@ -16,6 +16,8 @@ import { connectGoogle } from "@/lib/google-account";
 import { emailKey } from "@/lib/email-key";
 import { userByEmail } from "@/lib/user-email";
 import { isUniqueViolation } from "@/lib/validate";
+import { audit } from "@/lib/audit";
+import { noteSignIn } from "@/lib/sign-ins";
 import { requestLink } from "@/lib/links";
 import { codeMode, officeCodeOn } from "@/lib/mail";
 import { checkCode, codeWaiting, issueCode, maskEmail, maskPhone, phoneTicket, readTicket } from "@/lib/otp";
@@ -48,6 +50,7 @@ async function officeCode(u: User, prev: CodeState, fd: FormData): Promise<CodeS
   const code = String(fd.get("code") || ""), resend = fd.get("intent") === "resend";
   if (keep && code && !resend) {
     const ok = await checkCode(u.email!, "signin", code);
+    if (!ok.ok) await noteSignIn({ userId: u.id, event: "wrong_code" });
     return ok.ok ? null : { ...keep, error: ok.error };
   }
   const sentTo = maskEmail(u.email!);
@@ -70,17 +73,26 @@ export async function login(prev: CodeState, fd: FormData): Promise<CodeState> {
   if (lockedFor(net, 60)) return { error: "Too many wrong passwords from this network. Try again in a few minutes." };
   // Email, or the phone number. Several accounts can share a phone: the password picks.
   let u = null;
+  let whose: number | null = null; // the account a wrong password was for, when it's clear which
   if (id.includes("@")) {
     const found = await userByEmail(id);
     const right = await bcrypt.compare(password, found?.passwordHash ?? NO_ACCOUNT);
+    whose = found?.id ?? null;
     if (found && right) u = found;
   } else if (id.replace(/\D/g, "").length >= 9) {
-    for (const c of await db.user.findMany({ where: { phone: normalizePhone(id) }, orderBy: { id: "asc" }, take: 5 })) {
+    const sharing = await db.user.findMany({ where: { phone: normalizePhone(id) }, orderBy: { id: "asc" }, take: 5 });
+    if (sharing.length === 1) whose = sharing[0].id;
+    for (const c of sharing) {
       if (await bcrypt.compare(password, c.passwordHash)) { u = c; break; }
     }
   }
-  if (!u) { noteFailure(key); noteFailure(net); return { error: "Wrong email/phone or password." }; }
+  if (!u) {
+    noteFailure(key); noteFailure(net);
+    await noteSignIn({ userId: whose, event: lockedFor(key) ? "locked" : "wrong_password", method: "password", tried: id });
+    return { error: "Wrong email/phone or password." };
+  }
   clearFailures(key);
+  if (u.status === "suspended" || u.role === "caretaker") await noteSignIn({ userId: u.id, event: "refused", method: "password" });
   if (u.status === "suspended") return { error: "This account is suspended. Contact CasaVilla." };
   if (u.role === "caretaker") return { error: "Caretaker accounts are no longer used. Contact the CasaVilla office." };
   if (u.role === "manager" && officeCodeOn()) {
@@ -89,7 +101,7 @@ export async function login(prev: CodeState, fd: FormData): Promise<CodeState> {
   }
   // Only from the form that says so.
   if (fd.get("connect") === "1") await finishConnecting(u, "signed in with their password");
-  await startSession(u, fd.get("remember") === "on");
+  await startSession(u, fd.get("remember") === "on", "password");
   (await cookies()).set(LAST_COOKIE, "email", lastCookie);
   // Tenants land on the marketplace (their rent and lease are one tap away at the top).
   redirect((await afterSignIn(fd.get("next"), u.id)) || (u.role === "tenant" ? "/" : homeFor(u.role)));
@@ -130,7 +142,7 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
   const exists = await userByEmail(d.email);
   const taken = async (u: User | null): Promise<CodeState> => {
     if (!google || !u || u.googleId !== google.sub || u.status === "suspended") return { exists: true, error: "You already have a CasaVilla account with this email. Sign in instead." };
-    await startSession(u);
+    await startSession(u, true, "google");
     redirect((await afterSignIn(fd.get("next"), u.id)) || (u.role === "tenant" ? "/" : homeFor(u.role)));
   };
   if (exists) return taken(exists);
@@ -161,6 +173,7 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
     if (!isUniqueViolation(e)) throw e;
     return taken(await userByEmail(d.email));
   }
+  await audit(u.id, "user.signed_up", "user", u.id, `${google ? "With Google" : "With email and password"}${d.role === "tenant" ? "" : ", waiting for approval"}`);
   if (d.role !== "tenant") {
     await notifyManagers(`New ${d.role} sign-up awaiting approval: ${d.businessName || d.name}`, `/manager/people/${u.id}`, undefined, { important: d.role !== "provider" });
   }
@@ -168,7 +181,7 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
   if (linking) await requestLink(u, d.landlordCode!, d.unitNote || null);
   if (google) jar.delete(NEW_COOKIE);
   jar.set(LAST_COOKIE, google ? "google" : "email", lastCookie);
-  await startSession(u);
+  await startSession(u, true, "signup");
   redirect((await afterSignIn(fd.get("next"), u.id)) || (u.role === "tenant" ? "/" : homeFor(u.role)));
 }
 
@@ -208,7 +221,7 @@ export async function resetPassword(prev: CodeState, fd: FormData): Promise<Code
   clearFailures(email);
   await finishConnecting(u, "confirmed their email with a code");
   (await cookies()).set(LAST_COOKIE, "email", lastCookie);
-  await startSession(u);
+  await startSession(u, true, "reset");
   redirect(homeFor(u.role));
 }
 
