@@ -7,12 +7,12 @@ import { notFound } from "next/navigation";
 import { CASAVILLA_ONLY, db } from "@/db";
 import { getUser } from "@/lib/auth";
 import { shopProducts } from "@/lib/queries";
-import { fmtDate, ugx } from "@/lib/format";
+import { fmtDate, kampalaToday, ugx } from "@/lib/format";
 import { ArrowLeft, BadgeCheck, Briefcase, MapPin, MessageCircle, Star } from "lucide-react";
 import { CategoryIcon } from "@/lib/icons";
 import { Avatar } from "@/components/ui";
-import { Submit } from "@/components/client";
-import { bookService } from "@/app/market-actions";
+import { BookService } from "@/components/BookService";
+import { hasPrices, type Pricing } from "@/lib/service-pricing";
 import { ActionBar } from "@/components/ListingParts";
 import { ProductCard, Stars } from "@/components/MarketCards";
 import { waLink } from "@/lib/social";
@@ -36,8 +36,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title, description, alternates: { canonical: providerHref({ id: p.id, name }) }, openGraph: { title, description, url: providerHref({ id: p.id, name }) } };
 }
 
-export default async function ProviderPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function ProviderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ service?: string; job?: string }> }) {
+  const { id } = await params, sp = await searchParams;
   const p = await db.user.findFirst({ where: await visible(idFrom(id)), include: { serviceAreas: { include: { location: { select: { name: true } } } } } });
   if (!p) notFound();
   const [svcs, prods, me, stats, reviews] = await Promise.all([
@@ -47,8 +47,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
     db.job.aggregate({ where: { providerId: p.id, status: "done" }, _count: { _all: true, rating: true }, _avg: { rating: true } }),
     db.job.findMany({ where: { providerId: p.id, status: "done", rating: { not: null } }, orderBy: { completedAt: "desc" }, take: 6, select: { id: true, rating: true, review: true, category: true, completedAt: true, requester: { select: { name: true } } } }),
   ]);
-  const canBook = me && ["tenant", "landlord", "manager"].includes(me.role);
-  const myProps = me?.role === "landlord" ? await db.property.findMany({ where: { landlordId: me.id }, orderBy: { name: "asc" } }) : [];
+  const canBook = me && ["tenant", "manager"].includes(me.role);
   const live = p.status === "active", name = p.businessName || p.name;
   const areas = p.serviceAreas.length ? p.serviceAreas.map((a) => a.location.name) : [p.area || "Kampala"];
   const prices = svcs.map((s) => s.priceFrom).filter((n): n is number => n != null);
@@ -125,28 +124,17 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
                     <div className="text-xs text-stone-500">{s.category}</div>
                   </div>
                   <div className="shrink-0 text-right">
-                    {s.priceFrom != null ? <><div className="text-[11px] text-stone-400">From</div><div className="text-sm font-bold text-brand-800">{ugx(s.priceFrom)}</div></> : <div className="text-xs font-semibold text-stone-500">Quote</div>}
+                    {s.priceFrom ? <><div className="text-[11px] text-stone-400">From</div><div className="text-sm font-bold text-brand-800">{ugx(s.priceFrom)}</div></> : <div className="text-xs font-semibold text-stone-500">Quote</div>}
                   </div>
                 </div>
                 {s.description && <p className="mt-3 text-sm text-stone-600">{s.description}</p>}
                 {canBook ? (
-                  <details className="group/req mt-3">
-                    <summary className="btn-primary btn-sm w-full cursor-pointer list-none group-open/req:hidden">Request this service</summary>
-                    <form action={bookService} className="space-y-2">
-                      <input type="hidden" name="serviceId" value={s.id} />
-                      {myProps.length > 0 && (
-                        <select name="propertyId" className="input">
-                          <option value="">Which property? (optional)</option>
-                          {myProps.map((mp) => <option key={mp.id} value={mp.id}>{mp.name}</option>)}
-                        </select>
-                      )}
-                      <textarea name="description" rows={3} className="input" placeholder="What needs doing, where, and when suits you" required />
-                      <Submit className="btn-primary btn-sm w-full">Send request</Submit>
-                      <p className="text-center text-[12px] text-stone-400">{name} replies with a quote. Nothing is charged until you accept.</p>
-                    </form>
+                  <details className="group/req mt-3" open={sp.service === String(s.id)}>
+                    <summary className="btn-primary btn-sm w-full cursor-pointer list-none group-open/req:hidden">{hasPrices(s.category, s.pricing as Pricing | null) ? "Choose and see the price" : "Request this service"}</summary>
+                    <BookService serviceId={s.id} category={s.category} pricing={s.pricing as Pricing | null} provider={name} today={kampalaToday()} start={sp.service === String(s.id) ? sp.job : undefined} />
                   </details>
                 ) : !me ? (
-                  <Link href={`/login?next=/services/${p.id}`} className="btn-outline btn-sm mt-3 w-full">Sign in to request</Link>
+                  <Link href={`/login?next=${encodeURIComponent(`/services/${p.id}?service=${s.id}${sp.service === String(s.id) && sp.job ? `&job=${encodeURIComponent(sp.job)}` : ""}`)}`} className="btn-outline btn-sm mt-3 w-full">Sign in to request</Link>
                 ) : null}
               </div>
             ))}

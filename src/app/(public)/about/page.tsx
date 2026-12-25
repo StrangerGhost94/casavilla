@@ -12,7 +12,7 @@ export const metadata = {
 const WHAT = [
   [KeyRound, "Homes to rent", "Houses and apartments across Kampala and nearby, many visited and verified by our team.", "/listings"],
   [BedDouble, "Short stays", "Furnished places by the night, booked and paid for with Mobile Money.", "/stays"],
-  [Trees, "Land & property for sale", "Plots, farms, houses and buildings, reviewed before they go live — titles checked on request.", "/sale"],
+  [Trees, "Land & property for sale", "Plots, farms, houses and buildings from CasaVilla and agents it has approved, with titles checked on request.", "/sale"],
   [HardHat, "Build with CasaVilla", "House plans, approvals and construction, from the first drawing to the keys.", "/build"],
   [Building2, "Property management", "We find tenants, collect rent, keep the records and look after repairs for landlords.", "/list"],
   [Wrench, "Services & shop", "Vetted plumbers, electricians, cleaners and more, plus building materials and fittings.", "/services"],

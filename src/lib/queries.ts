@@ -1,4 +1,5 @@
 import "server-only";
+import type { Pricing } from "./service-pricing";
 import type { Prisma } from "@prisma/client";
 import { CASAVILLA_ONLY, db } from "@/db";
 import { cardSlides, photoCount, PROPERTY_CARD, UNIT_CARD } from "./card-photos";
@@ -143,6 +144,7 @@ export async function activeProviders(category?: string, inId?: string) {
     return {
       id: p.id, name: p.businessName || p.name, area: p.serviceAreas.length ? p.serviceAreas.map((a) => a.location.name).join(", ") : p.area, bio: p.bio,
       categories: new Set(p.services.map((s) => s.category)),
+      services: p.services.map((s) => ({ id: s.id, category: s.category, pricing: s.pricing as Pricing | null })),
       from: prices.length ? Math.min(...prices) : null,
       jobsDone: st?._count._all ?? 0, ratings: st?._count.rating ?? 0, rating: st?._avg.rating ?? null,
     };

@@ -14,6 +14,7 @@ import { expireStaleBookings } from "./stays";
 import { expireStaleBuildPayments } from "./build-sites";
 import { followCreditNotes, retryEfris } from "./efris";
 import { taxReminders } from "./tax";
+import { refreshUsdRate } from "./fx";
 import { morningSummaries } from "./morning";
 import { alertHref, matchesAfter, type AlertKind, type AlertParams } from "./saved";
 
@@ -53,7 +54,9 @@ async function sweep(force: boolean) {
   await step("EFRIS credit notes", () => followCreditNotes());
   await step("search alerts", searchAlerts);
   await step("viewing reminders", viewingReminders);
+  await step("visit reminders", visitReminders);
   await step("tax reminder", taxReminders);
+  await step("dollar rate", () => refreshUsdRate());
   await step("listing expiry", expireAgentListings);
   // Near the end: a long queue takes a minute or two and shouldn't hold the rest up.
   await step("email", () => sendQueuedEmails(150));
@@ -133,6 +136,17 @@ async function leaseReminders() {
     for (const m of managers) if (await notifyOnce(`exp${stage}-m:${l.id}`, m, `${what} ${days < 0 ? "Renew it or record the move-out." : "Renew it or plan for re-letting."}`, `/manager/tenants/${l.id}`)) n++;
   }
   return n;
+}
+
+/** The day before a booked visit: a reminder to the provider and to whoever booked it. */
+async function visitReminders() {
+  const tomorrow = new Date(Date.parse(`${kampalaToday()}T00:00:00Z`) + 86400000);
+  const jobs = await db.job.findMany({ where: { status: "accepted", scheduledFor: tomorrow }, include: { requester: { select: { role: true } } } });
+  for (const j of jobs) {
+    const key = `visit:${j.id}:${ymd(tomorrow)}`, msg = `Tomorrow: "${j.title}".`;
+    await notifyOnce(`${key}:p`, j.providerId, msg, `/provider/jobs/${j.id}`, { important: true });
+    await notifyOnce(`${key}:c`, j.requesterId, msg, j.requester.role === "manager" ? `/manager/jobs/${j.id}` : `/tenant/requests/${j.id}`);
+  }
 }
 
 async function jobEscalations() {

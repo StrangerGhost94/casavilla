@@ -39,7 +39,7 @@ const JOURNEYS: { id: string; title: string; who: string; steps: [string, string
   {
     id: "buying", title: "Buying land or a house", who: "For buyers",
     steps: [
-      ["Search", "Every listing is reviewed by CasaVilla before it goes live."],
+      ["Search", "Homes are reviewed by CasaVilla. Land and houses for sale come from CasaVilla and agents it has approved."],
       ["Enquire & view", "Ask a question or book a viewing — CasaVilla arranges it."],
       ["Check", "Before paying anything, do an official land search at the Ministry of Lands. CasaVilla can arrange it for you."],
     ],

@@ -51,7 +51,7 @@ export default async function AreaPage({ params }: { params: Promise<Params> }) 
   const intro = d.market === "rent"
     ? n ? `There ${n === 1 ? "is" : "are"} ${n} ${n === 1 ? "home" : "houses and apartments"} for rent in ${area} on CasaVilla right now, from ${ugx(d.facts.from)} a month. Typical rent here is about ${ugx(d.facts.typical)} a month.` : `No homes for rent in ${area} are listed right now — new ones appear every week.`
     : d.market === "stays" ? n ? `${n} furnished short stay${n === 1 ? "" : "s"} in ${area}, from ${ugx(d.from)} a night. Book by the night and pay with Mobile Money.` : `No short stays in ${area} are listed right now.`
-    : n ? `${n} ${k.short.toLowerCase().replace(" for sale", "")} listing${n === 1 ? "" : "s"} for sale in ${area}, from ${shortUgx(d.from)}. Every listing is reviewed by CasaVilla before it appears, and land titles can be checked on request.` : `No ${k.short.toLowerCase()} in ${area} are listed right now.`;
+    : n ? `${n} ${k.short.toLowerCase().replace(" for sale", "")} listing${n === 1 ? "" : "s"} for sale in ${area}, from ${shortUgx(d.from)}. Listings come from CasaVilla and agents it has approved, and land titles can be checked on request.` : `No ${k.short.toLowerCase()} in ${area} are listed right now.`;
 
   const faqs: [string, string][] = d.market === "rent" ? [
     [`How much is rent in ${area}?`, n ? `On CasaVilla, homes in ${area} currently rent from ${ugx(d.facts.from)} a month${d.facts.byBeds.map((b) => `; ${b.beds === 0 ? "studios" : `${b.beds}${b.beds === 4 ? "+" : ""}-bedroom homes`} about ${ugx(b.typical)}`).join("")}.` : `Prices depend on size and finish. Turn on an alert to see new ${area} listings with their prices as soon as they're posted.`],

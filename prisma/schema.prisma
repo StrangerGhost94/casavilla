@@ -379,6 +379,8 @@ model Service {
   description String?
   priceFrom   Int?    @map("price_from")
   active      Boolean @default(true)
+  /// Fixed prices for this kind of work: options, extras, surcharges and repeat discounts (lib/service-pricing.ts).
+  pricing     Json?
   jobs        Job[]
 
   @@index([providerId])
@@ -427,38 +429,55 @@ model Order {
 
 /// Maintenance requests and direct service bookings
 model Job {
-  id          Int       @id @default(autoincrement())
-  requesterId Int       @map("requester_id")
-  requester   User      @relation("JobRequester", fields: [requesterId], references: [id])
-  propertyId  Int?      @map("property_id")
-  property    Property? @relation(fields: [propertyId], references: [id])
-  unitId      Int?      @map("unit_id")
-  unit        Unit?     @relation(fields: [unitId], references: [id])
-  landlordId  Int?      @map("landlord_id")
-  landlord    User?     @relation("JobLandlord", fields: [landlordId], references: [id])
-  providerId  Int?      @map("provider_id")
-  provider    User?     @relation("JobProvider", fields: [providerId], references: [id])
-  serviceId   Int?      @map("service_id")
-  service     Service?  @relation(fields: [serviceId], references: [id])
+  id           Int       @id @default(autoincrement())
+  requesterId  Int       @map("requester_id")
+  requester    User      @relation("JobRequester", fields: [requesterId], references: [id])
+  propertyId   Int?      @map("property_id")
+  property     Property? @relation(fields: [propertyId], references: [id])
+  unitId       Int?      @map("unit_id")
+  unit         Unit?     @relation(fields: [unitId], references: [id])
+  landlordId   Int?      @map("landlord_id")
+  landlord     User?     @relation("JobLandlord", fields: [landlordId], references: [id])
+  providerId   Int?      @map("provider_id")
+  provider     User?     @relation("JobProvider", fields: [providerId], references: [id])
+  serviceId    Int?      @map("service_id")
+  service      Service?  @relation(fields: [serviceId], references: [id])
   /// Copied from the property (or the requester) when the job is created.
-  locationId  String?   @map("location_id")
-  location    Location? @relation(fields: [locationId], references: [id])
-  category    String
-  title       String
-  description String
-  priority    String    @default("normal") // low | normal | urgent
-  photoId     Int?      @map("photo_id")
-  quote       Int?
-  status      String    @default("open") // open | assigned | quoted | accepted | in_progress | done | cancelled
-  assignedAt  DateTime? @map("assigned_at")
-  completedAt DateTime? @map("completed_at")
+  locationId   String?   @map("location_id")
+  location     Location? @relation(fields: [locationId], references: [id])
+  category     String
+  title        String
+  description  String
+  priority     String    @default("normal") // low | normal | urgent
+  photoId      Int?      @map("photo_id")
+  quote        Int?
+  status       String    @default("open") // open | assigned | quoted | accepted | in_progress | done | cancelled
+  assignedAt   DateTime? @map("assigned_at")
+  completedAt  DateTime? @map("completed_at")
+  /// What was booked at a fixed price: the choices, the provider's prices that day, and the lines that add up to it.
+  priceDetail  Json?     @map("price_detail")
+  /// What the provider ticks off while working: [{ label, done }].
+  tasks        Json?
+  scheduledFor DateTime? @map("scheduled_for")
+  slot         String? // morning | afternoon | evening
+  /// weekly | biweekly | monthly | quarterly: the next visit is booked when this one is finished.
+  repeat       String?
+  repeatOfId   Int?      @unique @map("repeat_of_id")
+  repeatOf     Job?      @relation("JobRepeat", fields: [repeatOfId], references: [id])
+  nextVisit    Job?      @relation("JobRepeat")
+  /// Following the job (lib/job-track.ts).
+  acceptedAt   DateTime? @map("accepted_at")
+  onWayAt      DateTime? @map("on_way_at")
+  etaMinutes   Int?      @map("eta_minutes")
+  arrivedAt    DateTime? @map("arrived_at")
+  startedAt    DateTime? @map("started_at")
   /// 1–5 stars from whoever requested/pays for the job, after it is done.
-  rating      Int?
-  review      String?
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
-  notes       JobNote[]
-  expense     Expense?
+  rating       Int?
+  review       String?
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at")
+  notes        JobNote[]
+  expense      Expense?
 
   @@index([providerId])
   @@index([landlordId])
@@ -604,6 +623,15 @@ model AuditLog {
 }
 
 /// Run-once markers for background housekeeping (e.g. "sweep:2026-10-09T13").
+/// Shillings for one unit of a foreign currency.
+model FxRate {
+  code      String   @id
+  ugx       Float
+  updatedAt DateTime @map("updated_at")
+
+  @@map("fx_rates")
+}
+
 model Marker {
   key       String   @id
   createdAt DateTime @default(now()) @map("created_at")
@@ -994,6 +1022,8 @@ model SaleListing {
   /// Asking price in UGX (double precision: land prices can pass 2 billion).
   price          Float
   negotiable     Boolean         @default(true)
+  /// Set when the seller priced it in US dollars; `price` is then its value in shillings at the latest rate (lib/fx.ts).
+  usdPrice       Float?          @map("usd_price")
   /// Land size: value + unit (acres | decimals | hectares | sqm); plotDims for e.g. "50 × 100 ft".
   sizeValue      Float?          @map("size_value")
   sizeUnit       String?         @map("size_unit")
@@ -1029,6 +1059,10 @@ model SaleListing {
   /// Agents' listings come down after 90 days unless renewed.
   expiresAt      DateTime?       @map("expires_at")
   soldPrice      Float?          @map("sold_price")
+  /// The sale price in dollars, when it was sold in dollars.
+  soldUsd        Float?          @map("sold_usd")
+  /// The office took it down or sent it back: only the office can put it live again.
+  held           Boolean         @default(false)
   /// CasaVilla's commission on an agent's sale (sold price x the agent's sales %).
   saleCommission Int?            @map("sale_commission")
   reports        ListingReport[]

@@ -1,7 +1,7 @@
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
-import { fullUgx } from "@/lib/sales";
+import { fullUgx, fullUsd } from "@/lib/sales";
 import { StatementPage } from "@/components/Statements";
 import { lastMonths } from "@/lib/statements";
 import { SectionTitle } from "@/components/ui";
@@ -23,7 +23,7 @@ export default async function AgentStatements({ searchParams }: { searchParams: 
           {sold.length === 0 && <div className="muted p-4">No sales recorded yet. When one of your listings sells, the office records the price here.</div>}
           {sold.map((l) => (
             <div key={l.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <span className="min-w-0"><span className="block truncate font-medium">{l.title}</span><span className="block text-xs text-stone-500">Sold {l.soldAt ? fmtDate(l.soldAt) : ""} for {fullUgx(l.soldPrice ?? 0)}</span></span>
+              <span className="min-w-0"><span className="block truncate font-medium">{l.title}</span><span className="block text-xs text-stone-500">Sold {l.soldAt ? fmtDate(l.soldAt) : ""} for {l.soldUsd ? `${fullUsd(l.soldUsd)} (${fullUgx(l.soldPrice ?? 0)})` : fullUgx(l.soldPrice ?? 0)}</span></span>
               <b className="shrink-0">{fullUgx(l.saleCommission ?? 0)}</b>
             </div>
           ))}

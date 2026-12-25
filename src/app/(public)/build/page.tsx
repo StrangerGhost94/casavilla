@@ -127,7 +127,7 @@ export default async function Build() {
         <section className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-2">
           <Link href="/sale?kind=land" className="group flex items-center gap-4 rounded-3xl border border-stone-200/70 bg-white p-5 shadow-card hover:border-brand-200">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold-50 text-gold-700"><Trees className="h-6 w-6" /></span>
-            <div className="min-w-0 flex-1"><div className="font-semibold text-brand-950">Need a plot first?</div><p className="text-sm text-stone-600">Land for sale, reviewed by CasaVilla — with titles checked on request.</p></div>
+            <div className="min-w-0 flex-1"><div className="font-semibold text-brand-950">Need a plot first?</div><p className="text-sm text-stone-600">Land for sale from CasaVilla and approved agents, with titles checked on request.</p></div>
             <ChevronRight className="h-5 w-5 shrink-0 text-stone-400 group-hover:text-brand-700" />
           </Link>
           <Link href="/list" className="group flex items-center gap-4 rounded-3xl border border-stone-200/70 bg-white p-5 shadow-card hover:border-brand-200">

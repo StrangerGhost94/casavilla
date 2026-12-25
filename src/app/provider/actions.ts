@@ -7,17 +7,38 @@ import { normalizePhone, isUgPhone } from "@/lib/format";
 import { fail } from "@/lib/flash";
 import { advanceOrder } from "@/lib/orders";
 import { id, int, oneOf, optInt, reqText, text } from "@/lib/validate";
+import { Prisma } from "@prisma/client";
+import { hasPrices, lowest, REPEAT, templateFor, type Pricing } from "@/lib/service-pricing";
 
 const refresh = () => revalidatePath("/", "layout");
+
+/** The provider's own prices for this kind of work. Blank means "I don't offer that". */
+async function readPricing(fd: FormData, category: string): Promise<Pricing | null> {
+  const t = templateFor(category);
+  const money = async (keys: { key: string; label: string }[] | undefined, pre: string) => {
+    const out: Record<string, number> = {};
+    for (const k of keys ?? []) { const n = await optInt(fd, `${pre}.${k.key}`, `the price for “${k.label}”`, { min: 0, max: 100_000_000 }); if (n) out[k.key] = n; }
+    return out;
+  };
+  const pct: Record<string, number> = {}, off: Pricing["off"] = {};
+  for (const k of [...(t.extras?.map((x) => x.key) ?? []), ...(t.auto ?? [])]) { const n = await optInt(fd, `x.${k}`, "the extra charge (%)", { min: 0, max: 200 }); if (n) pct[k] = n; }
+  for (const k of t.repeats ?? []) { const n = await optInt(fd, `r.${k}`, `the discount for “${REPEAT[k].label.toLowerCase()}”`, { min: 0, max: 30 }); if (n) off[k] = n; }
+  const callout = t.callout ? await optInt(fd, "callout", "the visit fee", { min: 0, max: 100_000_000 }) : null;
+  const p: Pricing = { base: await money(t.options, "b"), ...(callout ? { callout } : {}), addons: await money(t.addons, "a"), counts: await money(t.counts, "c"), pct, off };
+  return hasPrices(category, p) ? p : null;
+}
 
 export async function saveService(fd: FormData) {
   const u = await requireUser("provider");
   const sid = id(fd) || null;
+  const category = await oneOf(fd, "category", ALL_SERVICE_CATEGORIES, "category");
+  const pricing = await readPricing(fd, category);
   const data = {
-    category: await oneOf(fd, "category", ALL_SERVICE_CATEGORIES, "category"),
+    category,
     title: await reqText(fd, "title", "a service name", { max: 120 }),
     description: await text(fd, "description", "the description", { optional: true, max: 2000 }),
-    priceFrom: await optInt(fd, "priceFrom", "the starting price", { min: 0, max: 100_000_000 }),
+    pricing: pricing ?? Prisma.DbNull,
+    priceFrom: pricing ? lowest(category, pricing) : await optInt(fd, "priceFrom", "the starting price", { min: 0, max: 100_000_000 }),
     active: fd.get("active") !== "off",
   };
   if (sid) {

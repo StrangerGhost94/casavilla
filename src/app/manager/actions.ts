@@ -1,4 +1,5 @@
 "use server";
+import { FRESH_TRACK } from "@/lib/job-track";
 import { inviteTenant, NO_PASSWORD } from "@/lib/tenant-import";
 import { landlordCodeFor, replaceLandlordCode } from "@/lib/landlord-code";
 import bcrypt from "bcryptjs";
@@ -93,7 +94,7 @@ export async function setUserStatus(fd: FormData) {
     // Their unfinished jobs go back to "waiting for a provider" so the work still gets done.
     const jobs = await db.job.findMany({ where: { providerId: u.id, status: { in: ["assigned", "quoted", "accepted", "in_progress"] } } });
     for (const j of jobs) {
-      await db.job.update({ where: { id: j.id }, data: { providerId: null, status: "open", quote: null, assignedAt: null } });
+      await db.job.update({ where: { id: j.id }, data: { providerId: null, status: "open", quote: null, assignedAt: null, ...FRESH_TRACK } });
       await db.jobNote.create({ data: { jobId: j.id, authorId: me.id, body: `${u.businessName || u.name} was removed (account suspended). Waiting for a new provider.`, system: true } });
     }
     if (jobs.length) await notifyManagers(`${jobs.length} job(s) from ${u.businessName || u.name} need reassigning.`, "/manager/jobs");

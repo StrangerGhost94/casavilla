@@ -4,16 +4,18 @@ import { BadgeCheck, Eye, MessageCircle, Phone, Plus } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { db, type User } from "@/db";
 import { fmtDate, fmtDateTime } from "@/lib/format";
-import { KIND, STATUS, TENURE, TITLE, fullUgx, shortUgx, sizeText, type SaleKind } from "@/lib/sales";
+import { FOR_OFFICE, twins } from "@/lib/sale-twins";
+import { usdRate } from "@/lib/fx";
+import { KIND, STATUS, TENURE, TITLE, agentNeeds, askFull, askShort, fullUgx, fullUsd, sizeText, type SaleKind } from "@/lib/sales";
 import { Badge, Empty, PageHeader } from "./ui";
 import { ConfirmSubmit, Submit } from "./client";
 import { Steps } from "./NewPropertyFlow";
 import { PlaceFields } from "./PlaceFields";
-import { SaleBasics, SaleDetails } from "./SaleFields";
+import { CurrencyInput, SaleBasics, SaleDetails } from "./SaleFields";
 import { SalePhotos, ScrollTop } from "./SalePhotos";
 import { AddChoice } from "./AddChoice";
 import { Checklist } from "./Checklist";
-import { closeListingReport, deleteSaleListing, markEnquiry, recordAgentSale, renewSaleListing, reviewSale, saveSaleListing, setSaleStatus, uploadMandate, verifySaleTitle } from "@/app/sale-actions";
+import { closeListingReport, deleteSaleListing, markEnquiry, publishAgentSale, recordAgentSale, renewSaleListing, reviewSale, saveSaleListing, setSaleStatus, uploadMandate, verifySaleTitle } from "@/app/sale-actions";
 
 const pill = (s: string) => <Badge color={STATUS[s]?.tone ?? "gray"}>{STATUS[s]?.label ?? s}</Badge>;
 
@@ -21,26 +23,26 @@ const pill = (s: string) => <Badge color={STATUS[s]?.tone ?? "gray"}>{STATUS[s]?
 export async function SaleList({ viewer, tab }: { viewer: User; tab?: string }) {
   const manager = viewer.role === "manager";
   const where: Prisma.SaleListingWhereInput = manager
-    ? tab === "review" || !tab ? { status: "pending" } : tab === "live" ? { status: { in: ["active", "under_offer"] } } : tab === "reported" ? { reports: { some: { status: "new" } } } : {}
+    ? tab === "review" ? FOR_OFFICE : tab === "live" || !tab ? { status: { in: ["active", "under_offer"] } } : tab === "reported" ? { reports: { some: { status: "new" } } } : {}
     : { ownerId: viewer.id };
   const [rows, pending, newEnq, reported] = await Promise.all([
     db.saleListing.findMany({
       where, orderBy: [{ updatedAt: "desc" }], take: 100,
       include: { owner: { select: { name: true } }, _count: { select: { enquiries: { where: { status: "new" } }, photos: true } } },
     }),
-    manager ? db.saleListing.count({ where: { status: "pending" } }) : 0,
+    manager ? db.saleListing.count({ where: FOR_OFFICE }) : 0,
     db.saleEnquiry.count({ where: { status: "new", ...(manager ? {} : { listing: { ownerId: viewer.id } }) } }),
     manager ? db.saleListing.count({ where: { reports: { some: { status: "new" } } } }) : 0,
   ]);
   const base = `/${viewer.role}/sale`;
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader title="For sale" subtitle={manager ? "Land and property listed for sale — review new listings, verify titles, follow up buyers." : "Land and property you're selling. CasaVilla reviews each listing before it goes public."}
+      <PageHeader title="For sale" subtitle={manager ? "Land and property listed for sale. Approved agents publish their own; check new ones, verify titles and take down anything wrong." : "Land and property you're selling. Add photos and the owner's authority to sell, then publish it yourself."}
         actions={<Link href={`${base}/new`} className="btn-primary btn-sm"><Plus className="h-4 w-4" /> New listing</Link>} />
       {manager && (
         <div className="mb-4 flex gap-2">
-          {[["review", `To review${pending ? ` (${pending})` : ""}`], ["reported", `Reported${reported ? ` (${reported})` : ""}`], ["live", "Live"], ["all", "All"]].map(([k, label]) => (
-            <Link key={k} href={`${base}?tab=${k}`} className={(tab ?? "review") === k ? "chip-active" : "chip"}>{label}</Link>
+          {[["live", "Live"], ["review", `To check${pending ? ` (${pending})` : ""}`], ["reported", `Reported${reported ? ` (${reported})` : ""}`], ["all", "All"]].map(([k, label]) => (
+            <Link key={k} href={`${base}?tab=${k}`} className={(tab ?? "live") === k ? "chip-active" : "chip"}>{label}</Link>
           ))}
         </div>
       )}
@@ -51,7 +53,7 @@ export async function SaleList({ viewer, tab }: { viewer: User; tab?: string }) 
             <Link key={l.id} href={`${base}/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-stone-50">
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium text-stone-900">{l.title}</div>
-                <div className="truncate text-xs text-stone-500">{KIND[l.kind as SaleKind]?.label} · {shortUgx(l.price)} · {l.location}{manager ? ` · ${l.owner.name}` : ""}</div>
+                <div className="truncate text-xs text-stone-500">{KIND[l.kind as SaleKind]?.label} · {askShort(l)} · {l.location}{manager ? ` · ${l.owner.name}` : ""}</div>
                 <div className="mt-0.5 flex items-center gap-3 text-[12px] text-stone-500">
                   <span className="flex items-center gap-1"><Eye className="h-3 w-3" /> {l.views}</span>
                   {l._count.photos ? <span>{l._count.photos} photo{l._count.photos === 1 ? "" : "s"}</span> : <span className="font-semibold text-gold-700">No photos yet — tap to add</span>}
@@ -62,7 +64,7 @@ export async function SaleList({ viewer, tab }: { viewer: User; tab?: string }) 
             </Link>
           ))}
         </div>
-      ) : <Empty title={manager ? "Nothing here" : "No listings yet"}>{manager ? "New listings from landlords appear here for review." : "List land, a house or a building for sale — it takes three short steps."}</Empty>}
+      ) : <Empty title={manager ? "Nothing here" : "No listings yet"}>{manager ? "Listings show here once they are live, sent back or reported." : "List land, a house or a building for sale — it takes three short steps."}</Empty>}
     </div>
   );
 }
@@ -72,6 +74,7 @@ export async function SaleForm({ viewer, id }: { viewer: User; id?: number }) {
   const l = id ? await db.saleListing.findUnique({ where: { id } }) : null;
   if (id && (!l || (viewer.role !== "manager" && l.ownerId !== viewer.id))) notFound();
   const d = l ?? {};
+  const rate = (await usdRate()).ugx;
   return (
     <div className="mx-auto max-w-2xl">
       <Link href={l ? `/${viewer.role}/sale/${l.id}` : `/${viewer.role}/sale`} className="link text-sm">← {l ? l.title : "For sale"}</Link>
@@ -79,8 +82,8 @@ export async function SaleForm({ viewer, id }: { viewer: User; id?: number }) {
       {!l && (viewer.role === "landlord" || viewer.role === "manager") && <AddChoice role={viewer.role} active="sell" />}
       <form action={saveSaleListing}>
         {l && <input type="hidden" name="id" value={l.id} />}
-        <Steps titles={["What & price", "Details", "Location"]} submitLabel={l ? "Save changes" : viewer.role === "manager" ? "Publish" : "Send for review"}>
-          <div><SaleBasics d={d} /></div>
+        <Steps titles={["What & price", "Details", "Location"]} submitLabel={l ? "Save changes" : viewer.role === "manager" ? "Publish" : "Save and add photos"}>
+          <div><SaleBasics d={d} rate={rate} /></div>
           <div><SaleDetails d={d} /></div>
           <div><PlaceFields p={l ?? undefined} /></div>
         </Steps>
@@ -98,20 +101,17 @@ export async function SaleManage({ viewer, id, fresh }: { viewer: User; id: numb
   if (!l || (viewer.role !== "manager" && l.ownerId !== viewer.id)) notFound();
   const manager = viewer.role === "manager";
   const agentListing = l.owner.role === "agent";
-  const base = `/${viewer.role}/sale`;
+  const base = `/${viewer.role}/sale`, rate = (await usdRate()).ugx;
   const live = ["active", "under_offer", "sold"].includes(l.status);
   // Office: other listings that may be the same plot or house (same area and kind, and the same estate/plot or a close price).
-  const dupes = manager ? await db.saleListing.findMany({
-    where: { id: { not: l.id }, kind: l.kind, status: { in: ["pending", "active", "under_offer"] }, ...(l.locationId ? { locationId: l.locationId } : { location: l.location }),
-      OR: [...(l.plot ? [{ plot: { equals: l.plot, mode: "insensitive" as const } }] : []), ...(l.estate ? [{ estate: { equals: l.estate, mode: "insensitive" as const } }] : []), { price: { gte: l.price * 0.9, lte: l.price * 1.1 } }] },
-    select: { id: true, title: true, price: true, owner: { select: { name: true } } }, take: 5,
-  }) : [];
+  const dupes = manager ? await db.saleListing.findMany({ where: twins(l), select: { id: true, title: true, price: true, usdPrice: true, owner: { select: { name: true } } }, take: 5 }) : [];
+  const needs = agentListing ? agentNeeds({ held: l.held, mandateFileId: l.mandateFileId, photos: l.photos.length, ownerStatus: l.owner.status }) : [];
   const expiresSoon = !!l.expiresAt && ["active", "under_offer"].includes(l.status) && l.expiresAt.getTime() - Date.now() < 30 * 86400000;
   // Straight after saving (or while there are none), photos are the next step — shown first and highlighted.
   const photosFirst = !!fresh || l.photos.length === 0;
   const photosCard = (
     <SalePhotos listingId={l.id} photos={l.photos.map((p) => ({ id: p.id, fileId: p.fileId, isCover: p.isCover }))} highlight={photosFirst}
-      doneHref={fresh ? `/${viewer.role}/sale/${l.id}` : undefined} reviewNote={!manager && l.status === "pending"} />
+      doneHref={fresh ? `/${viewer.role}/sale/${l.id}` : undefined} reviewNote={!manager && l.held && l.status === "pending"} />
   );
   const statusBtn = (to: string, label: string, cls = "btn-outline btn-sm", confirm?: string) => (
     <form action={setSaleStatus}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="status" value={to} />
@@ -123,7 +123,7 @@ export async function SaleManage({ viewer, id, fresh }: { viewer: User; id: numb
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="h1">{l.title}</h1>
-          <div className="muted">{KIND[l.kind as SaleKind]?.label} · {fullUgx(l.price)}{l.negotiable ? " (negotiable)" : ""} · {l.location}</div>
+          <div className="muted">{KIND[l.kind as SaleKind]?.label} · {askFull(l)}{l.usdPrice ? ` (about ${fullUgx(l.price)})` : ""}{l.negotiable ? " (negotiable)" : ""} · {l.location}</div>
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-stone-500">
             <span className="flex items-center gap-1"><Eye className="h-3.5 w-3.5" /> {l.views} views</span>
             <span>{l.enquiries.length} enquir{l.enquiries.length === 1 ? "y" : "ies"}</span>
@@ -136,14 +136,14 @@ export async function SaleManage({ viewer, id, fresh }: { viewer: User; id: numb
 
       {fresh && <ScrollTop />}
       {photosFirst && photosCard}
-      {l.status === "rejected" && l.reviewNote && <div className="card border-maroon-100 bg-maroon-50/50 text-sm"><b className="text-maroon-700">CasaVilla asked for changes:</b> {l.reviewNote}<div className="mt-1 text-xs text-stone-500">Edit the listing and save — it goes back for review.</div></div>}
+      {l.status === "rejected" && l.reviewNote && <div className="card border-maroon-100 bg-maroon-50/50 text-sm"><b className="text-maroon-700">CasaVilla asked for changes:</b> {l.reviewNote}<div className="mt-1 text-xs text-stone-500">Edit the listing and save. CasaVilla checks it before it goes live again.</div></div>}
 
       {agentListing && (
         <div className="card space-y-2 text-sm">
           <div className="font-semibold text-brand-950">Owner&apos;s authority to sell</div>
           {l.mandateFileId
             ? <div className="flex flex-wrap items-center gap-2"><span className="flex items-center gap-1 font-semibold text-brand-700"><BadgeCheck className="h-4 w-4" /> On file</span><a href={`/api/files/${l.mandateFileId}`} target="_blank" rel="noreferrer" className="link text-xs">Open</a></div>
-            : <p className="text-stone-600">{manager ? "Not uploaded yet. The listing can't be published without it." : "Upload the owner's signed letter allowing you to sell. CasaVilla won't publish the listing without it."}</p>}
+            : <p className="text-stone-600">{manager ? "Not uploaded yet. The listing can't be published without it." : "Upload the owner's signed letter allowing you to sell. It can't go live without it."}</p>}
           <form action={uploadMandate} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="id" value={l.id} />
             <input type="file" name="mandate" aria-label="Signed mandate" accept="application/pdf,image/*" required className="input max-w-xs py-1.5 text-xs" />
@@ -151,10 +151,21 @@ export async function SaleManage({ viewer, id, fresh }: { viewer: User; id: numb
           </form>
         </div>
       )}
+      {!manager && agentListing && l.status === "pending" && (
+        <form action={publishAgentSale} className="card space-y-3 border-brand-100 bg-brand-50/60 text-sm">
+          <input type="hidden" name="id" value={l.id} />
+          <div className="font-semibold text-brand-950">{needs.length ? "Before it can go live" : "Ready to go live"}</div>
+          {needs.length ? <ul className="list-disc space-y-1 pl-5 text-stone-700">{needs.map((n) => <li key={n}>{n}</li>)}</ul> : <>
+            <label className="flex items-start gap-2 text-stone-700"><input type="checkbox" name="confirm" required className="mt-0.5 h-4 w-4 shrink-0 accent-brand-700" /> The owner agreed to this sale and price, the photos are of this property, and the details are true.</label>
+            <p className="text-xs text-stone-500">CasaVilla is told, can check it at any time, and takes down listings that aren&apos;t true.</p>
+            <Submit className="btn-primary" doneText="Live">Publish now</Submit>
+          </>}
+        </form>
+      )}
       {(l.status === "expired" || (expiresSoon && l.expiresAt)) && (
         <form action={renewSaleListing} className="card flex flex-wrap items-center gap-3 border-gold-200 bg-gold-50/60 text-sm">
           <input type="hidden" name="id" value={l.id} />
-          <span className="mr-auto">{l.status === "expired" ? "This listing expired and is no longer public. Still for sale? Renew it (CasaVilla checks it again)." : `Comes down on ${fmtDate(l.expiresAt!)}. Still for sale? Renew it for another 90 days.`}</span>
+          <span className="mr-auto">{l.status === "expired" ? "This listing expired and is no longer public. Still for sale? Renew it and it goes back up." : `Comes down on ${fmtDate(l.expiresAt!)}. Still for sale? Renew it for another 90 days.`}</span>
           <Submit className="btn-primary btn-sm">Renew</Submit>
         </form>
       )}
@@ -172,7 +183,7 @@ export async function SaleManage({ viewer, id, fresh }: { viewer: User; id: numb
       {manager && dupes.length > 0 && (
         <div className="card text-sm">
           <div className="font-semibold text-gold-700">Possible duplicates — check it isn&apos;t the same plot or house</div>
-          {dupes.map((d) => <Link key={d.id} href={`/manager/sale/${d.id}`} className="link block">{d.title} · {shortUgx(d.price)} · {d.owner.name}</Link>)}
+          {dupes.map((d) => <Link key={d.id} href={`/manager/sale/${d.id}`} className="link block">{d.title} · {askShort(d)} · {d.owner.name}</Link>)}
         </div>
       )}
       {manager && (
@@ -188,6 +199,11 @@ export async function SaleManage({ viewer, id, fresh }: { viewer: User; id: numb
                 <Submit className="btn-outline btn-sm shrink-0">Send back</Submit></form>
             </div>
           )}
+          {agentListing && ["active", "under_offer"].includes(l.status) && (
+            <form action={reviewSale} className="flex gap-2"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="decision" value="reject" />
+              <input name="note" aria-label="Why it is coming down" required maxLength={500} className="input py-2" placeholder="Something wrong? Say what, and take it down" />
+              <ConfirmSubmit message="Take this listing down now? Only the office can put it live again." className="btn-outline btn-sm shrink-0 text-maroon-600">Take down</ConfirmSubmit></form>
+          )}
           <form action={verifySaleTitle} className="flex flex-wrap items-center gap-2 text-sm">
             <input type="hidden" name="id" value={l.id} /><input type="hidden" name="on" value={l.titleVerified ? "0" : "1"} />
             {l.titleVerified ? <span className="flex items-center gap-1 font-semibold text-brand-700"><BadgeCheck className="h-4 w-4" /> Title verified</span> : <span className="text-stone-600">{TITLE[l.titleStatus]}{l.tenure ? ` · ${TENURE[l.tenure].label}` : ""}</span>}
@@ -197,12 +213,12 @@ export async function SaleManage({ viewer, id, fresh }: { viewer: User; id: numb
       )}
 
       {agentListing && l.status === "sold" && l.soldPrice != null && (
-        <div className="card text-sm">Sold for <b>{fullUgx(l.soldPrice)}</b>{l.saleCommission != null && <> · CasaVilla commission <b>{fullUgx(l.saleCommission)}</b></>}{l.soldAt && ` · ${fmtDate(l.soldAt)}`}</div>
+        <div className="card text-sm">Sold for <b>{l.soldUsd ? `${fullUsd(l.soldUsd)} (${fullUgx(l.soldPrice)})` : fullUgx(l.soldPrice)}</b>{l.saleCommission != null && <> · CasaVilla commission <b>{fullUgx(l.saleCommission)}</b></>}{l.soldAt && ` · ${fmtDate(l.soldAt)}`}</div>
       )}
       {manager && agentListing && ["active", "under_offer"].includes(l.status) && (
         <form action={recordAgentSale} className="card flex flex-wrap items-end gap-2 text-sm">
           <input type="hidden" name="id" value={l.id} />
-          <label className="min-w-0"><span className="label">Sold for (UGX)</span><input name="soldPrice" type="number" min={100000} required className="input w-44 py-2" defaultValue={l.price} /></label>
+          <CurrencyInput name="soldPrice" label="Sold for" amount={l.usdPrice ?? l.price} usd={!!l.usdPrice} rate={rate} />
           <span className="pb-2 text-xs text-stone-500">CasaVilla&apos;s {l.owner.salesCommissionPct}% is worked out from this.</span>
           <ConfirmSubmit message="Record this listing as sold at this price?" className="btn-primary btn-sm">Record the sale</ConfirmSubmit>
         </form>
@@ -216,9 +232,9 @@ export async function SaleManage({ viewer, id, fresh }: { viewer: User; id: numb
         {l.status === "under_offer" && statusBtn("active", "Back on the market")}
         {["active", "under_offer"].includes(l.status) && !agentListing && statusBtn("sold", "Mark as sold", "btn-primary btn-sm", "Mark this as sold? It stays visible as “Sold” and stops taking enquiries.")}
         {["active", "under_offer", "pending", "rejected"].includes(l.status) && statusBtn("withdrawn", "Withdraw", "btn-ghost btn-sm text-maroon-600", "Take this listing down?")}
-        {["withdrawn", "sold"].includes(l.status) && statusBtn("active", manager ? "Publish again" : "Relist (sends for review)")}
+        {["withdrawn", "sold"].includes(l.status) && statusBtn("active", manager ? "Publish again" : l.status === "sold" ? "Relist (CasaVilla checks it)" : "Put it back up")}
         {l.status === "expired" && statusBtn("withdrawn", "Withdraw", "btn-ghost btn-sm text-maroon-600", "Take this listing down for good?")}
-        {l.enquiries.length === 0 && (
+        {l.enquiries.length === 0 && (manager || !l.held) && (
           <form action={deleteSaleListing} className="ml-auto"><input type="hidden" name="id" value={l.id} /><ConfirmSubmit message="Delete this listing for good?" className="text-xs font-semibold text-maroon-600 hover:underline">Delete</ConfirmSubmit></form>
         )}
       </div>

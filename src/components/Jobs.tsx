@@ -4,16 +4,20 @@ import { notFound } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db, type User } from "@/db";
 import { fmtDate, fmtDateTime, ugx } from "@/lib/format";
-import { ChevronRight, Sparkles, Star } from "lucide-react";
+import { Check, ChevronRight, Repeat as RepeatIcon, Sparkles, Star } from "lucide-react";
 import { CategoryIcon } from "@/lib/icons";
 import { Badge, Empty, Photo } from "./ui";
 import { ConfirmSubmit, Submit } from "./client";
 import { PhotoZoom } from "./PhotoViewer";
-import { addNote, assignProvider, providerRespond, cancelJob, reopenJob, decideQuote, rateJob } from "@/app/job-actions";
+import { addNote, assignProvider, providerRespond, stopRepeat, tickTask, cancelJob, reopenJob, decideQuote, rateJob } from "@/app/job-actions";
 import { JOB_LABEL, payerOf } from "@/lib/rules";
 import { providerStats, rankProviders } from "@/lib/insights";
 import { coverage, crumbText, trailFor } from "@/lib/geo";
 import { fileUrl } from "@/lib/file-url";
+import { tasksOf, track } from "@/lib/job-track";
+import { REPEAT, SLOT, type PriceDetail, type Repeat, type Slot } from "@/lib/service-pricing";
+import { JobTrack, TrackBar } from "./JobTrack";
+import { LiveJob } from "./LiveJob";
 
 const jobInclude = {
   requester: { select: { name: true, phone: true } },
@@ -41,8 +45,9 @@ export async function JobList({ where, base, empty = "No jobs yet", urgentFirst 
               {" · "}{j.provider ? j.provider.businessName || j.provider.name : "No provider yet"}
             </div>
             <div className="mt-0.5 text-[12px] text-stone-400">
-              {j.requester.name} · {fmtDate(j.updatedAt)}{j.priority === "urgent" && <span className="font-semibold text-maroon-600"> · Urgent</span>}
+              {j.requester.name} · {j.scheduledFor && !["done", "cancelled"].includes(j.status) ? `Visit ${fmtDate(j.scheduledFor)}` : fmtDate(j.updatedAt)}{j.priority === "urgent" && <span className="font-semibold text-maroon-600"> · Urgent</span>}
             </div>
+            {!["done", "cancelled"].includes(j.status) && <TrackBar percent={track(j)?.percent ?? 0} className="mt-2 h-1.5" />}
           </div>
           <Badge>{j.status === "in_progress" ? "in progress" : j.status}</Badge>
           <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" />
@@ -75,6 +80,12 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
   const canRate = j.status === "done" && !!j.providerId && !j.rating && (viewer.id === j.requesterId || viewer.id === j.landlordId);
   const pstats = j.providerId ? (await providerStats([j.providerId])).get(j.providerId) : undefined;
   const canCancel = (viewer.role === "manager" || j.requesterId === viewer.id || j.landlordId === viewer.id);
+  const who = r.provider || r.providerName || "the provider";
+  const tr = track(j, r.provider || r.providerName || undefined), tasks = tasksOf(j);
+  const detail = j.priceDetail as PriceDetail | null;
+  const visit = j.scheduledFor ? `${fmtDate(j.scheduledFor)}${j.slot ? `, ${SLOT[j.slot as Slot].toLowerCase()}` : ""}` : null;
+  const mine = viewer.role === "provider" && j.providerId === viewer.id;
+  const act = (action: string) => <><input type="hidden" name="jobId" value={j.id} /><input type="hidden" name="action" value={action} /></>;
   const hidden = <input type="hidden" name="jobId" value={j.id} />;
 
   return (
@@ -84,13 +95,102 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
         <div>
           <h1 className="h1">{j.title}</h1>
           <div className="muted mt-1">{j.category} · opened {fmtDate(j.createdAt)} by {r.requester}</div>
-          <div className="mt-1 text-sm font-medium text-brand-800">{JOB_LABEL[j.status]}</div>
+          {!tr && <div className="mt-1 text-sm font-medium text-brand-800">{JOB_LABEL[j.status]}</div>}
         </div>
         <div className="flex gap-2"><Badge>{j.priority}</Badge><Badge>{j.status === "in_progress" ? "in progress" : j.status}</Badge></div>
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {!["done", "cancelled"].includes(j.status) && <LiveJob id={j.id} at={j.updatedAt.getTime()} />}
+          {tr && <JobTrack t={tr} visit={visit} />}
+          {canDecideQuote && (
+            <div className="card space-y-3 border-gold-200 bg-gold-50/40">
+              <div className="h2">Approve the quote?</div>
+              <p className="text-sm text-stone-600">{r.provider || r.providerName} {j.acceptedAt && detail ? "asks for a new total of" : "will do this for"} <span className="font-semibold text-stone-900">{ugx(j.quote)}</span>{j.acceptedAt && detail ? `, instead of ${ugx(detail.agreed)}. The reason is in the updates.` : ". Work starts once you approve."}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <form action={decideQuote}>{hidden}<input type="hidden" name="decision" value="approve" /><Submit className="btn-primary w-full">Approve</Submit></form>
+                <form action={decideQuote}>{hidden}<input type="hidden" name="decision" value="reject" /><Submit className="btn-outline w-full">{j.acceptedAt && detail ? "No, keep the old price" : "Ask for a new quote"}</Submit></form>
+              </div>
+            </div>
+          )}
+          {canRate && (
+            <form action={rateJob} className="card space-y-3">
+              {hidden}
+              <div className="h2">How did {who} do?</div>
+              <div className="flex flex-row-reverse justify-end gap-1 [&>label:has(:checked)~label_svg]:fill-gold-400 [&>label:has(:checked)~label_svg]:text-gold-400">
+                {[5, 4, 3, 2, 1].map((n) => (
+                  <label key={n} className="cursor-pointer">
+                    <input type="radio" name="rating" value={n} required className="peer sr-only" aria-label={`${n} star${n > 1 ? "s" : ""}`} />
+                    <Star className="h-8 w-8 text-stone-300 transition peer-checked:fill-gold-400 peer-checked:text-gold-400" />
+                  </label>
+                ))}
+              </div>
+              <p className="-mt-1 text-[12px] text-stone-400">Tap a star (5 = excellent)</p>
+              <input name="review" className="input" placeholder="A few words (optional)" maxLength={500} />
+              <Submit className="btn-primary w-full">Submit rating</Submit>
+            </form>
+          )}
+          {mine && !["done", "cancelled"].includes(j.status) && (
+            <div className="card space-y-3">
+              <div className="h2">{j.status === "assigned" ? "Can you do this job?" : "What next?"}</div>
+              {j.status === "assigned" && (
+                <>
+                  {detail && <form action={providerRespond}>{act("accept")}<Submit className="btn-primary w-full">Accept for {ugx(detail.agreed)}</Submit></form>}
+                  <form action={providerRespond} className="space-y-2">
+                    {hidden}<input type="hidden" name="action" value="accept" />
+                    <input name="quote" type="number" min={0} required={!!detail} className="input" placeholder={detail ? "Or ask for a different price (UGX)" : "Your quote in UGX (optional)"} inputMode="numeric" />
+                    <p className="text-[12px] text-stone-500">With a quote, the {j.serviceId ? "customer" : "CasaVilla office"} approves it before you start.</p>
+                    <Submit className={detail ? "btn-outline w-full" : "btn-primary w-full"}>{detail ? "Send this price" : "Accept / send quote"}</Submit>
+                  </form>
+                  <form action={providerRespond} className="space-y-2">{hidden}<input type="hidden" name="action" value="decline" /><input name="reason" className="input" placeholder="Reason for declining (optional)" /><Submit className="btn-outline w-full">Decline</Submit></form>
+                </>
+              )}
+              {j.status === "accepted" && !j.onWayAt && !j.arrivedAt && (
+                <form action={providerRespond} className="space-y-2">{act("onway")}
+                  <label className="block"><span className="label">How long will it take to get there?</span><select name="eta" defaultValue="30" className="input">{[10, 20, 30, 45, 60, 90, 120].map((n) => <option key={n} value={n}>About {n < 60 ? `${n} minutes` : n === 60 ? "1 hour" : n === 90 ? "1½ hours" : "2 hours"}</option>)}</select></label>
+                  <Submit className="btn-primary w-full" doneText="Sent">I&apos;m on my way</Submit>
+                </form>
+              )}
+              {j.status === "accepted" && !j.arrivedAt && <form action={providerRespond}>{act("arrived")}<Submit className={j.onWayAt ? "btn-primary w-full" : "btn-outline w-full"} doneText="Sent">I&apos;ve arrived</Submit></form>}
+              {j.status === "accepted" && <form action={providerRespond}>{act("start")}<Submit className={j.arrivedAt ? "btn-primary w-full" : "btn-ghost w-full"}>Start work</Submit></form>}
+              {detail && ["accepted", "in_progress"].includes(j.status) && (
+                <details open={detail.needsQuote && !!j.arrivedAt}><summary className="cursor-pointer text-sm font-semibold text-brand-800">{detail.needsQuote ? "Send the price for the work" : "More work than booked? Send a new price"}</summary>
+                  <form action={providerRespond} className="mt-2 space-y-2">{act("requote")}
+                    <input name="quote" type="number" min={1000} required inputMode="numeric" className="input" placeholder="New full price (UGX)" aria-label="New full price" />
+                    <input name="why" required maxLength={300} className="input" placeholder="What is it for?" aria-label="What is it for?" />
+                    <p className="text-[12px] text-stone-500">This is the whole price, with the {ugx(detail.agreed)} already agreed inside it. The customer approves it first.</p>
+                    <Submit className="btn-outline w-full" doneText="Sent">Send for approval</Submit>
+                  </form>
+                </details>
+              )}
+              {j.status === "accepted" && <details><summary className="cursor-pointer text-xs text-stone-500">Can&apos;t do it any more?</summary><form action={providerRespond} className="mt-2 space-y-2">{act("decline")}<input name="reason" required className="input" placeholder="Reason" aria-label="Reason" /><ConfirmSubmit message="Give this job up?" className="btn-outline w-full">Give the job up</ConfirmSubmit></form></details>}
+              {j.status === "quoted" && <div className="muted">Your quote of {ugx(j.quote)} is waiting for approval.</div>}
+              {j.status === "in_progress" && (
+                <form action={providerRespond} className="space-y-2">{hidden}<input type="hidden" name="action" value="done" />
+                  <label className="block"><span className="label">Final cost (UGX)</span><input name="cost" type="number" min={0} className="input" defaultValue={j.quote ?? undefined} placeholder="Optional" inputMode="numeric" /></label>
+                  <Submit className="btn-primary w-full">Mark as done</Submit>
+                </form>
+              )}
+            </div>
+          )}
+          {tasks.length > 0 && ["accepted", "quoted", "in_progress", "done"].includes(j.status) && (
+            <div className="card">
+              <div className="flex items-baseline justify-between"><div className="h2">What&apos;s being done</div><span className="text-xs text-stone-500">{tasks.filter((x) => x.done).length} of {tasks.length}</span></div>
+              <ul className="mt-3 space-y-1">
+                {tasks.map((x, i) => {
+                  const row = <><span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${x.done ? "border-brand-700 bg-brand-700 text-white" : "border-stone-300"}`}>{x.done && <Check className="h-3.5 w-3.5" />}</span><span className={`text-left text-sm ${x.done ? "text-stone-500" : "text-stone-800"}`}>{x.label}</span></>;
+                  return (
+                    <li key={i}>
+                      {mine && j.status === "in_progress"
+                        ? <form action={tickTask}>{hidden}<input type="hidden" name="i" value={i} /><input type="hidden" name="on" value={x.done ? "0" : "1"} /><button aria-pressed={x.done} className="flex w-full items-center gap-3 rounded-xl px-1 py-2 hover:bg-stone-50">{row}</button></form>
+                        : <div className="flex items-center gap-3 px-1 py-2">{row}</div>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
           <div className="card">
             <div className="h2">Details</div>
             <p className="mt-2 whitespace-pre-line text-stone-700">{j.description}</p>
@@ -136,39 +236,12 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
             <div><div className="label">Requested by</div>{r.requester}<div className="text-stone-500">{r.requesterPhone}</div></div>
             <div><div className="label">Provider</div>{r.provider || r.providerName ? <>{r.provider || r.providerName}<div className="text-stone-500">{r.providerPhone}</div></> : <span className="text-stone-400">Not assigned yet</span>}</div>
             {r.service && <div><div className="label">Service booked</div>{r.service}</div>}
-            {j.quote != null && <div><div className="label">{j.status === "done" ? "Final cost" : j.status === "quoted" ? "Quote (awaiting approval)" : "Approved quote"}</div><span className="font-semibold">{ugx(j.quote)}</span></div>}
+            {detail && <div><div className="label">What was booked</div><ul className="space-y-0.5 text-stone-600">{detail.lines.map((l) => <li key={l.label} className="flex justify-between gap-3"><span className="min-w-0">{l.label}</span><span className="shrink-0">{l.amount < 0 ? "−" : ""}{Math.abs(l.amount).toLocaleString("en-US")}</span></li>)}</ul></div>}
+            {j.repeat && <div><div className="label">Regular visit</div><span className="flex items-center gap-1.5"><RepeatIcon className="h-3.5 w-3.5 text-brand-700" /> {REPEAT[j.repeat as Repeat].label}</span></div>}
+            {j.quote != null && <div><div className="label">{j.status === "done" ? "Final cost" : j.status === "quoted" ? "Quote (awaiting approval)" : detail ? "Agreed price" : "Approved quote"}</div><span className="font-semibold">{ugx(j.quote)}</span></div>}
             {pstats?.rating && <div><div className="label">Provider rating</div><span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-gold-400 text-gold-400" /> {pstats.rating} from {pstats.ratings} job{pstats.ratings > 1 ? "s" : ""}</span></div>}
             {j.rating && <div><div className="label">Rating for this job</div><span className="text-gold-500">{"★".repeat(j.rating)}<span className="text-stone-300">{"★".repeat(5 - j.rating)}</span></span>{j.review && <div className="text-stone-500">“{j.review}”</div>}</div>}
           </div>
-
-          {canDecideQuote && (
-            <div className="card space-y-3 border-gold-200 bg-gold-50/40">
-              <div className="h2">Approve the quote?</div>
-              <p className="text-sm text-stone-600">{r.provider || r.providerName} will do this for <span className="font-semibold text-stone-900">{ugx(j.quote)}</span>. Work starts once you approve.</p>
-              <div className="grid grid-cols-2 gap-2">
-                <form action={decideQuote}>{hidden}<input type="hidden" name="decision" value="approve" /><Submit className="btn-primary w-full">Approve</Submit></form>
-                <form action={decideQuote}>{hidden}<input type="hidden" name="decision" value="reject" /><Submit className="btn-outline w-full">Ask for a new quote</Submit></form>
-              </div>
-            </div>
-          )}
-
-          {canRate && (
-            <form action={rateJob} className="card space-y-3">
-              {hidden}
-              <div className="h2">How did {r.provider || r.providerName} do?</div>
-              <div className="flex flex-row-reverse justify-end gap-1 [&>label:has(:checked)~label_svg]:fill-gold-400 [&>label:has(:checked)~label_svg]:text-gold-400">
-                {[5, 4, 3, 2, 1].map((n) => (
-                  <label key={n} className="cursor-pointer">
-                    <input type="radio" name="rating" value={n} required className="peer sr-only" aria-label={`${n} star${n > 1 ? "s" : ""}`} />
-                    <Star className="h-8 w-8 text-stone-300 transition peer-checked:fill-gold-400 peer-checked:text-gold-400" />
-                  </label>
-                ))}
-              </div>
-              <p className="-mt-1 text-[12px] text-stone-400">Tap a star (5 = excellent)</p>
-              <input name="review" className="input" placeholder="A few words (optional)" maxLength={500} />
-              <Submit className="btn-primary w-full">Submit rating</Submit>
-            </form>
-          )}
 
           {canAssign && (
             <form action={assignProvider} className="card space-y-3">
@@ -196,34 +269,11 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
             </form>
           )}
 
-          {viewer.role === "provider" && j.providerId === viewer.id && (
-            <div className="card space-y-3">
-              <div className="h2">Your response</div>
-              {j.status === "assigned" && (
-                <>
-                  <form action={providerRespond} className="space-y-2">
-                    {hidden}<input type="hidden" name="action" value="accept" />
-                    <input name="quote" type="number" min={0} className="input" placeholder="Your quote in UGX (optional)" inputMode="numeric" />
-                    <p className="text-[12px] text-stone-500">With a quote, the {j.serviceId ? "customer" : "CasaVilla office"} approves it before you start.</p>
-                    <Submit className="btn-primary w-full">Accept / send quote</Submit>
-                  </form>
-                  <form action={providerRespond} className="space-y-2">{hidden}<input type="hidden" name="action" value="decline" /><input name="reason" className="input" placeholder="Reason for declining (optional)" /><Submit className="btn-outline w-full">Decline</Submit></form>
-                </>
-              )}
-              {j.status === "accepted" && <form action={providerRespond}>{hidden}<input type="hidden" name="action" value="start" /><Submit className="btn-primary w-full">Start work</Submit></form>}
-              {j.status === "quoted" && <div className="muted">Your quote of {ugx(j.quote)} is waiting for approval.</div>}
-              {j.status === "in_progress" && (
-                <form action={providerRespond} className="space-y-2">{hidden}<input type="hidden" name="action" value="done" />
-                  <label className="block"><span className="label">Final cost (UGX)</span><input name="cost" type="number" min={0} className="input" defaultValue={j.quote ?? undefined} placeholder="Optional" inputMode="numeric" /></label>
-                  <Submit className="btn-primary w-full">Mark as done</Submit>
-                </form>
-              )}
-              {["done", "cancelled"].includes(j.status) && <div className="muted">This job is {j.status}.</div>}
-            </div>
+          {j.repeat && !["done", "cancelled"].includes(j.status) && (viewer.role === "manager" || viewer.id === j.requesterId) && (
+            <form action={stopRepeat}>{hidden}<ConfirmSubmit message="Keep this visit but book no more after it?" className="btn-outline w-full">Stop regular visits</ConfirmSubmit></form>
           )}
-
           {canCancel && !["done", "cancelled"].includes(j.status) && (
-            <form action={cancelJob}>{hidden}<ConfirmSubmit message="Cancel this request?" className="btn-ghost w-full text-maroon-600">Cancel this request</ConfirmSubmit></form>
+            <form action={cancelJob}>{hidden}<ConfirmSubmit message={j.repeat ? "Cancel this visit and the regular visits after it?" : "Cancel this request?"} className="btn-ghost w-full text-maroon-600">Cancel this request</ConfirmSubmit></form>
           )}
           {canCancel && ["done", "cancelled"].includes(j.status) && (
             <form action={reopenJob}>{hidden}<Submit className="btn-outline w-full">{j.status === "done" ? "Not fixed? Reopen" : "Reopen"}</Submit></form>

@@ -86,11 +86,11 @@ export const breadcrumbLd = (items: [string, string][]) => ({
 /** schema.org listing for a home or plot: what it is, where, and the price. */
 export function listingLd(o: {
   path: string; name: string; description?: string | null; image?: string | null; type: "Apartment" | "House" | "Accommodation" | "Residence" | "Landform";
-  price: number; per?: "MON" | "DAY" | null; rooms?: number | null; bathrooms?: number | null; sizeSqm?: number | null;
+  price: number; currency?: "UGX" | "USD"; per?: "MON" | "DAY" | null; rooms?: number | null; bathrooms?: number | null; sizeSqm?: number | null;
   address: string; lat?: number | null; lng?: number | null; amenities?: string[]; available?: boolean; datePosted?: Date | null;
 }) {
   const offer = {
-    "@type": "Offer", price: o.price, priceCurrency: "UGX", url: abs(o.path),
+    "@type": "Offer", price: o.price, priceCurrency: o.currency ?? "UGX", url: abs(o.path),
     availability: o.available === false ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
     ...(o.per ? { priceSpecification: { "@type": "UnitPriceSpecification", price: o.price, priceCurrency: "UGX", unitCode: o.per, referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: o.per } } } : {}),
     seller: { "@id": ORG_ID },

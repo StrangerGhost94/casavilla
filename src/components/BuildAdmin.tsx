@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/db";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { BUILD_KINDS, PLAN_STYLES, PLAN_STYLE_KEYS, PLOT, PROJECT_KINDS, REQUEST_STATUS, REQUEST_STATUS_KEYS, TIMELINE, buildCost, planFacts, type BuildKind, type PlanStyle, type ProjectKind } from "@/lib/build";
-import { fullUgx, shortUgx } from "@/lib/sales";
+import { askShort, fullUgx, shortUgx } from "@/lib/sales";
 import { planHref, saleHref } from "@/lib/seo";
 import { Badge, Empty, Field, PageHeader } from "./ui";
 import { ConfirmSubmit, Submit } from "./client";
@@ -110,7 +110,7 @@ export async function RequestDetail({ id }: { id: number }) {
       {(r.plan || r.saleListing) && (
         <div className="card space-y-1 text-sm">
           {r.plan && <div>House plan: <Link href={planHref(r.plan)} className="link">{r.plan.title}</Link> <span className="text-stone-500">· {shortUgx(r.plan.price)}{buildCost(r.plan) ? ` · build ${buildCost(r.plan)}` : ""}</span></div>}
-          {r.saleListing && <div>Plot for sale: <Link href={saleHref(r.saleListing)} className="link">{r.saleListing.title}</Link> <span className="text-stone-500">· {shortUgx(r.saleListing.price)} · {r.saleListing.status}</span></div>}
+          {r.saleListing && <div>Plot for sale: <Link href={saleHref(r.saleListing)} className="link">{r.saleListing.title}</Link> <span className="text-stone-500">· {askShort(r.saleListing)} · {r.saleListing.status}</span></div>}
         </div>
       )}
       <div className="card space-y-1 text-sm">

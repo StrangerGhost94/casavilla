@@ -18,7 +18,7 @@ import { waLink } from "@/lib/social";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Land, Plots & Houses for Sale in Uganda",
-  description: "Land, plots, farms, houses and commercial buildings for sale in Kampala, Wakiso, Mukono and across Uganda. Every listing reviewed by CasaVilla; land titles checked on request.",
+  description: "Land, plots, farms, houses and commercial buildings for sale in Kampala, Wakiso, Mukono and across Uganda. Listed by CasaVilla and agents it has approved; land titles checked on request.",
   alternates: { canonical: "/sale" },
 };
 
@@ -50,7 +50,7 @@ export default async function ForSale({ searchParams }: { searchParams: Promise<
 
   return (
     <main>
-      <SearchBand title="Land & property for sale" text="Plots, farms, homes and buildings, reviewed by CasaVilla before they appear.">
+      <SearchBand title="Land & property for sale" text="Plots, farms, homes and buildings from CasaVilla and the agents it has approved.">
         <form className="flex gap-2 rounded-2xl bg-white p-1.5 shadow-float">
           {Object.entries(keep).filter(([k, v]) => k !== "q" && v).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
           <Search className="ml-2.5 h-5 w-5 shrink-0 self-center text-stone-400" />
@@ -58,7 +58,7 @@ export default async function ForSale({ searchParams }: { searchParams: Promise<
           <button className="btn-primary shrink-0 px-4 py-2">Search</button>
         </form>
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/80">
-          <li className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-gold-300" /> Every listing reviewed</li>
+          <li className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-gold-300" /> Agents checked by CasaVilla</li>
           <li className="flex items-center gap-1.5"><FileCheck2 className="h-3.5 w-3.5 text-gold-300" /> Land titles checked on request</li>
         </ul>
       </SearchBand>

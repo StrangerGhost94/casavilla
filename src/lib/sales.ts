@@ -36,7 +36,7 @@ export const SALE_FEATURES = [
 ] as const;
 
 export const STATUS: Record<string, { label: string; tone: "green" | "gold" | "gray" | "red" | "blue" }> = {
-  pending: { label: "Waiting for review", tone: "gold" }, active: { label: "Live", tone: "green" }, under_offer: { label: "Under offer", tone: "blue" },
+  pending: { label: "Not live yet", tone: "gold" }, active: { label: "Live", tone: "green" }, under_offer: { label: "Under offer", tone: "blue" },
   sold: { label: "Sold", tone: "gray" }, withdrawn: { label: "Withdrawn", tone: "gray" }, rejected: { label: "Needs changes", tone: "red" },
   expired: { label: "Expired — renew it", tone: "gray" },
 };
@@ -56,6 +56,24 @@ export function shortUgx(n: number) {
   return `UGX ${n}`;
 }
 export const fullUgx = (n: number) => `UGX ${Math.round(n).toLocaleString("en-US")}`;
+
+/** US$85,000 · US$1.25M */
+export const fullUsd = (n: number) => `US$${Math.round(n).toLocaleString("en-US")}`;
+export const shortUsd = (n: number) => (n >= 1e6 ? `US$${Math.round(n / 1e4) / 100}M` : fullUsd(n));
+type Priced = { price: number; usdPrice?: number | null };
+/** The asking price in the currency the seller chose. */
+export const askShort = (l: Priced) => (l.usdPrice ? shortUsd(l.usdPrice) : shortUgx(l.price));
+export const askFull = (l: Priced) => (l.usdPrice ? fullUsd(l.usdPrice) : fullUgx(l.price));
+
+/** What an agent's listing still needs before it can go public. Empty = ready. */
+export function agentNeeds(l: { held: boolean; mandateFileId: number | null; photos: number; ownerStatus: string }) {
+  return [
+    ...(l.held ? ["CasaVilla to check it again"] : []),
+    ...(l.ownerStatus !== "active" ? ["CasaVilla to approve your agent account"] : []),
+    ...(l.photos < 1 ? ["At least one photo"] : []),
+    ...(!l.mandateFileId ? ["The owner's signed authority to sell"] : []),
+  ];
+}
 
 export function sizeText(l: { sizeValue: number | null; sizeUnit: string | null; plotDims: string | null }) {
   const parts: string[] = [];

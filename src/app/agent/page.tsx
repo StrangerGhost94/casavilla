@@ -55,14 +55,14 @@ export default async function AgentHome() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Link href="/agent/sale" className="card"><div className="text-2xl font-bold text-brand-950">{n("active") + n("under_offer")}</div><div className="text-xs text-stone-500">Listings live</div></Link>
-        <Link href="/agent/sale" className="card"><div className="text-2xl font-bold text-brand-950">{n("pending")}</div><div className="text-xs text-stone-500">Waiting for review</div></Link>
+        <Link href="/agent/sale" className="card"><div className="text-2xl font-bold text-brand-950">{n("pending")}</div><div className="text-xs text-stone-500">Not live yet</div></Link>
         <Link href="/agent/properties" className="card"><div className="text-2xl font-bold text-brand-950">{props}</div><div className="text-xs text-stone-500">Short-stay properties</div></Link>
         <Link href="/agent/bookings" className="card"><div className="flex h-8 items-center truncate text-base font-bold text-brand-950 sm:text-xl">{ugx(bookings._sum.total ?? 0)}</div><div className="text-xs text-stone-500">{bookings._count} booking{bookings._count === 1 ? "" : "s"} this month</div></Link>
       </div>
 
       <TodoList rows={[
         { href: "/agent/sale", count: n("rejected"), label: "Listings CasaVilla sent back for changes", tone: "red" },
-        { href: "/agent/sale", count: noMandate, label: "Listings waiting for the owner's authority to sell", tone: "gold" },
+        { href: "/agent/sale", count: noMandate, label: "Listings that need the owner's authority to sell before you can publish", tone: "gold" },
         { href: "/agent/sale", count: expiring + n("expired"), label: "Listings expiring or expired — renew them", tone: "gold" },
         { href: "/agent/properties", count: unverified, label: "Properties waiting for CasaVilla to visit & verify", tone: "blue" },
       ]} />

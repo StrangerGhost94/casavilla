@@ -7,9 +7,14 @@ import { notify } from "@/lib/notify";
 import { ugx } from "@/lib/format";
 import { fail } from "@/lib/flash";
 import { audit } from "@/lib/audit";
-import { id, int, text } from "@/lib/validate";
+import { date, id, int, oneOf, text } from "@/lib/validate";
+import { kampalaToday, fmtDate } from "@/lib/format";
+import { hasPrices, priceJob, readChoices, slotsLeft, SLOT, type PriceDetail, type Pricing, type Slot } from "@/lib/service-pricing";
 
-/** Any signed-in tenant or manager can book a provider's service directly. */
+/**
+ * Any signed-in tenant or manager can book a provider's service directly. When the provider has set prices, the total is
+ * worked out here again from their price list: what the page showed is only used to notice that a price has changed.
+ */
 export async function bookService(fd: FormData) {
   const u = await requireUser("tenant", "manager");
   const svc = await db.service.findUnique({ where: { id: id(fd, "serviceId") }, include: { provider: { select: { status: true } } } });
@@ -23,17 +28,32 @@ export async function bookService(fd: FormData) {
     const l = await db.lease.findFirst({ where: { tenantId: u.id, status: "active" }, include: { unit: { include: { property: { select: { locationId: true } } } } } });
     if (l) { unitId = l.unitId; landlordId = l.landlordId; propertyId = l.unit.propertyId; locationId = l.unit.property.locationId ?? locationId; }
   }
-  const recent = await db.job.findFirst({ where: { requesterId: u.id, serviceId: svc.id, status: { in: ["assigned", "quoted", "accepted", "in_progress"] }, createdAt: { gt: new Date(Date.now() - 86400000) } } });
+  const today = kampalaToday(), day = await date(fd, "day", "a day", true);
+  const slot = day ? await oneOf(fd, "slot", Object.keys(SLOT) as Slot[], "time of day", "morning") : null;
+  if (day && (day < today || day > new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10))) return fail("Choose a day from today to three months ahead");
+  if (day && slot && !slotsLeft(day === today).includes(slot)) return fail("That time today has passed. Choose a later time or another day");
+  const scheduledFor = day ? new Date(`${day}T00:00:00Z`) : null;
+  const pricing = svc.pricing as Pricing | null;
+  let priced: { quote: number; priceDetail: PriceDetail; tasks: { label: string; done: boolean }[]; repeat: string | null } | null = null;
+  if (hasPrices(svc.category, pricing)) {
+    if (!day || !slot) return fail("Choose the day you want the visit");
+    const choices = readChoices(String(fd.get("choices") ?? ""));
+    const r = priceJob(svc.category, pricing, choices, { sameDay: day === today, slot });
+    if (!r.ok) return fail(r.error);
+    if (Number(fd.get("shown")) !== r.total) return fail(`The price is now ${ugx(r.total)}. Please check it and book again`);
+    priced = { quote: r.total, priceDetail: { choices, pricing, lines: r.lines, agreed: r.total, needsQuote: r.needsQuote }, tasks: r.work.map((label) => ({ label, done: false })), repeat: choices.repeat ?? null };
+  }
+  const recent = await db.job.findFirst({ where: { requesterId: u.id, serviceId: svc.id, scheduledFor, status: { in: ["assigned", "quoted", "accepted", "in_progress"] }, createdAt: { gt: new Date(Date.now() - 86400000) } } });
   const base = `/${u.role}/${u.role === "manager" ? "jobs" : "requests"}`;
   if (recent) redirect(`${base}/${recent.id}`);
   const job = await db.job.create({
     data: {
       requesterId: u.id, providerId: svc.providerId, serviceId: svc.id, category: svc.category,
-      title: svc.title, description, propertyId, unitId, landlordId, locationId, status: "assigned", assignedAt: new Date(),
-      notes: { create: { authorId: u.id, body: `${u.name} booked ${svc.title}${svc.priceFrom ? ` (from ${ugx(svc.priceFrom)})` : ""}`, system: true } },
+      title: svc.title, description, propertyId, unitId, landlordId, locationId, status: "assigned", assignedAt: new Date(), scheduledFor, slot, ...(priced ?? {}),
+      notes: { create: { authorId: u.id, body: `${u.name} booked ${svc.title}${priced ? ` for ${ugx(priced.quote)}` : svc.priceFrom ? ` (from ${ugx(svc.priceFrom)})` : ""}${day && slot ? `, ${fmtDate(day)}, ${SLOT[slot].toLowerCase()}` : ""}`, system: true } },
     },
   });
-  await notify(svc.providerId, `New booking from ${u.name}: ${svc.title}. Accept it and send your quote.`, `/provider/jobs/${job.id}`, { important: true });
+  await notify(svc.providerId, `New booking from ${u.name}: ${svc.title}${day ? `, ${fmtDate(day)}` : ""}. ${priced ? `${ugx(priced.quote)}. Please accept or decline.` : "Accept it and send your quote."}`, `/provider/jobs/${job.id}`, { important: true });
   await audit(u.id, "job.booked", "job", job.id, svc.title);
   redirect(`${base}/${job.id}`);
 }

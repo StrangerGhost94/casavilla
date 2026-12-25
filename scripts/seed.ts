@@ -100,9 +100,9 @@ async function main() {
     if (c.lease.tenantId === david.id && c.period === "DEPOSIT") await pay(c, c.amount, "cash", 30);
   }
 
-  const cleaning = await prisma.service.create({ data: { providerId: sparkle.id, category: "Cleaning", title: "Move-in / move-out deep clean", description: "Whole unit including windows, kitchen degreasing and bathrooms.", priceFrom: 150_000 } });
+  const cleaning = await prisma.service.create({ data: { providerId: sparkle.id, category: "Cleaning", title: "Move-in / move-out deep clean", description: "Whole unit including windows, kitchen degreasing and bathrooms.", priceFrom: 60_000, pricing: { base: { b1: 60_000, b2: 90_000, b3: 130_000 }, addons: { oven: 20_000, fridge: 10_000, laundry: 25_000, windows: 20_000 }, counts: { bath: 15_000 }, pct: { deep: 40, move: 30, sameday: 20 }, off: { weekly: 15, biweekly: 10 } } } });
   await prisma.service.createMany({ data: [
-    { providerId: fixit.id, category: "Plumbing", title: "Leak & blocked drain repair", description: "Sinks, toilets, showers, tanks and pipes.", priceFrom: 50_000 },
+    { providerId: fixit.id, category: "Plumbing", title: "Leak & blocked drain repair", description: "Sinks, toilets, showers, tanks and pipes.", priceFrom: 20_000, pricing: { base: { leak: 40_000, drain: 50_000, toilet: 60_000, tap: 30_000 }, callout: 20_000, addons: {}, counts: {}, pct: { sameday: 20, evening: 25 }, off: {} } },
     { providerId: fixit.id, category: "Electrical", title: "Wiring, sockets & Yaka meter faults", priceFrom: 60_000 },
     { providerId: sparkle.id, category: "Pest control", title: "Fumigation (cockroaches, bedbugs, termites)", priceFrom: 120_000 },
   ] });

@@ -25,7 +25,7 @@ export default function Terms() {
       <Section title="Listings">
         <ul>
           <li>Only list a property, plot or unit you own or are allowed to let or sell, and describe it honestly, with real photos and prices.</li>
-          <li>CasaVilla reviews listings and may change, hide or remove any listing.</li>
+          <li>Approved agents publish their own listings. CasaVilla may check, change, hide or remove any listing.</li>
           <li>“Verified” means someone from CasaVilla visited the property and checked that the landlord owns it. It is not a survey or a guarantee of condition.</li>
         </ul>
       </Section>

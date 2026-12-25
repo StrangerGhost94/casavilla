@@ -31,7 +31,7 @@ export function ServicesTop({ q, keep = {}, category, counts, href = (patch) => 
 
       <div className="mx-auto max-w-6xl px-4 pt-5">
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-11">
-          {SERVICE_CATEGORIES.map((c) => <CategoryTile key={c} c={c} n={count(c)} on={category === c} href={href({ category: category === c ? undefined : c })} />)}
+          {SERVICE_CATEGORIES.map((c) => <CategoryTile key={c} c={c} n={count(c)} on={category === c} href={href({ category: category === c ? undefined : c, job: undefined })} />)}
         </div>
 
         {/* Construction and house plans are CasaVilla's own service; interiors and materials stay with providers and the shop */}
@@ -48,7 +48,7 @@ export function ServicesTop({ q, keep = {}, category, counts, href = (patch) => 
           <div className="flex flex-col gap-2 rounded-3xl border border-stone-200/70 bg-white p-4 shadow-card">
             <div className="text-sm font-bold text-brand-950">Fit-out</div>
             <div className="grid grid-cols-2 gap-2">
-              {BUILD_CATEGORIES.map((c) => <CategoryTile key={c} c={c} n={count(c)} on={category === c} href={href({ category: category === c ? undefined : c })} />)}
+              {BUILD_CATEGORIES.map((c) => <CategoryTile key={c} c={c} n={count(c)} on={category === c} href={href({ category: category === c ? undefined : c, job: undefined })} />)}
               <Link href="/shop?sec=Building%20materials" className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-stone-300 px-1 py-3 text-center text-[12px] font-semibold text-stone-600 hover:border-brand-300">Building materials<span className="text-[11px] font-normal text-stone-400">in the shop</span></Link>
             </div>
           </div>

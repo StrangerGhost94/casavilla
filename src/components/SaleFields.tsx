@@ -1,19 +1,42 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Building, Building2, Home, Store, Trees } from "lucide-react";
-import { KIND, SALE_FEATURES, SALE_KINDS, SIZE_UNIT, SIZE_UNITS, TENURE, TENURES, TITLE, TITLE_STATUSES, shortUgx, toAcres, type SaleKind } from "@/lib/sales";
+import { KIND, SALE_FEATURES, SALE_KINDS, SIZE_UNIT, SIZE_UNITS, TENURE, TENURES, TITLE, TITLE_STATUSES, fullUsd, shortUgx, toAcres, type SaleKind } from "@/lib/sales";
 
 type Defaults = {
-  kind?: string; title?: string; price?: number; negotiable?: boolean; sizeValue?: number | null; sizeUnit?: string | null; plotDims?: string | null;
+  kind?: string; title?: string; price?: number; usdPrice?: number | null; negotiable?: boolean; sizeValue?: number | null; sizeUnit?: string | null; plotDims?: string | null;
   bedrooms?: number | null; bathrooms?: number | null; tenure?: string | null; titleStatus?: string; features?: string[]; description?: string | null;
 };
 const ICON: Record<SaleKind, typeof Home> = { land: Trees, house: Home, apartment: Building2, commercial: Store, farm: Building };
 
+const commas = (v: string) => { const n = v.replace(/\D/g, ""); return n ? Number(n).toLocaleString("en-US") : ""; };
+
+/** A price in shillings or US dollars, with the other currency shown underneath. */
+export function CurrencyInput({ name, label, amount, usd: start = false, rate }: { name: string; label: string; amount?: number | null; usd?: boolean; rate: number }) {
+  const [usd, setUsd] = useState(start);
+  const [price, setPrice] = useState(amount ? commas(String(Math.round(amount))) : "");
+  const n = Number(price.replace(/,/g, ""));
+  return (
+    <div className="min-w-0">
+      <span className="label" id={`${name}-l`}>{label}</span>
+      <div className="flex gap-2">
+        <div className="flex shrink-0 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
+          {([["UGX", false], ["USD", true]] as const).map(([c, v]) => (
+            <label key={c} className={`flex cursor-pointer items-center rounded-lg px-3 ${usd === v ? "tab-on bg-white text-brand-900 shadow-card" : "text-stone-500"}`}>
+              <input type="radio" name="currency" value={c} checked={usd === v} onChange={() => setUsd(v)} className="sr-only" />{c}
+            </label>
+          ))}
+        </div>
+        <input name={name} aria-labelledby={`${name}-l`} required inputMode="numeric" value={price} onChange={(e) => setPrice(commas(e.target.value))} className="input min-w-0 flex-1 text-lg font-semibold" placeholder={usd ? "e.g. 85,000" : "e.g. 85,000,000"} />
+      </div>
+      {n > 0 && <span className="mt-1 block text-xs text-stone-500">{usd ? `About ${shortUgx(n * rate)} today` : n >= 100_000 ? `${shortUgx(n)} · about ${fullUsd(n / rate)} today` : ""}</span>}
+    </div>
+  );
+}
+
 /** Step 1: what is it and what does it cost. */
-export function SaleBasics({ d }: { d: Defaults }) {
+export function SaleBasics({ d, rate }: { d: Defaults; rate: number }) {
   const [kind, setKind] = useState<string>(d.kind ?? "land");
-  const [price, setPrice] = useState<string>(d.price ? String(d.price) : "");
-  const n = Number(price.replace(/[,\s]/g, ""));
   return (
     <div className="space-y-4">
       <div>
@@ -34,10 +57,7 @@ export function SaleBasics({ d }: { d: Defaults }) {
         <input name="title" required maxLength={100} defaultValue={d.title} className="input"
           placeholder={kind === "land" ? "e.g. 50 × 100 ft plot with title, Kira – Namugongo" : kind === "farm" ? "e.g. 10 acres of farmland near Mukono" : "e.g. 4-bedroom house with boys' quarters, Muyenga"} />
       </label>
-      <label className="block"><span className="label">Asking price (UGX)</span>
-        <input name="price" required inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d,]/g, ""))} className="input text-lg font-semibold" placeholder="e.g. 85,000,000" />
-        {n >= 100000 && <span className="mt-1 block text-xs text-stone-500">{shortUgx(n)} · UGX {n.toLocaleString("en-US")}</span>}
-      </label>
+      <CurrencyInput name="price" label="Asking price" amount={d.usdPrice ?? d.price} usd={!!d.usdPrice} rate={rate} />
       <label className="flex items-center gap-2 text-sm text-stone-700"><input type="checkbox" name="negotiable" defaultChecked={d.negotiable ?? true} className="h-4 w-4 accent-brand-700" /> Price is negotiable</label>
     </div>
   );

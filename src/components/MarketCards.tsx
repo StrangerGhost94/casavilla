@@ -21,16 +21,17 @@ export function Stars({ rating, count, className = "" }: { rating: number | null
 
 export type ProviderRow = { id: number; name: string; area: string | null; bio: string | null; categories: Set<string>; from: number | null; jobsDone: number; ratings: number; rating: number | null };
 
-export function ProviderCard({ p }: { p: ProviderRow }) {
+export function ProviderCard({ p, job }: { p: ProviderRow; job?: { price: number | null; href: string; badge?: string } }) {
   const cats = [...p.categories];
   return (
-    <Link href={providerHref(p)} className="card group flex min-w-0 flex-col gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-float">
+    <Link href={job?.href ?? providerHref(p)} className="card group flex min-w-0 flex-col gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-float">
       <div className="flex items-start gap-3.5">
         <div className="relative shrink-0">
           <Avatar name={p.name} className="h-14 w-14 text-base" />
           <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white"><BadgeCheck className="h-4 w-4 text-brand-600" /></span>
         </div>
         <div className="min-w-0 flex-1">
+          {job?.badge && <span className="pill mb-1 bg-gold-100 text-gold-700">{job.badge}</span>}
           <div className="truncate font-semibold text-brand-950 group-hover:underline">{p.name}</div>
           <Stars rating={p.rating} count={p.ratings} className="mt-0.5" />
           <div className="mt-0.5 flex items-center gap-1 truncate text-xs text-stone-500"><MapPin className="h-3.5 w-3.5 shrink-0" /> {p.area || "Kampala"}</div>
@@ -44,7 +45,7 @@ export function ProviderCard({ p }: { p: ProviderRow }) {
       </div>
       <div className="mt-auto flex items-center justify-between border-t border-stone-100 pt-3 text-xs">
         <span className="text-stone-500">{p.jobsDone ? `${p.jobsDone} job${p.jobsDone === 1 ? "" : "s"} done` : "Vetted by CasaVilla"}</span>
-        {p.from != null ? <span className="font-semibold text-stone-800">From {ugx(p.from)}</span> : <span className="font-semibold text-brand-700">Get a quote</span>}
+        {job?.price ? <span className="text-sm font-bold text-brand-900">{ugx(job.price)}</span> : job ? <span className="font-semibold text-brand-700">Ask for a quote</span> : p.from != null ? <span className="font-semibold text-stone-800">From {ugx(p.from)}</span> : <span className="font-semibold text-brand-700">Get a quote</span>}
       </div>
     </Link>
   );

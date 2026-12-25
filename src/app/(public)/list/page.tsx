@@ -22,7 +22,7 @@ export default async function List() {
   const to = (path: string, role = "landlord") => (owner ? `/${u!.role}${path}` : other ? ask(path.startsWith("/sale") ? "sell land or a property" : "rent out a property") : `/register?role=${role}&next=/landlord`);
   const options = [
     { href: to("/properties/new"), icon: KeyRound, tone: "bg-gold-400 text-brand-950", title: "Rent out a property", body: "Houses, apartments or rooms. CasaVilla finds tenants, collects rent and handles repairs. You see the money come in." },
-    { href: to("/sale/new"), icon: Trees, tone: "bg-brand-800 text-gold-300", title: "Sell land or a property", body: "Plots, farms, houses or buildings. Reviewed by CasaVilla, with title verification for buyers." },
+    { href: to("/sale/new"), icon: Trees, tone: "bg-brand-800 text-gold-300", title: "Sell land or a property", body: "Plots, farms, houses or buildings. With title verification for buyers." },
     { href: u?.role === "provider" ? "/provider/services" : other ? ask("offer my services") : "/register?role=provider", icon: Wrench, tone: "bg-brand-50 text-brand-700", title: "Offer a service", body: "Plumbing, cleaning, painting, security… get hired by landlords and tenants." },
   ];
   return (

@@ -2,9 +2,9 @@
 export const JOB_FLOW: Record<string, string[]> = {
   open: ["assigned", "cancelled"],
   assigned: ["assigned", "quoted", "accepted", "open", "cancelled"],
-  quoted: ["assigned", "accepted", "cancelled"],
-  accepted: ["assigned", "in_progress", "cancelled"],
-  in_progress: ["assigned", "done", "cancelled"],
+  quoted: ["assigned", "accepted", "in_progress", "cancelled"],
+  accepted: ["assigned", "quoted", "open", "in_progress", "cancelled"],
+  in_progress: ["assigned", "quoted", "done", "cancelled"],
   done: ["open", "assigned"],
   cancelled: ["open", "assigned"],
 };

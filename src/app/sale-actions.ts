@@ -12,7 +12,9 @@ import { saveUpload } from "@/lib/uploads";
 import { normalizePhone, kampalaToday, isUgPhone } from "@/lib/format";
 import { placeLine, readPlace } from "@/lib/geo-form";
 import { id, num, oneOf, reqText, text } from "@/lib/validate";
-import { AGENT_LISTING_DAYS, REPORT_REASONS, SALE_FEATURES, SALE_KINDS, SIZE_UNITS, TENURES, TITLE_STATUSES } from "@/lib/sales";
+import { usdRate } from "@/lib/fx";
+import { twins } from "@/lib/sale-twins";
+import { AGENT_LISTING_DAYS, agentNeeds, askFull, fullUgx, fullUsd, REPORT_REASONS, SALE_FEATURES, SALE_KINDS, SIZE_UNITS, TENURES, TITLE_STATUSES } from "@/lib/sales";
 
 const refresh = () => revalidatePath("/", "layout");
 const base = (u: User) => `/${u.role}/sale`;
@@ -26,7 +28,18 @@ async function ownedListing(u: User, listingId: number) {
 
 const inDays = (n: number) => new Date(Date.now() + n * 86400000);
 
-/** Create or edit a listing. An agent's new or edited listing waits for CasaVilla's review; the office's goes live. */
+/** A price typed in shillings or US dollars → its shilling value, and the dollars when dollars were chosen. */
+async function readPrice(fd: FormData, key: string, label: string) {
+  const v = num(fd, key), usd = fd.get("currency") === "USD";
+  const ugx = v && usd ? v * (await usdRate()).ugx : v;
+  if (!v || !ugx || !Number.isFinite(ugx) || ugx < 100_000 || ugx > 1e13) return fail(`Enter ${label} in ${usd ? "US dollars" : "UGX"}`);
+  return { ugx: Math.round(ugx), usd: usd ? Math.round(v) : null };
+}
+
+/**
+ * Create or edit a listing. The office's goes live at once. An approved agent publishes their own (publishAgentSale) once
+ * the photos and the owner's authority are in; the office is told and can take it down.
+ */
 export async function saveSaleListing(fd: FormData) {
   const u = await requireUser("manager", "agent");
   const existing = id(fd) ? await ownedListing(u, id(fd)) : null;
@@ -34,8 +47,7 @@ export async function saveSaleListing(fd: FormData) {
   const title = await reqText(fd, "title", "a headline", { max: 100 });
   const description = await text(fd, "description", "the description", { optional: true, max: 5000 });
   const videoUrl = await readVideoUrl(fd);
-  const price = num(fd, "price");
-  if (!price || !Number.isFinite(price) || price < 100_000 || price > 1e13) return fail("Enter the asking price in UGX");
+  const price = await readPrice(fd, "price", "the asking price");
   const sizeValue = num(fd, "sizeValue");
   if (sizeValue != null && (!Number.isFinite(sizeValue) || sizeValue <= 0 || sizeValue > 1e7)) return fail("Check the size");
   const sizeUnit = sizeValue != null ? await oneOf(fd, "sizeUnit", SIZE_UNITS, "the size unit") : null;
@@ -53,16 +65,18 @@ export async function saveSaleListing(fd: FormData) {
   const { building: _building, ...spot } = place; // sale listings keep estate/street/plot/landmark, not a building name
   void _building;
   const data = {
-    kind, title, description: description || null, videoUrl, price: Math.round(price), negotiable: fd.get("negotiable") === "on",
+    kind, title, description: description || null, videoUrl, price: price.ugx, usdPrice: price.usd, negotiable: fd.get("negotiable") === "on",
     sizeValue, sizeUnit, plotDims: plotDims || null, bedrooms, bathrooms, tenure, titleStatus, features, location, ...spot,
   };
   if (existing) {
-    // Changing the title status after CasaVilla verified it means it has to be checked again.
-    const reverify = existing.titleVerified && existing.titleStatus !== titleStatus;
-    // An agent's changes to a live listing are checked again before the public sees them.
-    const recheck = existing.status === "rejected" || (u.role === "agent" && ["active", "under_offer"].includes(existing.status));
+    // "Title verified" is about one piece of land: when its title, kind, size or place changes, CasaVilla checks it again.
+    const same = (["titleStatus", "tenure", "kind", "sizeValue", "sizeUnit", "plotDims", "locationId", "plot"] as const).every((k) => (existing[k] ?? null) === ((data as Record<string, unknown>)[k] ?? null));
+    const reverify = existing.titleVerified && !same && (u.role === "agent" || existing.titleStatus !== titleStatus);
+    // One the office sent back goes to the office again.
+    const recheck = existing.status === "rejected";
     await db.saleListing.update({ where: { id: existing.id }, data: { ...data, ...(reverify ? { titleVerified: false } : {}), ...(recheck ? { status: "pending", reviewNote: null } : {}) } });
     if (recheck) await notifyManagers(`Sale listing updated for review: ${title}`, `/manager/sale/${existing.id}`);
+    else if (u.role === "agent" && ["active", "under_offer"].includes(existing.status)) await notifyManagers(`Agent ${u.name} changed a live listing: ${title}${reverify ? ". The “Title verified” badge came off; check the title again" : ""}`, `/manager/sale/${existing.id}`);
     await audit(u.id, "sale.updated", "sale", existing.id, title);
     refresh();
     redirect(`${base(u)}/${existing.id}`);
@@ -70,9 +84,29 @@ export async function saveSaleListing(fd: FormData) {
   const auto = u.role === "manager";
   const l = await db.saleListing.create({ data: { ...data, ownerId: u.id, status: auto ? "active" : "pending", publishedAt: auto ? new Date() : null } });
   await audit(u.id, "sale.created", "sale", l.id, `${title} — ${location}`);
-  if (!auto) await notifyManagers(`New listing for sale to review: ${title} (${location})`, `/manager/sale/${l.id}`);
   refresh();
   redirect(`${base(u)}/${l.id}?new=1`);
+}
+
+/** An approved agent puts their own listing live. No review first, but every safeguard is checked here again. */
+export async function publishAgentSale(fd: FormData) {
+  const u = await requireUser("agent");
+  const l = await ownedListing(u, id(fd));
+  if (fd.get("confirm") !== "on") return fail("Tick the box to confirm the listing is true");
+  await publishFor(u, l.id);
+  refresh();
+}
+
+async function publishFor(u: User, listingId: number) {
+  const l = await db.saleListing.findUniqueOrThrow({ where: { id: listingId }, include: { _count: { select: { photos: true } } } });
+  if (l.status !== "pending") return fail("This listing can't be published right now");
+  const needs = agentNeeds({ held: l.held, mandateFileId: l.mandateFileId, photos: l._count.photos, ownerStatus: u.status });
+  if (needs.length) return fail(`Before it can go live it needs: ${needs.join("; ").toLowerCase().replace(/casavilla/g, "CasaVilla")}`);
+  const done = await db.saleListing.updateMany({ where: { id: l.id, status: "pending", held: false, mandateFileId: { not: null } }, data: { reviewNote: null, status: "active", publishedAt: l.publishedAt ?? new Date(), expiresAt: inDays(AGENT_LISTING_DAYS), soldAt: null } });
+  if (!done.count) return fail("This listing just changed. Please look at it again");
+  await audit(u.id, "sale.published", "sale", l.id, `${l.title}: published by the agent, who confirmed the owner agreed and the details are true`);
+  const twin = await db.saleListing.count({ where: twins(l) });
+  await notifyManagers(`Agent ${u.name} published: ${l.title} (${l.location}), ${askFull(l)}.${twin ? " It may be a duplicate of another listing; please check it." : ""}`, `/manager/sale/${l.id}`, undefined, { important: twin > 0 });
 }
 
 /** Owner: mark under offer / sold / withdrawn, or put back on the market. */
@@ -86,15 +120,17 @@ export async function setSaleStatus(fd: FormData) {
   if (!allowed[l.status]?.includes(to)) return fail("That change isn't possible right now");
   // A sale by an agent is recorded by the office with the price, so CasaVilla's commission is right.
   if (to === "sold" && (u.role === "agent" || (await isAgentListing(l.ownerId)))) return fail(u.role === "agent" ? "Tell the CasaVilla office it sold; they record the price" : "Use “Record the sale” and enter the price");
-  // Back on the market after being withdrawn or sold: a landlord's listing is reviewed again.
+  // Back on the market: the agent publishes it again; one that was recorded as sold goes through the office.
   const status = to === "active" && ["withdrawn", "sold", "expired"].includes(l.status) && u.role !== "manager" ? "pending" : to;
-  await db.saleListing.update({ where: { id: l.id }, data: { status, soldAt: to === "sold" ? new Date() : status === "active" || status === "pending" ? null : l.soldAt } });
-  if (status === "pending") await notifyManagers(`Listing back for review: ${l.title}`, `/manager/sale/${l.id}`);
+  const held = status === "pending" && l.status === "sold" ? true : u.role === "manager" && status === "active" ? false : l.held;
+  const renew = u.role === "manager" && status === "active" && l.status !== "under_offer" && (await isAgentListing(l.ownerId)) ? { expiresAt: inDays(AGENT_LISTING_DAYS) } : {};
+  await db.saleListing.update({ where: { id: l.id }, data: { status, held, ...renew, soldAt: to === "sold" ? new Date() : status === "active" || status === "pending" ? null : l.soldAt } });
+  if (status === "pending" && held) await notifyManagers(`Listing back for review: ${l.title}`, `/manager/sale/${l.id}`);
   await audit(u.id, `sale.${status}`, "sale", l.id, l.title);
   refresh();
 }
 
-/** CasaVilla: publish or send back with a note. */
+/** CasaVilla: publish, or send back / take down with a note. An agent's listing that was sent back needs the office to go live again. */
 export async function reviewSale(fd: FormData) {
   const u = await requireUser("manager");
   const l = await db.saleListing.findUnique({ where: { id: id(fd) }, include: { photos: { select: { id: true } } } });
@@ -108,12 +144,13 @@ export async function reviewSale(fd: FormData) {
     const agent = owner?.role === "agent";
     if (agent && owner.status !== "active") return fail("Approve the agent first (People & approvals)");
     if (agent && !l.mandateFileId) return fail("The agent must upload the owner's written authority to sell first");
-    await db.saleListing.update({ where: { id: l.id }, data: { status: "active", reviewNote: null, publishedAt: l.publishedAt ?? new Date(), ...(agent ? { expiresAt: inDays(AGENT_LISTING_DAYS) } : {}) } });
+    await db.saleListing.update({ where: { id: l.id }, data: { status: "active", held: false, reviewNote: null, publishedAt: l.publishedAt ?? new Date(), ...(agent ? { expiresAt: inDays(AGENT_LISTING_DAYS) } : {}) } });
     await notify(l.ownerId, `Your listing "${l.title}" is now live on CasaVilla.`, `/sale/${l.id}`);
   } else {
+    if (!["pending", "active", "under_offer"].includes(l.status)) return fail("This listing isn't live or waiting");
     const note = await reqText(fd, "note", "what needs changing", { max: 500 });
-    await db.saleListing.update({ where: { id: l.id }, data: { status: "rejected", reviewNote: note } });
-    await notify(l.ownerId, `Your listing "${l.title}" needs changes: ${note}`, `/sale/${l.id}`);
+    await db.saleListing.update({ where: { id: l.id }, data: { status: "rejected", held: true, reviewNote: note } });
+    await notify(l.ownerId, `${l.status === "pending" ? "" : "CasaVilla took your listing down. "}"${l.title}" needs changes: ${note}`, (await isAgentListing(l.ownerId)) ? `/agent/sale/${l.id}` : `/sale/${l.id}`);
   }
   await audit(u.id, `sale.review.${d}`, "sale", l.id, l.title, db, checklist ? { after: { checklist } } : {});
   refresh();
@@ -163,7 +200,8 @@ export async function deleteSalePhoto(fd: FormData) {
   const u = await requireUser("manager", "agent");
   const ph = await db.salePhoto.findUnique({ where: { id: id(fd) } });
   if (!ph) return fail("Photo not found");
-  await ownedListing(u, ph.listingId);
+  const l = await ownedListing(u, ph.listingId);
+  if (u.role === "agent" && ["active", "under_offer"].includes(l.status) && (await db.salePhoto.count({ where: { listingId: l.id } })) < 2) return fail("A live listing needs a photo. Add another one first");
   await db.salePhoto.delete({ where: { id: ph.id } });
   if (ph.isCover) {
     const next = await db.salePhoto.findFirst({ where: { listingId: ph.listingId }, orderBy: { sort: "asc" } });
@@ -177,6 +215,7 @@ export async function deleteSalePhoto(fd: FormData) {
 export async function deleteSaleListing(fd: FormData) {
   const u = await requireUser("manager", "agent");
   const l = await ownedListing(u, id(fd));
+  if (u.role === "agent" && l.held) return fail("CasaVilla is checking this listing, so it can't be deleted. You can withdraw it");
   if (await db.saleEnquiry.count({ where: { listingId: l.id } })) return fail("Buyers have enquired about this listing — withdraw it instead, so their messages are kept");
   await db.saleListing.delete({ where: { id: l.id } });
   await audit(u.id, "sale.deleted", "sale", l.id, l.title);
@@ -196,17 +235,18 @@ export async function uploadMandate(fd: FormData) {
   if (!fileId) return fail("Choose the signed letter (PDF or photo)");
   await db.saleListing.update({ where: { id: l.id }, data: { mandateFileId: fileId } });
   await audit(u.id, "sale.mandate_uploaded", "sale", l.id, l.title);
-  if (l.status === "pending") await notifyManagers(`Owner's authority uploaded for "${l.title}" — ready to review`, `/manager/sale/${l.id}`);
+  if (l.held || (u.role === "agent" && l.mandateFileId && ["active", "under_offer"].includes(l.status))) await notifyManagers(`Owner's authority ${l.mandateFileId ? "replaced" : "uploaded"} for "${l.title}". Please check it`, `/manager/sale/${l.id}`);
   refresh();
 }
 
-/** Keeps an agent's listing up for another 90 days. An expired one goes back for review first. */
+/** Keeps an agent's listing up for another 90 days, or puts an expired one back up if everything is still in place. */
 export async function renewSaleListing(fd: FormData) {
   const u = await requireUser("manager", "agent");
   const l = await ownedListing(u, id(fd));
   if (l.status === "expired") {
     await db.saleListing.update({ where: { id: l.id }, data: { status: "pending", expiresAt: null } });
-    await notifyManagers(`Expired listing sent back for review: ${l.title}`, `/manager/sale/${l.id}`);
+    if (u.role === "agent" && !l.held) await publishFor(u, l.id);
+    else await notifyManagers(`Expired listing sent back for review: ${l.title}`, `/manager/sale/${l.id}`);
   } else if (["active", "under_offer"].includes(l.status) && l.expiresAt) {
     if (l.expiresAt.getTime() - Date.now() > 30 * 86400000) return fail("You can renew in the last 30 days before it expires");
     await db.saleListing.update({ where: { id: l.id }, data: { expiresAt: inDays(AGENT_LISTING_DAYS) } });
@@ -221,11 +261,10 @@ export async function recordAgentSale(fd: FormData) {
   const l = await db.saleListing.findUnique({ where: { id: id(fd) }, include: { owner: { select: { name: true, role: true, salesCommissionPct: true } } } });
   if (!l || l.owner.role !== "agent") return fail("Listing not found");
   if (!["active", "under_offer"].includes(l.status)) return fail("Only a live listing can be marked sold");
-  const price = num(fd, "soldPrice");
-  if (!price || !Number.isFinite(price) || price < 100_000 || price > 1e13) return fail("Enter the price it sold for, in UGX");
+  const { ugx: price, usd } = await readPrice(fd, "soldPrice", "the price it sold for");
   const commission = Math.round((price * l.owner.salesCommissionPct) / 100);
-  await db.saleListing.update({ where: { id: l.id }, data: { status: "sold", soldAt: new Date(), soldPrice: Math.round(price), saleCommission: commission } });
-  await audit(u.id, "sale.sold", "sale", l.id, `${l.title}: sold for UGX ${Math.round(price).toLocaleString()}, CasaVilla commission UGX ${commission.toLocaleString()} (${l.owner.salesCommissionPct}%)`);
+  await db.saleListing.update({ where: { id: l.id }, data: { status: "sold", soldAt: new Date(), soldPrice: price, soldUsd: usd, saleCommission: commission } });
+  await audit(u.id, "sale.sold", "sale", l.id, `${l.title}: sold for ${usd ? `${fullUsd(usd)} (${fullUgx(price)} at today's rate)` : fullUgx(price)}, CasaVilla commission UGX ${commission.toLocaleString()} (${l.owner.salesCommissionPct}%)`);
   await notify(l.ownerId, `"${l.title}" is recorded as sold. CasaVilla's commission: UGX ${commission.toLocaleString()}.`, `/agent/sale/${l.id}`);
   refresh();
 }

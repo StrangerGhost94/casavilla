@@ -16,6 +16,7 @@ import { AreaReport } from "@/components/AreaReport";
 import { runChecks } from "@/lib/integrity";
 import { chargeLabel } from "@/lib/rules";
 import { missingCount } from "@/lib/efris";
+import { FOR_OFFICE } from "@/lib/sale-twins";
 
 export default async function ManagerHome() {
   const me = await requireUser("manager");
@@ -28,7 +29,7 @@ export default async function ManagerHome() {
     db.payment.findMany({ where: { status: "success" }, orderBy: { paidAt: "desc" }, take: 6, include: { tenant: { select: { name: true } }, charge: { select: { kind: true, period: true } } } }),
     missingCount(),
     db.buildRequest.count({ where: { status: "new" } }),
-    db.saleListing.count({ where: { status: "pending" } }),
+    db.saleListing.count({ where: FOR_OFFICE }),
     db.viewing.count({ where: { status: "requested" } }),
     // Listed homes nobody from CasaVilla has visited yet (the "Verified" badge sells them).
     db.property.count({ where: { archivedAt: null, verifiedAt: null, OR: [{ units: { some: { listed: true, status: "vacant" } } }, AGENT_WAITING] } }),
@@ -66,7 +67,7 @@ export default async function ManagerHome() {
           { href: "/manager/applications", count: pendingApps, label: "Applications & tenants to connect", tone: "blue", group: "People" },
           { href: "/manager/build", count: newBuild, label: "New build requests to call back", tone: "blue", group: "People" },
           { href: "/viewings", count: viewingAsks, label: "Viewing requests to confirm", tone: "blue", group: "People" },
-          { href: "/manager/sale?tab=review", count: saleReview, label: "Listings for sale to review", tone: "blue", group: "Listings & properties" },
+          { href: "/manager/sale?tab=review", count: saleReview, label: "Listings for sale to check", tone: "blue", group: "Listings & properties" },
           { href: "/manager/sale?tab=reported", count: reported, label: "Listings reported by the public", tone: "red", group: "Listings & properties" },
           { href: "/manager/properties?show=verify", count: toVerify, label: "Listed properties to visit & verify", tone: "gold", group: "Listings & properties" },
           { href: "/manager/jobs", count: unassigned, label: "Repairs with no provider", tone: "gold", group: "Listings & properties" },

@@ -100,6 +100,8 @@ export async function rankProviders(job: Pick<Job, "category" | "propertyId" | "
     let score = 0;
     const category = p.services.some((x) => x.category === job.category);
     if (category) { score += 50; reasons.push(`Does ${job.category.toLowerCase()}`); }
+    const from = p.services.filter((x) => x.category === job.category && x.priceFrom).map((x) => x.priceFrom!);
+    if (from.length) reasons.push(`From ${ugx(Math.min(...from))}`);
     // Service coverage comes from the canonical location tree: a provider covering Wakiso covers every place inside it.
     // The closer the covering area is to the property (village beats district), the stronger the match.
     const cover = path ? p.serviceAreas.map((a) => a.location).filter((a) => within(path, a.path)).sort((a, b) => b.depth - a.depth)[0] : undefined;

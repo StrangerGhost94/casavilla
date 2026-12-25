@@ -11,7 +11,9 @@ import { db } from "@/db";
 import { getUser } from "@/lib/auth";
 import { crumbText, trailFor } from "@/lib/geo";
 import { AroundHere } from "@/components/AroundHere";
-import { KIND, REPORT_REASONS, TENURE, TITLE, fullUgx, perAcre, shortUgx, sizeText, toAcres, type SaleKind } from "@/lib/sales";
+import { usdRate } from "@/lib/fx";
+import { fmtDate } from "@/lib/format";
+import { KIND, REPORT_REASONS, TENURE, TITLE, askFull, askShort, fullUgx, fullUsd, perAcre, shortUgx, sizeText, toAcres, type SaleKind } from "@/lib/sales";
 import { reportListing } from "@/app/sale-actions";
 import { PhotoMosaic } from "@/components/Gallery";
 import { VideoTour } from "@/components/VideoTour";
@@ -28,8 +30,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!l) notFound();
   if (!["active", "under_offer", "sold"].includes(l.status)) return { title: "For sale", robots: { index: false } };
   const size = sizeText(l);
-  const title = `${l.title} — ${shortUgx(l.price)}${l.status === "sold" ? " (sold)" : ""}`;
-  const description = `${KIND[l.kind as SaleKind]?.label ?? "Property"} for sale in ${l.location}${size ? `, ${size}` : ""}. ${fullUgx(l.price)}${l.negotiable ? " (negotiable)" : ""}.${l.titleStatus === "titled" ? " Has a land title." : ""}${l.titleVerified ? " Title verified by CasaVilla." : ""} Book a viewing or enquire online.`.slice(0, 300);
+  const title = `${l.title} — ${askShort(l)}${l.status === "sold" ? " (sold)" : ""}`;
+  const description = `${KIND[l.kind as SaleKind]?.label ?? "Property"} for sale in ${l.location}${size ? `, ${size}` : ""}. ${askFull(l)}${l.negotiable ? " (negotiable)" : ""}.${l.titleStatus === "titled" ? " Has a land title." : ""}${l.titleVerified ? " Title verified by CasaVilla." : ""} Book a viewing or enquire online.`.slice(0, 300);
   const path = saleHref(l);
   return {
     title, description, alternates: { canonical: path },
@@ -59,6 +61,7 @@ export default async function SaleListingPage({ params, searchParams }: { params
     where: { id: { not: l.id }, status: { in: ["active", "under_offer"] }, kind: l.kind, ...(area ? { place: { path: { contains: `/${area.id}/` } } } : {}) },
     orderBy: { publishedAt: "desc" }, take: 3, include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } },
   });
+  const fx = await usdRate();
   const facts: [React.ReactNode, string, string][] = [
     [<Ruler key="r" className="h-5 w-5 text-brand-700" />, "Size", size || "—"],
     ...(l.bedrooms != null ? [[<BedDouble key="b" className="h-5 w-5 text-brand-700" />, "Bedrooms", String(l.bedrooms)] as [React.ReactNode, string, string]] : []),
@@ -71,7 +74,7 @@ export default async function SaleListingPage({ params, searchParams }: { params
       <SaleViewCounter id={l.id} />
       <JsonLd data={[
         listingLd({ path: saleHref(l), name: l.title, description: l.description, image: l.photoId ? fileUrl(l.photoId, 1024) : null,
-          type: isLand ? "Landform" : l.kind === "apartment" ? "Apartment" : "House", price: l.price, per: null, rooms: l.bedrooms, bathrooms: l.bathrooms,
+          type: isLand ? "Landform" : l.kind === "apartment" ? "Apartment" : "House", price: l.usdPrice ?? l.price, currency: l.usdPrice ? "USD" : "UGX", per: null, rooms: l.bedrooms, bathrooms: l.bathrooms,
           address: l.location, lat: l.lat, lng: l.lng, amenities: l.features, available: l.status !== "sold", datePosted: l.publishedAt }),
         breadcrumbLd([["Home", "/"], ["For sale", "/sale"], [areaOf(l.location), areaHref(isLand ? "land-for-sale" : "houses-for-sale", areaOf(l.location))], [l.title, saleHref(l)]]),
       ]} />
@@ -79,7 +82,7 @@ export default async function SaleListingPage({ params, searchParams }: { params
         <div className="min-w-0 lg:col-span-2">
           <PhotoMosaic photos={l.photos.map((p, i) => ({ id: p.id, fileId: p.fileId, label: `${l.title} — photo ${i + 1}` }))
             .concat(!l.photos.length && l.photoId ? [{ id: 0, fileId: l.photoId, label: l.title }] : [])}
-            alt={l.title} overlay={<PhotoButtons back="/sale" backLabel="Back to listings for sale" share={shareLink(`${l.title}, ${l.location}: ${fullUgx(l.price)}`, `/sale/${l.id}`)} video={!!l.videoUrl} save={{ kind: "sale", id: l.id }} />} />
+            alt={l.title} overlay={<PhotoButtons back="/sale" backLabel="Back to listings for sale" share={shareLink(`${l.title}, ${l.location}: ${askFull(l)}`, `/sale/${l.id}`)} video={!!l.videoUrl} save={{ kind: "sale", id: l.id }} />} />
           <div className="relative -mt-6 rounded-t-3xl bg-cream px-4 pt-5 md:mt-0 md:bg-transparent md:px-0">
             {mine && l.status !== "active" && (
               <div className="mb-3 rounded-xl bg-gold-50 p-3 text-xs text-gold-700">Only you and CasaVilla can see this page right now ({l.status.replace("_", " ")}).</div>
@@ -94,9 +97,10 @@ export default async function SaleListingPage({ params, searchParams }: { params
             {l.landmark && <div className="mt-1 break-words text-xs text-stone-500">Landmark: {l.landmark}</div>}
 
             <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-3xl font-bold text-brand-900">{fullUgx(l.price)}</span>
+              <span className="text-3xl font-bold text-brand-900">{askFull(l)}</span>
               {l.negotiable && <span className="pill bg-white text-stone-600 ring-1 ring-stone-200">Negotiable</span>}
             </div>
+            <div className="mt-1 text-sm text-stone-500">About {l.usdPrice ? fullUgx(l.price) : fullUsd(l.price / fx.ugx)} at the rate of {fmtDate(fx.updatedAt)} · <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer" className="hover:underline">Rates by Exchange Rate API</a></div>
             {pa && <div className="mt-1 text-sm text-stone-500">≈ {shortUgx(pa)} per acre{acres ? ` · ${Number(acres.toFixed(3))} acres` : ""}</div>}
 
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -193,7 +197,7 @@ export default async function SaleListingPage({ params, searchParams }: { params
         </aside>
       </div>
       {l.status !== "sold" && !mine && (
-        <ActionBar price={shortUgx(l.price)} sub={`${l.title}${l.negotiable ? " · negotiable" : ""}`}>
+        <ActionBar price={askShort(l)} sub={`${l.title}${l.negotiable ? " · negotiable" : ""}`}>
           <a href={wa} aria-label="Message on WhatsApp" className="btn-outline btn-sm px-2.5"><MessageCircle className="h-4 w-4" /></a>
           <a href="#enquire" className="btn-primary btn-sm">Enquire</a>
         </ActionBar>
