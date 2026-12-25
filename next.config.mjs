@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 /** @type {import('next').NextConfig} */
 const week = "public, max-age=604800, stale-while-revalidate=2592000";
 const dev = process.env.NODE_ENV !== "production";
@@ -22,6 +24,11 @@ const nextConfig = {
   serverExternalPackages: ["exceljs"],
   // Checked on GitHub instead (.github/workflows/ci.yml), so deploys stay quick.
   eslint: { ignoreDuringBuilds: true },
+  // React's own fix for pages redrawing themselves while loading, missing from the React inside Next.js 15.5.
+  webpack(config) {
+    config.module.rules.push({ test: /next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.\w+\.js$/, enforce: "pre", use: fileURLToPath(new URL("./scripts/react-hydration-fix.cjs", import.meta.url)) });
+    return config;
+  },
   // People get the page in pieces (skeleton first). Search engines and link previews get it whole, with every title and description in <head>.
   htmlLimitedBots: /bot|crawl|spider|slurp|google|bing|facebook|whatsapp|twitter|telegram|linkedin|slack|discord|lighthouse-seo/i,
   // Files in public/ have no hash in their name, so a week (not forever). Next's own hashed files are already cached for a year.
