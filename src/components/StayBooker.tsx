@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useActionState, useMemo, useState } from "react";
 import { bookStay } from "@/app/stay-actions";
 import { useNudge } from "@/components/client";
-import { addDays, canStart, DAYS_AHEAD, freeUntil, lastOut, nightsBetween, policyOf, priceLines, quote, type StayRates } from "@/lib/stay-price";
+import { addDays, canStart, DAYS_AHEAD, freeUntil, lastOut, policyOf, priceLines, quote, type StayRates } from "@/lib/stay-price";
 import { FullScreenLoader, Spinner } from "./Loaders";
 
 const ugx = (n: number) => `UGX ${n.toLocaleString("en-UG")}`;

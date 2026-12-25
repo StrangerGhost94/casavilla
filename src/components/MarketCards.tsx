@@ -1,6 +1,6 @@
 import { Stars } from "./Stars";
 import Link from "next/link";
-import { BadgeCheck, ChevronRight, MapPin, Package, Star, Truck } from "lucide-react";
+import { BadgeCheck, ChevronRight, MapPin, Package, Truck } from "lucide-react";
 import { ugx } from "@/lib/format";
 import { providerHref } from "@/lib/seo";
 import { CategoryIcon, categoryLabel } from "@/lib/icons";
