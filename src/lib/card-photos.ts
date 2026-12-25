@@ -5,6 +5,12 @@ export const SHARED_PHOTOS = { where: { unitId: null }, orderBy: order, take: 5,
 /** For a unit's (or a sale listing's) own photos. */
 export const OWN_PHOTOS = { orderBy: order, take: 5, select: { fileId: true } };
 
+/** What a card needs from its unit and its property: the photos to move through, and how many there are of this home. */
+export const UNIT_CARD = { photos: OWN_PHOTOS, _count: { select: { photos: true as const } } };
+export const PROPERTY_CARD = { photos: SHARED_PHOTOS, _count: { select: { photos: { where: { unitId: null } } } } };
+/** Photos of this home: its own and the property's shared ones, not other units'. */
+export const photoCount = (own?: { photos: number }, shared?: { photos: number }) => (own?.photos ?? 0) + (shared?.photos ?? 0);
+
 type P = { fileId: number }[];
 /** The cover first, no photo twice, five at most (each one is a download on a phone). Nothing to move without a cover. */
 export function cardSlides(cover: number | null, ...lists: (P | undefined)[]): number[] {

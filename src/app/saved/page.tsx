@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { OWN_PHOTOS } from "@/lib/card-photos";
+import { OWN_PHOTOS, PROPERTY_CARD, UNIT_CARD } from "@/lib/card-photos";
 import { BellRing, Heart, Search, Trash2 } from "lucide-react";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -23,7 +23,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
   const ids = await savedIds(u.id);
   const [homes, stays, sales, alerts] = await Promise.all([
     unitsAsListings([...ids.rent].reverse()),
-    ids.stay.length ? db.unit.findMany({ where: { id: { in: ids.stay }, mode: "short" }, include: { property: { include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } } } } }) : [],
+    ids.stay.length ? db.unit.findMany({ where: { id: { in: ids.stay }, mode: "short" }, include: { ...UNIT_CARD, property: { include: PROPERTY_CARD } } }) : [],
     ids.sale.length ? db.saleListing.findMany({ where: { id: { in: ids.sale } }, include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } } }) : [],
     db.searchAlert.findMany({ where: { userId: u.id }, orderBy: { createdAt: "desc" } }),
   ]);

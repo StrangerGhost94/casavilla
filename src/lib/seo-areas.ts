@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { OWN_PHOTOS } from "@/lib/card-photos";
+import { OWN_PHOTOS, PROPERTY_CARD, UNIT_CARD } from "@/lib/card-photos";
 import { db } from "@/db";
 import { areaMatch, listedUnits } from "./queries";
 import { SEO_KINDS, type SeoKind } from "./seo";
@@ -15,7 +15,7 @@ export async function staysIn(area: string, limit = 60) {
   const where = area.toLowerCase() === "kampala" ? {} : { OR: await areaMatch(area) };
   return db.unit.findMany({
     where: { mode: "short", listed: true, nightlyRate: { not: null }, property: { archivedAt: null, landlord: { status: "active" }, ...where } },
-    include: { property: { include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } } } }, orderBy: { nightlyRate: "asc" }, take: limit,
+    include: { ...UNIT_CARD, property: { include: PROPERTY_CARD } }, orderBy: { nightlyRate: "asc" }, take: limit,
   });
 }
 

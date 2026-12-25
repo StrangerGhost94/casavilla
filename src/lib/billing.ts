@@ -159,6 +159,13 @@ export async function leaseBalance(leaseId: number, client: Tx | typeof db = db)
   return open.reduce((s, c) => s + c.amount - c.paid, 0);
 }
 
+/** A deposit CasaVilla or the landlord already holds when a tenant is put on the app: paid, but not received today, so it stays out of the cash close. */
+export async function holdDeposit(tx: Prisma.TransactionClient, lease: { id: number; startDate: Date }, amount: number) {
+  if (amount <= 0) return;
+  const c = await tx.charge.create({ data: { leaseId: lease.id, period: "DEPOSIT", kind: "deposit", description: "Security deposit", amount, paid: amount, status: "paid", dueDate: lease.startDate } });
+  await tx.allocation.create({ data: { chargeId: c.id, amount, source: "opening" } });
+}
+
 /**
  * Marks a pending payment successful, spreads it over the charges, keeps any extra as credit and issues a receipt.
  * Safe to call twice (webhook + page refresh): only the first caller applies it.

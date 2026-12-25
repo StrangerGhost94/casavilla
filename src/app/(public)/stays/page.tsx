@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { OWN_PHOTOS } from "@/lib/card-photos";
+import { PROPERTY_CARD, UNIT_CARD } from "@/lib/card-photos";
 import { AlertButton } from "@/components/AlertButton";
 import { ArrowDownUp, CalendarDays, Check, MapPin, MessageCircle, Moon, Search, Users } from "lucide-react";
 import { db } from "@/db";
@@ -40,7 +40,7 @@ export default async function Stays({ searchParams }: { searchParams: Promise<Re
       mode: "short", listed: true, nightlyRate: max ? { not: null, lte: max } : { not: null }, maxGuests: { gte: guests },
       property: { archivedAt: null, landlord: { status: "active" }, ...(inside ? { place: inside } : {}), ...(named ? { OR: named } : {}) },
     },
-    include: { property: { include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } } } },
+    include: { ...UNIT_CARD, property: { include: PROPERTY_CARD } },
     orderBy: sp.sort === "high" ? { nightlyRate: "desc" } : sp.sort === "new" ? { id: "desc" } : { nightlyRate: "asc" }, take: 100,
   });
   const n = dated ? nightsBetween(sp.checkIn!, sp.checkOut!) : 0;

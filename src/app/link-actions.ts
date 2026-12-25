@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { requestLink } from "@/lib/links";
-import { ensureCharges, completePayment } from "@/lib/billing";
+import { ensureCharges, holdDeposit } from "@/lib/billing";
 import { dateOnly, fmtDate, kampalaToday, ugx, ymd } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { audit } from "@/lib/audit";
@@ -48,7 +48,7 @@ export async function declineLink(fd: FormData) {
 /**
  * Landlord confirms an existing tenant: picks the unit they live in and the lease terms.
  * Rent is billed from the chosen month onwards — earlier months were settled outside the app
- * (any old arrears can be added as a one-off charge). A deposit already held is recorded as an opening cash payment.
+ * (any old arrears can be added as a one-off charge). A deposit already held shows as paid, without counting as cash received today.
  */
 export async function confirmLink(fd: FormData) {
   const { u, l } = await loadLink(fd);
@@ -80,6 +80,7 @@ export async function confirmLink(fd: FormData) {
           startDate: dateOnly(startDate), endDate: dateOnly(endDate),
         },
       });
+      await holdDeposit(tx, created, depositHeld);
       const ok = await tx.tenantLink.updateMany({ where: { id: l.id, status: "pending" }, data: { status: "linked", leaseId: created.id, landlordId: unit.property.landlordId, decidedAt: new Date() } });
       if (!ok.count) throw new Error("CHANGED");
       // Their open applications elsewhere are no longer needed; others waiting on this unit are told it's taken.
@@ -97,16 +98,6 @@ export async function confirmLink(fd: FormData) {
   for (const o of others) if (o.tenantId !== l.tenantId) await notify(o.tenantId, `${unit.property.name} · ${unit.label} has been let to another tenant.`, "/listings");
 
   await ensureCharges(created);
-  if (depositHeld > 0) {
-    // The landlord already has this money: record it so the deposit shows as paid and counts at move-out.
-    const dep = await db.charge.findFirst({ where: { leaseId: created.id, kind: "deposit" } });
-    if (dep) {
-      const p = await db.payment.create({
-        data: { chargeId: dep.id, leaseId: created.id, tenantId: l.tenantId, amount: depositHeld, method: "cash", reference: `OPENING-DEP-${created.id}`, status: "pending", recordedById: u.id },
-      });
-      await completePayment(p.id);
-    }
-  }
   const where = `${unit.property.name} · ${unit.label}`;
   await notify(l.tenantId, `You're connected! Your lease for ${where} is now on CasaVilla — rent ${ugx(rent)}/month from ${fmtDate(startDate)}. Pay with Mobile Money in the app.`, "/tenant");
   const { saveAgreementSnapshot } = await import("@/lib/agreement");

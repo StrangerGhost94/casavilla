@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import { z } from "zod";
 import { db, type User } from "@/db";
 import { audit } from "./audit";
-import { ensureCharges } from "./billing";
+import { ensureCharges, holdDeposit } from "./billing";
 import { dateOnly, fmtDate, isEmail, isUgPhone, kampalaToday, normalizePhone, ugx, ymd } from "./format";
 import { emailHtml, queueEmail } from "./mail";
 import { notify } from "./notify";
@@ -291,11 +291,7 @@ export async function addTenant(row: CheckedRow, me: User, reason: string): Prom
       const lease = await tx.lease.create({ data: {
         unitId: d.unitId, tenantId: tenant.id, landlordId: d.landlordId, rent: d.rent, deposit: d.deposit, dueDay: d.dueDay, startDate: dateOnly(d.start), endDate: dateOnly(d.end),
       } });
-      if (d.deposit) {
-        // Money the landlord or the office already holds: paid, but not received today, so it stays out of the cash close.
-        const c = await tx.charge.create({ data: { leaseId: lease.id, period: "DEPOSIT", kind: "deposit", description: "Security deposit", amount: d.deposit, paid: d.deposit, status: "paid", dueDate: lease.startDate } });
-        await tx.allocation.create({ data: { chargeId: c.id, amount: d.deposit, source: "opening" } });
-      }
+      await holdDeposit(tx, lease, d.deposit);
       if (d.owed) {
         // As rent for the month before, so commission and tax apply when it's paid, as for any rent.
         const before = addDays(`${d.start.slice(0, 7)}-01`, -1).slice(0, 7), due = `${before}-${String(d.dueDay).padStart(2, "0")}`, today = kampalaToday();
@@ -321,12 +317,13 @@ export async function addTenant(row: CheckedRow, me: User, reason: string): Prom
   return { leaseId: lease.id, tenantId: tenant.id, invite: tenant.passwordHash === NO_PASSWORD && !!tenant.email };
 }
 
+export const INVITE_SUBJECT = "Your home is now on CasaVilla";
 /** The first email to a tenant the office added: how to choose a password and sign in. */
 export async function inviteTenant(tenantId: number) {
   const t = await db.user.findUnique({ where: { id: tenantId }, select: { name: true, email: true, passwordHash: true } });
   if (!t?.email || t.passwordHash !== NO_PASSWORD) return false;
   return !!(await queueEmail({
-    to: t.email, subject: "Your home is now on CasaVilla",
+    to: t.email, subject: INVITE_SUBJECT,
     html: emailHtml({
       title: "Your home is now on CasaVilla",
       lines: [

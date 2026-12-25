@@ -74,13 +74,13 @@ export default async function Profile() {
             </SettingRow>
           )}
           <ThemeChoice />
-          {messagingConfigured() && <SettingRow id="messages" icon={<BellRing className="h-[18px] w-[18px]" />} title="WhatsApp & SMS" iconClass="bg-[#25D366]/10 text-[#128C7E]"
-              detail={<>{u.messageOptIn ? "Reminders on" : "Reminders off"}{u.phoneVerifiedAt ? " · number confirmed" : " · number not confirmed"}</>}>
+          {(messagingConfigured() || u.role === "tenant") && <SettingRow id="messages" icon={<BellRing className="h-[18px] w-[18px]" />} title="Reminders" iconClass="bg-[#25D366]/10 text-[#128C7E]"
+              detail={<>{u.messageOptIn ? "On" : "Off"}{!messagingConfigured() ? "" : u.phoneVerifiedAt ? " · number confirmed" : " · number not confirmed"}</>}>
             <div className="space-y-4 border-t border-stone-100 px-4 pb-4 pt-3">
               <form action={saveMessagePrefs} className="space-y-3">
                 <label className="flex items-start gap-2.5 text-sm text-stone-700">
                   <input type="checkbox" name="messageOptIn" defaultChecked={u.messageOptIn} className="mt-0.5 h-4 w-4 accent-brand-700" />
-                  <span>Send me reminders and updates on WhatsApp or SMS<span className="block text-xs text-stone-500">To {u.phone}. Codes for signing in are always sent.</span></span>
+                  <span>{messagingConfigured() ? "Send me reminders and updates by email, WhatsApp or SMS" : "Email me when rent is due or late"}<span className="block text-xs text-stone-500">{messagingConfigured() ? `To ${u.phone}${u.email ? ` and ${u.email}` : ""}` : `To ${u.email}`}. Codes for signing in are always sent.</span></span>
                 </label>
                 {u.role === "landlord" && (
                   <label className="flex items-start gap-2.5 text-sm text-stone-700">
@@ -90,7 +90,7 @@ export default async function Profile() {
                 )}
                 <Submit className="btn-primary btn-sm">Save</Submit>
               </form>
-              {!u.phoneVerifiedAt && otpMode() !== "off" && <div className="border-t border-stone-100 pt-3"><PhoneCheck /></div>}
+              {messagingConfigured() && !u.phoneVerifiedAt && otpMode() !== "off" && <div className="border-t border-stone-100 pt-3"><PhoneCheck /></div>}
             </div>
           </SettingRow>}
         </div>

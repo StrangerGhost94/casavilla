@@ -59,9 +59,13 @@ export function emailHtml(o: { accent?: string; title: string; lines: string[]; 
 /** Sends what's waiting (called by housekeeping). PDFs are rebuilt at send time from the live records. */
 export async function sendQueuedEmails(limit = 20) {
   if (!mailConfigured()) return 0;
-  const batch = await db.emailOutbox.findMany({ where: { status: "queued", attempts: { lt: 5 } }, orderBy: { createdAt: "asc" }, take: limit });
+  // Two runs can overlap, so each email is claimed before it's sent. While it's still queued, sentAt is the time of the claim.
+  const free = { status: "queued", OR: [{ sentAt: null }, { sentAt: { lt: new Date(Date.now() - 15 * 60000) } }] };
+  const batch = await db.emailOutbox.findMany({ where: { ...free, attempts: { lt: 5 } }, orderBy: { createdAt: "asc" }, take: limit });
   let sent = 0;
   for (const m of batch) {
+    if (!(await db.emailOutbox.updateMany({ where: { id: m.id, ...free }, data: { sentAt: new Date() } })).count) continue;
+    if (sent) await new Promise((r) => setTimeout(r, 550)); // the email service takes two a second
     try {
       const attachments: { filename: string; content: string }[] = [];
       if (m.attachKind === "receipt" && m.attachId) {
@@ -75,11 +79,13 @@ export async function sendQueuedEmails(limit = 20) {
         if (b) attachments.push({ filename: `booking-${b.b.reference}.pdf`, content: Buffer.from(await bookingPdf(b)).toString("base64") });
       }
       await resend({ to: m.toEmail, subject: m.subject, html: m.html, attachments });
-      await db.emailOutbox.update({ where: { id: m.id }, data: { status: "sent", sentAt: new Date(), attempts: { increment: 1 }, error: null } });
+      await db.emailOutbox.updateMany({ where: { id: m.id }, data: { status: "sent", sentAt: new Date(), attempts: { increment: 1 }, error: null } });
       sent++;
     } catch (e) {
+      // Too many for now (or the day's allowance is used up): the rest wait for the next hour, and this isn't a failure.
+      if (String(e).startsWith("Error: 429")) { await db.emailOutbox.updateMany({ where: { id: m.id }, data: { sentAt: null, error: String(e).slice(0, 300) } }); break; }
       const attempts = m.attempts + 1;
-      await db.emailOutbox.update({ where: { id: m.id }, data: { attempts, error: String(e).slice(0, 300), status: attempts >= 5 ? "failed" : "queued" } });
+      await db.emailOutbox.updateMany({ where: { id: m.id }, data: { attempts, sentAt: null, error: String(e).slice(0, 300), status: attempts >= 5 ? "failed" : "queued" } });
     }
   }
   return sent;

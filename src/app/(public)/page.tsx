@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { OWN_PHOTOS, SHARED_PHOTOS } from "@/lib/card-photos";
+import { OWN_PHOTOS, PROPERTY_CARD, UNIT_CARD } from "@/lib/card-photos";
 import { BadgeCheck, BedDouble, Building2, ChevronRight, HardHat, KeyRound, LayoutDashboard, ShoppingBag, Trees, Wallet, Wrench } from "lucide-react";
 import { db, SERVICE_CATEGORIES, type User } from "@/db";
 import { getUser, homeFor } from "@/lib/auth";
@@ -93,7 +93,7 @@ async function market(area: string | undefined) {
     listedUnits({ limit: 10, q: area, withLet: true }),
     db.unit.findMany({
       where: { mode: "short", listed: true, nightlyRate: { not: null }, property: { archivedAt: null, landlord: { status: "active" }, ...(where ? { OR: where } : {}) } },
-      include: { photos: OWN_PHOTOS, property: { select: { name: true, location: true, photoId: true, verifiedAt: true, photos: SHARED_PHOTOS } } }, orderBy: { createdAt: "desc" }, take: 10,
+      include: { ...UNIT_CARD, property: { select: { name: true, location: true, photoId: true, verifiedAt: true, ...PROPERTY_CARD } } }, orderBy: { createdAt: "desc" }, take: 10,
     }),
     forSale(["land", "farm"]),
     forSale(["house", "apartment", "commercial"]),

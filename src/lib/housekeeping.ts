@@ -6,6 +6,9 @@ import { recordError } from "./app-errors";
 import { managerIds, notifyOnce } from "./notify";
 import { fmtDate, kampalaToday, ugx, ymd, daysBetween } from "./format";
 import { sendQueuedEmails } from "./mail";
+import { emailRentReminders } from "./rent-reminders";
+import { reminderStage } from "./reminder-stage";
+export { reminderStage };
 import { appUrl, queueMessage, sendQueuedMessages } from "./messaging";
 import { expireStaleBookings } from "./stays";
 import { expireStaleBuildPayments } from "./build-sites";
@@ -38,13 +41,13 @@ async function sweep(force: boolean) {
   await step("rent charges", () => ensureChargesFor("all"));
   await step("expired payments", async () => { out.expired = await expireStalePayments(); });
   await step("rent reminders", async () => { out.reminders += await rentReminders(); });
+  await step("rent emails", async () => { out.reminders += await emailRentReminders(); });
   await step("lease reminders", async () => { out.reminders += await leaseReminders(); });
   await step("repair follow-up", async () => { out.escalations += await jobEscalations(); });
   await step("stock alerts", async () => { out.escalations += await stockAlerts(); });
   await step("bookings", expireStaleBookings);
   await step("build payments", expireStaleBuildPayments);
   await step("morning summary", () => morningSummaries());
-  await step("email", () => sendQueuedEmails());
   await step("messages", () => sendQueuedMessages());
   await step("EFRIS receipts", () => retryEfris());
   await step("EFRIS credit notes", () => followCreditNotes());
@@ -52,20 +55,13 @@ async function sweep(force: boolean) {
   await step("viewing reminders", viewingReminders);
   await step("tax reminder", taxReminders);
   await step("listing expiry", expireAgentListings);
+  // Near the end: a long queue takes a minute or two and shouldn't hold the rest up.
+  await step("email", () => sendQueuedEmails(150));
   await step("tidy up", async () => {
-    await db.marker.deleteMany({ where: { OR: [{ key: { startsWith: "sweep:" } }, { key: { startsWith: "morning:" } }], createdAt: { lt: new Date(Date.now() - 7 * 86400000) } } });
+    await db.marker.deleteMany({ where: { OR: [{ key: { startsWith: "sweep:" } }, { key: { startsWith: "morning:" } }, { key: { startsWith: "rentmail-day:" } }], createdAt: { lt: new Date(Date.now() - 7 * 86400000) } } });
     await db.appError.deleteMany({ where: { lastAt: { lt: new Date(Date.now() - 90 * 86400000) } } });
   });
   return out;
-}
-
-/** Which reminder a charge is due for today: 3 days before, on the day, then 3 and 7 days late. */
-export function reminderStage(daysUntilDue: number): "due3" | "due0" | "late3" | "late7" | null {
-  if (daysUntilDue >= 1 && daysUntilDue <= 3) return "due3";
-  if (daysUntilDue === 0) return "due0";
-  if (daysUntilDue <= -7 && daysUntilDue >= -30) return "late7";
-  if (daysUntilDue <= -3 && daysUntilDue > -7) return "late3";
-  return null;
 }
 
 async function rentReminders() {
@@ -121,19 +117,20 @@ async function leaseReminders() {
     where: { status: "active", endDate: { lte: new Date(Date.parse(`${today}T00:00:00Z`) + 61 * 86400000) } },
     include: { tenant: { select: { name: true } }, unit: { select: { label: true, property: { select: { name: true } } } } },
   });
+  const managers = await managerIds();
   let n = 0;
   for (const l of leases) {
     const days = daysBetween(today, ymd(l.endDate));
     const where = `${l.unit.property.name} · ${l.unit.label}`;
     const stage = days < 0 ? "over" : days <= 7 ? "7" : days <= 30 ? "30" : "60";
     const t = days < 0
-      ? `Your lease for ${where} ended on ${fmtDate(l.endDate)}. You're now month-to-month — talk to your landlord about renewing.`
-      : `Your lease for ${where} ends on ${fmtDate(l.endDate)} (${days} days). Talk to your landlord if you'd like to renew.`;
-    const ll = days < 0
-      ? `${l.tenant.name}'s lease (${where}) has expired and is running month-to-month. Renew it or record the move-out.`
-      : `${l.tenant.name}'s lease (${where}) ends in ${days} days. Renew it or plan for re-letting.`;
+      ? `Your lease for ${where} ended on ${fmtDate(l.endDate)}. You're now month-to-month — contact CasaVilla about renewing.`
+      : `Your lease for ${where} ends on ${fmtDate(l.endDate)} (${days} days). Contact CasaVilla if you'd like to renew.`;
+    const what = days < 0 ? `${l.tenant.name}'s lease (${where}) has expired and is running month-to-month.` : `${l.tenant.name}'s lease (${where}) ends in ${days} days.`;
     if (await notifyOnce(`exp${stage}:${l.id}`, l.tenantId, t, "/tenant/lease")) n++;
-    if (await notifyOnce(`exp${stage}:${l.id}`, l.landlordId, ll, `/landlord/tenants/${l.id}`)) n++;
+    if (await notifyOnce(`exp${stage}:${l.id}`, l.landlordId, `${what} CasaVilla will follow up.`, `/landlord/tenants/${l.id}`)) n++;
+    // The office renews leases and records move-outs, so it's the office that has to know.
+    for (const m of managers) if (await notifyOnce(`exp${stage}-m:${l.id}`, m, `${what} ${days < 0 ? "Renew it or record the move-out." : "Renew it or plan for re-letting."}`, `/manager/tenants/${l.id}`)) n++;
   }
   return n;
 }

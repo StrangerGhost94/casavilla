@@ -27,6 +27,8 @@ import { marketRent, tenantScore } from "@/lib/insights";
 import { PROPERTY_TYPES } from "@/lib/property-types";
 import { fileUrl } from "@/lib/file-url";
 import { waLink } from "@/lib/social";
+import { lastReminders, whatsappHref, whatsappText } from "@/lib/rent-reminders";
+import { RemindButton } from "./RemindButton";
 export { PROPERTY_TYPES };
 
 /** Editing an existing property's details (its own screen, not repeated on the property page). */
@@ -670,7 +672,7 @@ export async function TenantsTable({ where, base, only }: { where: Prisma.LeaseW
     include: {
       tenant: { select: { name: true, phone: true } }, landlord: { select: { name: true } },
       unit: { select: { label: true, property: { select: { name: true } } } },
-      charges: { where: { status: { not: "paid" } }, select: { amount: true, paid: true, dueDate: true } },
+      charges: { where: { status: { not: "paid" } }, select: { description: true, amount: true, paid: true, dueDate: true } },
     },
   });
   const rows = leases.map((l) => ({
@@ -678,6 +680,10 @@ export async function TenantsTable({ where, base, only }: { where: Prisma.LeaseW
     owed: l.charges.reduce((s, c) => s + c.amount - c.paid, 0),
     overdue: l.charges.filter((c) => ymd(c.dueDate) < today).reduce((s, c) => s + c.amount - c.paid, 0),
   })).filter((r) => (only === "owing" ? r.owed > 0 : only === "overdue" ? r.overdue > 0 : only === "paid" ? r.owed === 0 : true));
+  // Chasing rent: a ready-written WhatsApp for each tenant, and when they were last reminded.
+  const chase = base.startsWith("/manager") && (only === "overdue" || only === "owing");
+  const reminded = chase ? await lastReminders(rows.map((r) => r.l.id)) : new Map<number, string>();
+  const remind = (l: (typeof rows)[number]["l"]) => <RemindButton small leaseId={l.id} name={l.tenant.name} href={whatsappHref(l.tenant.phone, whatsappText({ name: l.tenant.name, where: `${l.unit.property.name} · ${l.unit.label}`, open: l.charges, today }))} />;
   const ownerView = base.startsWith("/landlord"); // landlords contact tenants through CasaVilla, so no phone numbers
   if (!rows.length) return <Empty title={only === "paid" ? "Nobody is fully paid up yet" : only ? "Nobody owes anything right now" : "No current tenants"}>{only || ownerView ? undefined : "Approve an application to create a lease."}</Empty>;
   const pill = (owed: number, overdue: number, status: string) =>
@@ -689,22 +695,26 @@ export async function TenantsTable({ where, base, only }: { where: Prisma.LeaseW
     <>
     <div className="card divide-y divide-stone-100 p-0 lg:hidden">
       {rows.map(({ l, owed, overdue }) => (
-        <Link key={l.id} href={`${base}/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-stone-50">
+        <div key={l.id} className={`flex items-center ${chase ? "pr-3" : ""}`}>
+        <Link href={`${base}/${l.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-stone-50">
           <Avatar name={l.tenant.name} />
           <div className="min-w-0 flex-1">
             <div className="line-clamp-2 text-sm font-semibold text-stone-800">{l.tenant.name}</div>
-            <div className="line-clamp-2 text-xs text-stone-500">{l.unit.property.name} · {l.unit.label} · <span className="whitespace-nowrap">{ugx(l.rent)}/mo</span></div>
+            <div className="line-clamp-2 text-xs text-stone-500">{l.unit.property.name} · {l.unit.label}{!chase && <> · <span className="whitespace-nowrap">{ugx(l.rent)}/mo</span></>}</div>
+            {reminded.get(l.id) && <div className="text-xs text-stone-500">{reminded.get(l.id)}</div>}
           </div>
           <div className="text-right">
             <div className={`text-sm font-semibold ${overdue > 0 ? "text-maroon-600" : owed > 0 ? "text-stone-800" : "text-brand-700"}`}>{ugx(owed)}</div>
             {pill(owed, overdue, l.status)}
           </div>
         </Link>
+        {chase && remind(l)}
+        </div>
       ))}
     </div>
     <div className="card hidden overflow-x-auto p-0 lg:block">
       <table className="table">
-        <thead><tr><th>Tenant</th><th>Unit</th><th>Rent</th><th>Lease</th><th className="text-right">Overdue</th><th className="text-right">Balance</th><th>Status</th></tr></thead>
+        <thead><tr><th>Tenant</th><th>Unit</th><th>Rent</th><th>Lease</th><th className="text-right">Overdue</th><th className="text-right">Balance</th><th>Status</th>{chase && <th>Remind</th>}</tr></thead>
         <tbody>
           {rows.map(({ l, owed, overdue }) => (
             <tr key={l.id}>
@@ -715,12 +725,28 @@ export async function TenantsTable({ where, base, only }: { where: Prisma.LeaseW
               <td className={`text-right ${overdue > 0 ? "font-semibold text-maroon-600" : ""}`}>{ugx(overdue)}</td>
               <td className="text-right">{ugx(owed)}</td>
               <td>{pill(owed, overdue, l.status)}</td>
+              {chase && <td><div className="flex items-center gap-2">{remind(l)}<span className="text-xs text-stone-500">{reminded.get(l.id)}</span></div></td>}
             </tr>
           ))}
         </tbody>
       </table>
     </div>
     </>
+  );
+}
+
+/** On a tenant's page while they owe something: remind them, and see when they were last reminded. */
+async function RentReminder({ l }: { l: { id: number; tenant: { name: string; phone: string }; unit: { label: string; property: { name: string } } } }) {
+  const [open, last] = await Promise.all([
+    db.charge.findMany({ where: { leaseId: l.id, status: { not: "paid" } }, select: { description: true, amount: true, paid: true, dueDate: true } }),
+    lastReminders([l.id]),
+  ]);
+  if (!open.length) return null;
+  return (
+    <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
+      <div className="text-sm text-stone-600">{last.get(l.id) ? `Last reminder: ${last.get(l.id)}` : "Not reminded yet"}</div>
+      <RemindButton leaseId={l.id} name={l.tenant.name} href={whatsappHref(l.tenant.phone, whatsappText({ name: l.tenant.name, where: `${l.unit.property.name} · ${l.unit.label}`, open, today: kampalaToday() }))} />
+    </div>
   );
 }
 
@@ -763,6 +789,7 @@ export async function LeaseDetail({ id, viewer, base }: { id: number; viewer: Us
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-5 lg:col-span-2">
+          <RentReminder l={l} />
           <Ledger leaseId={id} manage recordCash={<><CashForm l={l} />{active && <ChargeForm leaseId={l.id} />}</>} />
         </div>
         <div className="space-y-5">

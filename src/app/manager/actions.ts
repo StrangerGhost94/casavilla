@@ -129,6 +129,15 @@ export async function addTenantEmail(fd: FormData) {
   revalidatePath("/", "layout");
 }
 
+/** Someone in the office opened a WhatsApp reminder for this tenant (from the button, which can be pressed twice). */
+export async function noteReminder(leaseId: number) {
+  const me = await requireUser("manager");
+  const l = Number.isInteger(leaseId) ? await db.lease.findUnique({ where: { id: leaseId }, select: { id: true, tenant: { select: { name: true } } } }) : null;
+  if (!l || await db.auditLog.findFirst({ where: { action: "rent.reminder_whatsapp", entity: "lease", entityId: l.id, actorId: me.id, createdAt: { gt: new Date(Date.now() - 10 * 60000) } }, select: { id: true } })) return;
+  await audit(me.id, "rent.reminder_whatsapp", "lease", l.id, l.tenant.name);
+  revalidatePath("/manager/tenants", "layout");
+}
+
 /** Replaces a landlord's code (e.g. it was shared with the wrong people). The old code stops working at once. */
 export async function newLandlordCode(fd: FormData) {
   const me = await requireSuperAdmin();

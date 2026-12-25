@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { CASAVILLA_ONLY, db } from "@/db";
-import { cardSlides, OWN_PHOTOS, SHARED_PHOTOS } from "./card-photos";
+import { cardSlides, photoCount, PROPERTY_CARD, UNIT_CARD } from "./card-photos";
 import { distanceKm, insideFilter, searchKey, searchPlaces } from "./geo";
 
 /**
@@ -30,8 +30,8 @@ export async function areaMatch(q: string) {
 export type ListingSort = "new" | "price_asc" | "price_desc";
 
 const listingInclude = {
-  property: { include: { landlord: { select: { name: true } }, _count: { select: { photos: true } }, photos: SHARED_PHOTOS } },
-  photos: OWN_PHOTOS,
+  property: { include: { landlord: { select: { name: true } }, ...PROPERTY_CARD } },
+  ...UNIT_CARD,
   leases: { where: { status: "active" }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
 } satisfies Prisma.UnitInclude;
 
@@ -45,7 +45,7 @@ const toListing = (u: UnitRow) => ({
   propertyId: u.property.id, property: u.property.name, type: u.property.type, location: u.property.location,
   photoId: u.property.photoId, landlord: u.property.landlord.name, verified: !!u.property.verifiedAt,
   bathrooms: u.bathrooms, furnished: u.furnished, selfContained: u.selfContained, sizeSqm: u.sizeSqm,
-  photos: u.property._count.photos, slides: cardSlides(u.property.photoId, u.photos, u.property.photos), video: !!u.property.videoUrl,
+  photos: photoCount(u._count, u.property._count), slides: cardSlides(u.property.photoId, u.photos, u.property.photos), video: !!u.property.videoUrl,
   letAt: u.status === "occupied" ? u.leases[0]?.createdAt ?? null : null, isNew: Date.now() - u.listedAt.getTime() < 14 * 86_400_000, listedAt: u.listedAt,
 });
 

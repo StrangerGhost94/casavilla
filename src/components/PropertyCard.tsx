@@ -4,7 +4,7 @@ import { ugx } from "@/lib/format";
 import { fmtKm } from "@/lib/geo-core";
 import { Photo } from "./ui";
 import { CardPhotos } from "./MovingPhotos";
-import { cardSlides } from "@/lib/card-photos";
+import { cardSlides, photoCount } from "@/lib/card-photos";
 import { homeTitle } from "@/lib/listing-text";
 import { rentHref, stayHref } from "@/lib/seo";
 import { SaveButton } from "./SaveButton";
@@ -98,14 +98,14 @@ export function PropertyCard({ h, wide = false, className = "" }: { h: Listing; 
 }
 
 export type Stay = {
-  id: number; label: string; nightlyRate: number | null; bedrooms: number; maxGuests: number; minNights?: number; photos?: { fileId: number }[];
+  id: number; label: string; nightlyRate: number | null; bedrooms: number; maxGuests: number; minNights?: number; photos?: { fileId: number }[]; _count?: { photos: number };
   property: { name: string; location: string; photoId: number | null; verifiedAt?: Date | null; videoUrl?: string | null; _count?: { photos: number }; photos?: { fileId: number }[] };
 };
 
 /** Short-stay card (nightly price). */
 export function StayCard({ u, href = stayHref(u), total, className = "" }: { u: Stay; href?: string; total?: number; className?: string }) {
   return (
-    <CardShell href={href} photoId={u.property.photoId} alt={u.property.name} tag="Short stay" tagTone="bg-white/95 text-brand-900" verified={!!u.property.verifiedAt && "Verified"} photos={u.property._count?.photos} slides={cardSlides(u.property.photoId, u.photos, u.property.photos)} video={!!u.property.videoUrl} save={{ kind: "stay", id: u.id }} className={className}>
+    <CardShell href={href} photoId={u.property.photoId} alt={u.property.name} tag="Short stay" tagTone="bg-white/95 text-brand-900" verified={!!u.property.verifiedAt && "Verified"} photos={photoCount(u._count, u.property._count)} slides={cardSlides(u.property.photoId, u.photos, u.property.photos)} video={!!u.property.videoUrl} save={{ kind: "stay", id: u.id }} className={className}>
       <Price amount={ugx(u.nightlyRate ?? 0)} per="/ night" note={total ? <span className="text-xs font-semibold text-stone-600">· {ugx(total)} total</span> : null} />
       <div className="mt-1 truncate text-sm font-semibold text-stone-800">{u.property.name} · {u.label}</div>
       <Where text={u.property.location} />
