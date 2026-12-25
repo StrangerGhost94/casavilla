@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Camera } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { FullScreenLoader, Spinner } from "./Loaders";
+import { useSeconds } from "./Waiting";
 import { SuccessTick } from "./Motion";
 import { useGoBack } from "./Back";
 
@@ -28,6 +29,7 @@ export function useNudge(busy: boolean) {
 export function Submit({ children, className = "btn-primary", pendingText, doneText = "Saved", fullScreen }: { children: React.ReactNode; className?: string; pendingText?: string; doneText?: string; fullScreen?: { title: string; note?: string } }) {
   const { pending } = useFormStatus();
   useNudge(pending);
+  const slow = useSeconds(pending) >= 6;
   const was = useRef(false);
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -45,7 +47,7 @@ export function Submit({ children, className = "btn-primary", pendingText, doneT
   return (
     <>
       <button type="submit" className={className} disabled={pending} aria-busy={pending} aria-live="polite">
-        {pending ? <Spinner label={pendingText ?? "Working…"} /> : done ? <><SuccessTick className="h-4 w-4" /> {doneText}</> : children}
+        {pending ? <Spinner label={slow ? "Still working…" : pendingText ?? "Working…"} /> : done ? <><SuccessTick className="h-4 w-4" /> {doneText}</> : children}
       </button>
       {fullScreen && <FullScreenLoader show={pending} {...fullScreen} />}
     </>

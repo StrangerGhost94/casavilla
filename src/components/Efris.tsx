@@ -1,3 +1,4 @@
+import { Money } from "@/components/Money";
 import QRCode from "qrcode";
 import Link from "next/link";
 import { AlertTriangle, BadgeCheck, Check, ChevronDown, ChevronRight, Clock, FileCheck2, Info, KeyRound, PlugZap, ReceiptText, Zap } from "lucide-react";
@@ -598,7 +599,7 @@ async function CreditNotes({ receiptId, source, canManage }: { receiptId: number
             <form action={requestCreditNote} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <input type="hidden" name="receiptId" value={receiptId} />
               <label className="block"><span className="label">Amount to credit (UGX)</span>
-                <input name="amount" type="number" min={1} max={left} defaultValue={left} required className="input" />
+                <Money name="amount" min={1} max={left} defaultValue={left} required className="input" />
                 <span className="mt-1 block text-[12px] text-stone-500">Up to {ugx(left)}</span>
               </label>
               <label className="block"><span className="label">Reason</span>

@@ -1,3 +1,4 @@
+import { RecentHomes } from "@/components/RecentHomes";
 import Link from "next/link";
 import { OWN_PHOTOS, PROPERTY_CARD, UNIT_CARD } from "@/lib/card-photos";
 import { BadgeCheck, BedDouble, Building2, ChevronRight, HardHat, KeyRound, LayoutDashboard, ShoppingBag, Trees, Wallet, Wrench } from "lucide-react";
@@ -145,7 +146,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <div className="relative mx-auto max-w-3xl px-4 pb-9 pt-2 md:pb-14 md:pt-10">
           <h1 className="text-xl font-bold md:text-4xl">{hello}</h1>
           <p className="mt-0.5 hidden text-white/75 md:block">{u ? "What are you looking for today?" : "Homes, short stays, land and property — and everything after you move in."}</p>
-          <div className="mt-3 md:mt-5"><MarketSearch /></div>
+          <div className="mt-3 md:mt-5"><MarketSearch areas={AREAS} /></div>
           {!u && (
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/80 md:mt-4 md:text-sm">
               {["Verified landlords & listings", "Pay rent by MTN or Airtel MoMo", "Repairs handled after you move in"].map((t) => (
@@ -177,6 +178,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
             {homes.map((h) => <PropertyCard key={h.id} h={h} className={CARD} />)}
           </Rail>
         )}
+        {!area && <RecentHomes />}
         {land.length > 0 && (
           <Rail title={`Land & plots for sale${inArea}`} href={`/sale?kind=land${q ? `&${q}` : ""}`}>
             {land.map((l) => <SaleCard key={l.id} l={l} className={CARD} />)}

@@ -31,7 +31,7 @@ export default async function StayPay({ params }: { params: Promise<{ ref: strin
         <div className="text-sm text-stone-500">{b.unit.property.name} · {b.unit.label}</div>
         <div className="text-xs text-stone-500">{fmtDate(b.checkIn)} → {fmtDate(b.checkOut)} · {b.nights} night{b.nights > 1 ? "s" : ""}</div>
         <div className="mt-1 text-3xl font-bold">{ugx(b.total)}</div>
-        {b.status === "pending" && <PayPending reference={ref} sandbox={sandboxStay} note="Your dates are held for 30 minutes." who="guest" />}
+        {b.status === "pending" && <PayPending reference={ref} since={b.createdAt} sandbox={sandboxStay} note="Your dates are held for 30 minutes." who="guest" />}
         {b.status === "confirmed" && (
           <div className="mt-6">
             <SuccessTick className="mx-auto h-14 w-14 text-brand-600" />

@@ -1,3 +1,4 @@
+import { SeenHome } from "@/components/RecentHomes";
 import { OFFICE } from "@/lib/social";
 import { OWN_PHOTOS } from "@/lib/card-photos";
 import type { Metadata } from "next";
@@ -72,6 +73,7 @@ export default async function SaleListingPage({ params, searchParams }: { params
   return (
     <main className="mx-auto max-w-6xl md:px-4 md:pt-6">
       <SaleViewCounter id={l.id} />
+      <SeenHome k={`sale-${l.id}`} />
       <JsonLd data={[
         listingLd({ path: saleHref(l), name: l.title, description: l.description, image: l.photoId ? fileUrl(l.photoId, 1024) : null,
           type: isLand ? "Landform" : l.kind === "apartment" ? "Apartment" : "House", price: l.usdPrice ?? l.price, currency: l.usdPrice ? "USD" : "UGX", per: null, rooms: l.bedrooms, bathrooms: l.bathrooms,

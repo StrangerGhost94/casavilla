@@ -1,3 +1,4 @@
+import { Money } from "@/components/Money";
 import { OnOff, OnOffButton, OnOffLabel } from "./Optimistic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -131,7 +132,7 @@ export async function RequestDetail({ id }: { id: number }) {
         <div className="font-semibold text-brand-950">Follow-up</div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Stage"><select name="status" defaultValue={r.status} className="input">{REQUEST_STATUS_KEYS.map((s) => <option key={s} value={s}>{REQUEST_STATUS[s].label}</option>)}</select></Field>
-          <Field label="Quote sent (UGX)" hint="Fill in when you send the quote"><input name="quote" inputMode="numeric" defaultValue={r.quote ?? ""} className="input" placeholder="e.g. 185000000" /></Field>
+          <Field label="Quote sent (UGX)" hint="Fill in when you send the quote"><Money name="quote" defaultValue={r.quote ?? ""} className="input" placeholder="e.g. 185000000" /></Field>
         </div>
         <Field label="Notes for the team"><textarea name="staffNote" rows={4} maxLength={3000} defaultValue={r.staffNote ?? ""} className="input" placeholder="Called on…, site visit booked for…, soil is…" /></Field>
         <Submit className="btn-primary btn-sm">Save</Submit>
@@ -185,9 +186,9 @@ export function PlanForm({ p }: { p?: Prisma.HousePlanGetPayload<object> }) {
         <Field label="Fits a plot of"><input name="plotSize" maxLength={40} defaultValue={p?.plotSize ?? ""} className="input" placeholder="e.g. 50 × 100 ft" /></Field>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Field label="Price of the plans (UGX)" hint="0 = free when CasaVilla builds it"><input name="price" required inputMode="numeric" defaultValue={p?.price ?? ""} className="input" placeholder="e.g. 1500000" /></Field>
-        <Field label="Build cost from (UGX)"><input name="buildFrom" inputMode="numeric" defaultValue={p?.buildFrom ?? ""} className="input" placeholder="e.g. 120000000" /></Field>
-        <Field label="Build cost to (UGX)"><input name="buildTo" inputMode="numeric" defaultValue={p?.buildTo ?? ""} className="input" placeholder="e.g. 150000000" /></Field>
+        <Field label="Price of the plans (UGX)" hint="0 = free when CasaVilla builds it"><Money name="price" required defaultValue={p?.price ?? ""} className="input" placeholder="e.g. 1500000" /></Field>
+        <Field label="Build cost from (UGX)"><Money name="buildFrom" defaultValue={p?.buildFrom ?? ""} className="input" placeholder="e.g. 120000000" /></Field>
+        <Field label="Build cost to (UGX)"><Money name="buildTo" defaultValue={p?.buildTo ?? ""} className="input" placeholder="e.g. 150000000" /></Field>
       </div>
       <Field label="One-line summary" hint="Shown under the title"><input name="summary" maxLength={200} defaultValue={p?.summary ?? ""} className="input" placeholder="e.g. Open-plan living, en-suite master, wide veranda" /></Field>
       <Field label="Description"><textarea name="description" rows={5} maxLength={5000} defaultValue={p?.description ?? ""} className="input" /></Field>

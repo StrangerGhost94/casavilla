@@ -1,3 +1,5 @@
+import { More } from "@/components/More";
+import { Money } from "@/components/Money";
 import type { Unit } from "@prisma/client";
 import { AMENITIES } from "@/lib/rules";
 
@@ -16,8 +18,7 @@ export function UnitFields({ u, shortOnly = false }: { u?: Partial<Unit>; shortO
           <label className="flex items-center gap-1.5"><input type="checkbox" name="furnished" defaultChecked={u?.furnished ?? false} className="accent-brand-700" /> Furnished</label>
         </div>
       </div>
-      <div>
-        <div className="label">Features</div>
+      <More title="Features" hint={u?.amenities?.length ? u.amenities.join(", ") : "Water tank, parking, security… tap to add"}>
         <div className="flex flex-wrap gap-1.5">
           {AMENITIES.map((a) => (
             <label key={a} className="chip cursor-pointer has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-800">
@@ -25,7 +26,7 @@ export function UnitFields({ u, shortOnly = false }: { u?: Partial<Unit>; shortO
             </label>
           ))}
         </div>
-      </div>
+      </More>
       <details open={shortOnly || u?.mode === "short"} className="rounded-xl border border-stone-200 bg-white p-3">
         <summary className="cursor-pointer list-none text-sm font-semibold text-brand-900">{shortOnly ? "Short-stay settings" : <>Letting: {u?.mode === "short" ? "short stays (nightly)" : "monthly tenancy"} — change…</>}</summary>
         <div className="mt-3 space-y-3">
@@ -35,8 +36,8 @@ export function UnitFields({ u, shortOnly = false }: { u?: Partial<Unit>; shortO
             <label className="flex items-center gap-2 rounded-xl border border-stone-200 p-2.5 has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50"><input type="radio" name="mode" value="short" defaultChecked={u?.mode === "short"} className="accent-brand-700" /> Short stays (Airbnb-style)</label>
           </div>}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <label><span className="label">Price / night (UGX)</span><input name="nightlyRate" type="number" min={5000} defaultValue={u?.nightlyRate ?? ""} className="input py-2" placeholder="e.g. 150000" /></label>
-            <label><span className="label">Cleaning fee</span><input name="cleaningFee" type="number" min={0} defaultValue={u?.cleaningFee ?? 0} className="input py-2" /></label>
+            <label><span className="label">Price / night (UGX)</span><Money name="nightlyRate" min={5000} defaultValue={u?.nightlyRate ?? ""} className="input py-2" placeholder="e.g. 150000" /></label>
+            <label><span className="label">Cleaning fee</span><Money name="cleaningFee" min={0} defaultValue={u?.cleaningFee ?? 0} className="input py-2" /></label>
             <label><span className="label">Min. nights</span><input name="minNights" type="number" min={1} max={90} defaultValue={u?.minNights ?? 1} className="input py-2" /></label>
             <label><span className="label">Max. guests</span><input name="maxGuests" type="number" min={1} max={30} defaultValue={u?.maxGuests ?? 2} className="input py-2" /></label>
             <label><span className="label">Check-in from</span><input name="checkInFrom" type="time" defaultValue={u?.checkInFrom ?? "14:00"} className="input py-2" /></label>

@@ -1,4 +1,5 @@
 "use client";
+import { Money } from "@/components/Money";
 import { useNudge } from "@/components/client";
 import { startTransition, useActionState, useState } from "react";
 import { Building, Check, DraftingCompass, Hammer, Home, Loader2, MessageCircle, Store } from "lucide-react";
@@ -73,8 +74,8 @@ export function BuildRequestForm({ me, kind: initialKind = "house", planId, sale
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block"><span className="label">Budget in UGX (optional)</span>
-          <input name="budget" inputMode="numeric" value={budget} className="input" placeholder="e.g. 150,000,000"
-            onChange={(e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 13); setBudget(d ? Number(d).toLocaleString("en-UG") : ""); }} /></label>
+          <Money name="budget" value={budget} className="input" placeholder="e.g. 150,000,000"
+            onChange={(e) => setBudget(e.target.value)} /></label>
         <label className="block"><span className="label">When do you want to start?</span>
           <select name="timeline" className="input" defaultValue="3m">{Object.entries(TIMELINE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       </div>

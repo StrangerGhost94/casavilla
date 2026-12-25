@@ -1,3 +1,4 @@
+import { SeenHome } from "@/components/RecentHomes";
 import { OFFICE } from "@/lib/social";
 import type { Metadata } from "next";
 import { abs, areaHref, areaOf, breadcrumbLd, idFrom, listingLd, stayHref } from "@/lib/seo";
@@ -67,6 +68,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
   const manageHref = user ? (user.role === "manager" ? "/manager/stays" : "/landlord") : "";
   return (
     <main className="mx-auto max-w-6xl md:px-4 md:pt-6">
+      <SeenHome k={`stay-${u.id}`} />
       <JsonLd data={[
         listingLd({ path: stayHref({ id: u.id, label: u.label, property: p }), name: `${p.name} · ${u.label}`, description: p.description, image: p.photoId ? fileUrl(p.photoId, 1024) : null,
           type: "Accommodation", price: u.nightlyRate, per: "DAY", rooms: u.bedrooms, bathrooms: u.bathrooms, sizeSqm: u.sizeSqm, address: p.location, lat: p.lat, lng: p.lng, amenities: u.amenities }),

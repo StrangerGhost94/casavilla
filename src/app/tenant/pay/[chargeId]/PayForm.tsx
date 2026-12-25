@@ -1,4 +1,7 @@
 "use client";
+import { group, readAmount } from "@/lib/amount";
+import { phoneCheck } from "@/lib/field-check";
+import { Money } from "@/components/Money";
 import { useNudge } from "@/components/client";
 import { useActionState, useState } from "react";
 import { FullScreenLoader, Spinner } from "@/components/Loaders";
@@ -13,6 +16,8 @@ function guess(phone: string) {
   return "";
 }
 
+const local = (p: string) => p.replace(/\D/g, "").slice(-9);
+
 const networks = [
   { id: "mtn", label: "MTN MoMo", logo: <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-300 text-xs font-extrabold text-black">MTN</span> },
   { id: "airtel", label: "Airtel Money", logo: <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-600 text-[10px] font-extrabold text-white">airtel</span> },
@@ -22,15 +27,18 @@ const networks = [
  * Pays this charge, and optionally months ahead: anything extra is held and covers the next months' rent
  * automatically. `max` is what the server accepts (everything owed plus the advance limit).
  */
-export function PayForm({ chargeId, balance, rent, max, momoMax, phone }: { chargeId: number; balance: number; rent: number; max: number; momoMax: number; phone: string }) {
+export function PayForm({ chargeId, balance, rent, max, momoMax, phone, used = [] }: { chargeId: number; balance: number; rent: number; max: number; momoMax: number; phone: string; used?: string[] }) {
   const [state, action, pending] = useActionState(startPayment, undefined);
   useNudge(pending);
-  const [amount, setAmount] = useState(balance > 0 ? balance : rent);
+  const [text, setText] = useState(group(balance > 0 ? balance : rent));
+  const amount = readAmount(text) ?? 0;
   const ahead = [0, 1, 2, 3].map((n) => ({ n, value: balance + n * rent }))
     // Months ahead are only offered while the total fits in one Mobile Money payment.
     .filter((o) => o.value > 0 && o.value <= max && (o.value <= momoMax || o.value === (balance > 0 ? balance : rent)));
-  const [num, setNum] = useState(phone.replace("+256", "0"));
+  const [num, setNum] = useState(phoneCheck(phone).show);
   const [net, setNet] = useState(guess(phone) || "mtn");
+  const numbers = [...new Set([phone, ...used])].filter(Boolean).slice(0, 4);
+  const pick = (p: string) => { setNum(phoneCheck(p).show); const g = guess(p); if (g) setNet(g); };
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="chargeId" value={chargeId} />
@@ -51,16 +59,26 @@ export function PayForm({ chargeId, balance, rent, max, momoMax, phone }: { char
         </div>
       </div>
       <label className="block"><span className="label">Mobile Money number</span>
-        <input name="phone" value={num} onChange={(e) => { setNum(e.target.value); const g = guess(e.target.value); if (g) setNet(g); }} className="input" required inputMode="tel" />
+        <input name="phone" value={num} onChange={(e) => { setNum(e.target.value); const g = guess(e.target.value); if (g) setNet(g); }} className="input" required inputMode="tel" autoComplete="tel" />
       </label>
+      {numbers.length > 1 && (
+        <div>
+          <div className="mb-1.5 text-xs text-stone-500">Your numbers</div>
+          <div className="flex flex-wrap gap-2">
+            {numbers.map((p) => (
+              <button key={p} type="button" onClick={() => pick(p)} aria-pressed={local(num) === local(p)} className={local(num) === local(p) ? "chip-active" : "chip"}>{phoneCheck(p).show}</button>
+            ))}
+          </div>
+        </div>
+      )}
       <label className="block"><span className="label">Amount (UGX)</span>
-        <input name="amount" type="number" min={500} max={max} value={amount || ""} onChange={(e) => setAmount(Number(e.target.value))} className="input" required inputMode="numeric" />
+        <Money name="amount" min={500} max={max} value={text} onChange={(e) => setText(e.target.value)} className="input" required />
         <span className="mt-1 block text-xs text-stone-500">You can pay part now, or pay ahead: anything extra covers your next months automatically.</span>
       </label>
       {rent > 0 && ahead.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {ahead.map((o) => (
-            <button key={o.n} type="button" onClick={() => setAmount(o.value)} className={amount === o.value ? "chip-active" : "chip"}>
+            <button key={o.n} type="button" onClick={() => setText(group(o.value))} className={amount === o.value ? "chip-active" : "chip"}>
               {o.n === 0 ? "This bill" : `${balance > 0 ? "+" : ""}${o.n} month${o.n > 1 ? "s" : ""}${balance > 0 ? " ahead" : ""}`}
             </button>
           ))}

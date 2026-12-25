@@ -1,3 +1,4 @@
+import { Money } from "@/components/Money";
 import { CalendarClock, ReceiptText, ShieldCheck, LogOut } from "lucide-react";
 import type { Lease } from "@prisma/client";
 import { db } from "@/db";
@@ -111,7 +112,7 @@ export async function CashForm({ l }: { l: Lease }) {
       {open.length > 0 && (
         <select name="chargeId" aria-label="Charge to pay" className="input sm:col-span-2">{open.map((c) => <option key={c.id} value={c.id}>{c.description} — owes {ugx(c.amount - c.paid)}</option>)}</select>
       )}
-      <input name="amount" type="number" min={1} max={l.status === "active" ? undefined : owed} inputMode="numeric" className="input" placeholder="Amount" defaultValue={owed || undefined} required />
+      <Money name="amount" min={1} max={l.status === "active" ? undefined : owed} className="input" placeholder="Amount" defaultValue={owed || undefined} required />
       <select name="method" aria-label="Payment method" className="input"><option value="cash">Cash</option><option value="bank">Bank</option></select>
       <input name="reference" className="input" placeholder="Ref (optional)" />
       <div className="sm:col-span-5"><Submit className="btn-outline btn-sm">Record & issue receipt</Submit></div>
@@ -126,7 +127,7 @@ export function ChargeForm({ leaseId }: { leaseId: number }) {
       <form action={addLeaseCharge} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <input type="hidden" name="leaseId" value={leaseId} />
         <Field label="Type"><select name="kind" className="input">{CHARGE_KINDS.map((k) => <option key={k} value={k}>{CHARGE_KIND_LABEL[k]}</option>)}</select></Field>
-        <Field label="Amount (UGX)"><input name="amount" type="number" min={500} inputMode="numeric" className="input" required /></Field>
+        <Field label="Amount (UGX)"><Money name="amount" min={500} className="input" required /></Field>
         <Field label="Description"><input name="description" className="input" placeholder="e.g. Water bill — September" maxLength={120} /></Field>
         <Field label="Due"><input name="dueDate" type="date" className="input" defaultValue={kampalaToday()} /></Field>
         <div className="sm:col-span-2"><Submit className="btn-primary btn-sm">Add charge & tell tenant</Submit></div>
@@ -156,7 +157,7 @@ export async function RenewForm({ l, location, bedrooms }: { l: Lease; location:
       <form action={renewLease} className="mt-3 space-y-2">
         <input type="hidden" name="id" value={l.id} />
         <Field label="New end date"><input name="endDate" type="date" className="input" defaultValue={nextEnd} required /></Field>
-        <Field label="Rent for the new term (UGX)" hint={why}><input name="rent" type="number" inputMode="numeric" className="input" defaultValue={l.nextRent ?? suggested} /></Field>
+        <Field label="Rent for the new term (UGX)" hint={why}><Money name="rent" className="input" defaultValue={l.nextRent ?? suggested} /></Field>
         <label className="flex items-start gap-2 text-xs text-stone-600"><input type="checkbox" name="tenantAgreed" className="mt-0.5 accent-brand-700" /> The tenant has agreed in writing to a rise above 10%</label>
         <p className="text-[12px] text-stone-500">Uganda&apos;s Landlord and Tenant Act (s.26): a rise needs 60 days&apos; notice, starts after the current term, at most once a year and up to 10% unless the tenant agrees. CasaVilla works out the earliest legal start date and tells the tenant.</p>
         <Submit className="btn-primary btn-sm w-full">Renew & notify tenant</Submit>

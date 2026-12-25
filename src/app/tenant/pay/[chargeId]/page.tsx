@@ -21,6 +21,8 @@ export default async function PayPage({ params }: { params: Promise<{ chargeId: 
   const balance = c.amount - c.paid;
   const owed = await leaseBalance(c.leaseId);
   const property = c.lease.unit.property;
+  // Numbers that worked before, so nobody has to remember which line has the money.
+  const used = await db.payment.findMany({ where: { tenantId: u.id, status: "success", method: { in: ["mtn", "airtel"] }, phone: { not: null } }, orderBy: { id: "desc" }, take: 30, select: { phone: true } });
   const history = await db.charge.findMany({ where: { leaseId: c.leaseId, status: "paid" }, orderBy: { dueDate: "desc" }, take: 4 });
 
   return (
@@ -49,7 +51,7 @@ export default async function PayPage({ params }: { params: Promise<{ chargeId: 
       ) : (
         <div className="mt-4">
           {balance <= 0 && <p className="mb-3 rounded-xl bg-brand-50 p-3 text-sm text-brand-800">This bill is paid. Pay ahead below and it covers your next months&apos; rent automatically.</p>}
-          <PayForm chargeId={c.id} balance={Math.max(0, balance)} rent={c.lease.rent} max={owed + (c.lease.status === "active" ? c.lease.rent * MAX_ADVANCE_MONTHS : 0)} momoMax={MOMO_MAX} phone={u.phone} />
+          <PayForm chargeId={c.id} balance={Math.max(0, balance)} rent={c.lease.rent} max={owed + (c.lease.status === "active" ? c.lease.rent * MAX_ADVANCE_MONTHS : 0)} momoMax={MOMO_MAX} phone={u.phone} used={[...new Set(used.map((p) => p.phone ?? ""))].filter(Boolean).slice(0, 3)} />
           {provider === "sandbox" && <p className="mt-4 rounded-xl border border-gold-200 bg-gold-50 p-3 text-xs text-gold-700">Test mode: no money will be taken. CasaVilla switches on live MTN/Airtel collection once the payment account is connected.</p>}
         </div>
       )}

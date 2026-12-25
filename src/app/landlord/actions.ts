@@ -1,4 +1,5 @@
 "use server";
+import { readAmount } from "@/lib/amount";
 import { randomBytes } from "crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -101,7 +102,7 @@ async function readUnitGroups(fd: FormData) {
   const labels = fd.getAll("g_label").map((v) => String(v).trim());
   if (!labels.length) return [];
   const counts = fd.getAll("g_count"), beds = fd.getAll("g_beds"), baths = fd.getAll("g_baths"), rents = fd.getAll("g_rent");
-  const num = (v: FormDataEntryValue | undefined, d: number) => { const n = Number(String(v ?? "").replace(/[,\s]/g, "")); return Number.isFinite(n) ? Math.round(n) : d; };
+  const num = (v: FormDataEntryValue | undefined, d: number) => { const n = readAmount(v); return n === null ? d : Math.round(n); };
   const out: { label: string; bedrooms: number; bathrooms: number; rent: number }[] = [];
   for (let i = 0; i < labels.length; i++) {
     const label = labels[i].slice(0, 34);

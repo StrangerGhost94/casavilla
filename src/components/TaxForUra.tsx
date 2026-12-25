@@ -1,3 +1,4 @@
+import { Money } from "@/components/Money";
 import { ArrowDownLeft, ChevronDown, Info } from "lucide-react";
 import { db } from "@/db";
 import { fmtDate, kampalaToday, ugx } from "@/lib/format";
@@ -64,7 +65,7 @@ export async function TaxForUra() {
           <label className="block"><span className="label">Tax</span>
             <select name="kind" className="input"><option value="rental">Rental income tax</option><option value="vat">VAT</option></select>
           </label>
-          <label className="block"><span className="label">Amount paid (UGX)</span><input name="amount" required inputMode="numeric" className="input" /></label>
+          <label className="block"><span className="label">Amount paid (UGX)</span><Money name="amount" required className="input" /></label>
           <label className="block"><span className="label">PRN</span><input name="prn" required inputMode="numeric" className="input font-mono" placeholder="URA payment registration number" /></label>
           <label className="block"><span className="label">Paid on</span><input name="paidOn" type="date" required max={kampalaToday()} defaultValue={kampalaToday()} className="input" /></label>
           <label className="block"><span className="label">Note (optional)</span><input name="note" maxLength={200} className="input" placeholder="e.g. VAT for October 2026" /></label>

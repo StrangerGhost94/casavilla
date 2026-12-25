@@ -1,3 +1,4 @@
+import { SeenHome } from "@/components/RecentHomes";
 import { OFFICE } from "@/lib/social";
 import type { Metadata } from "next";
 import { abs, areaHref, areaOf, breadcrumbLd, idFrom, listingLd, rentHref } from "@/lib/seo";
@@ -102,6 +103,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
 
   return (
     <main className="mx-auto max-w-6xl md:px-4 md:pt-6">
+      {live && <SeenHome k={`rent-${unit.id}`} />}
       <JsonLd data={[
         listingLd({
           path: rentHref({ id: unit.id, bedrooms: unit.bedrooms, type: property.type, location: property.location }), name: `${title} · ${property.name}`, description: property.description,

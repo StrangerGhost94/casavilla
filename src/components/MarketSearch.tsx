@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { MapPin, Search, SlidersHorizontal } from "lucide-react";
+import { Clock, MapPin, Search, SlidersHorizontal } from "lucide-react";
 
 type Opt = [string, string];
 const ugxK = (n: number) => (n >= 1e9 ? `${n / 1e9}B` : n >= 1e6 ? `${n / 1e6}M` : `${n / 1000}k`);
@@ -31,11 +31,15 @@ const MODES = {
 } as const;
 type Mode = keyof typeof MODES;
 
+const KEY = "cv-areas";
+const searched = (): string[] => { try { const a = JSON.parse(localStorage.getItem(KEY) ?? "[]"); return Array.isArray(a) ? a.filter((x) => typeof x === "string").slice(0, 3) : []; } catch { return []; } };
+const remember = (q: string) => { try { localStorage.setItem(KEY, JSON.stringify([q.slice(0, 40), ...searched().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 3))); } catch { /* private window */ } };
+
 /**
  * One search for the whole marketplace: rent, stays, buy or build, then area, type and budget in one bar
  * (type and budget fold behind "Filters" on phones). Opens the matching results page with those filters set.
  */
-export function MarketSearch() {
+export function MarketSearch({ areas = [] }: { areas?: string[] }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("rent");
   const [q, setQ] = useState("");
@@ -43,9 +47,16 @@ export function MarketSearch() {
   const [max, setMax] = useState("");
   const [more, setMore] = useState(false);
   const m = MODES[mode];
+  // Tap an area instead of remembering how it's spelled: the last ones searched on this phone, then the popular ones.
+  const [near, setNear] = useState(false);
+  const [past, setPast] = useState<string[]>([]);
+  const open = () => { setPast(searched()); setNear(true); };
+  const t = q.trim().toLowerCase();
+  const names = [...past, ...areas.filter((a) => !past.some((p) => p.toLowerCase() === a.toLowerCase()))].filter((a) => a.toLowerCase() !== t && (!t || a.toLowerCase().includes(t))).slice(0, 8);
 
   const go = (e: React.FormEvent) => {
     e.preventDefault();
+    if (q.trim()) remember(q.trim());
     const p = new URLSearchParams();
     const keys = "qKey" in m ? m : { qKey: "q", maxKey: "max" };
     if (q.trim()) p.set(keys.qKey, q.trim());
@@ -64,18 +75,23 @@ export function MarketSearch() {
             className={`rounded-lg py-1.5 transition ${mode === k ? "tab-on bg-white text-brand-950 shadow-sm" : "text-stone-500"}`}>{MODES[k].label}</button>
         ))}
       </div>
-      <div className="mt-1.5 flex flex-col gap-1.5 md:flex-row md:items-stretch">
+      <div className="mt-1.5 flex flex-col gap-1.5 md:flex-row md:flex-wrap md:items-stretch">
         <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-1 md:border-r md:border-stone-100">
           <MapPin className="h-5 w-5 shrink-0 text-stone-400" />
           <span className="min-w-0 flex-1">
             <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-400">Where</span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} className="w-full min-w-0 bg-transparent py-0.5 text-base text-stone-800 placeholder:text-stone-400 focus:outline-none" placeholder={m.hint} enterKeyHint="search" />
+            <input value={q} onFocus={open} onBlur={() => setNear(false)} autoComplete="off" onChange={(e) => setQ(e.target.value)} className="w-full min-w-0 bg-transparent py-0.5 text-base text-stone-800 placeholder:text-stone-400 focus:outline-none" placeholder={m.hint} enterKeyHint="search" />
           </span>
           <button type="button" onClick={() => setMore((x) => !x)} aria-expanded={more} aria-label="Filters"
             className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg md:hidden ${more ? "bg-brand-50 text-brand-800" : "text-stone-500"}`}>
             <SlidersHorizontal className="h-4 w-4" />{(type || max) && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-gold-400" />}
           </button>
         </label>
+        {near && names.length > 0 && (
+          <div role="group" aria-label="Areas" onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} className="flex flex-wrap gap-1.5 px-2.5 pb-1.5 md:order-last md:basis-full">
+            {names.map((a) => <button key={a} type="button" onClick={() => { setQ(a); setNear(false); }} className="chip">{past.includes(a) ? <Clock className="h-3.5 w-3.5" /> : <MapPin className="h-3.5 w-3.5" />} {a}</button>)}
+          </div>
+        )}
         <div className={`${more ? "grid" : "hidden"} grid-cols-2 gap-1.5 md:grid md:w-[22rem] md:shrink-0`}>
           <label className="rounded-xl bg-stone-50 px-3 py-1.5 md:bg-transparent">
             <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-400">{m.typeLabel}</span>

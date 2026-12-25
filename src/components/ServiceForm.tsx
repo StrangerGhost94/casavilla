@@ -1,7 +1,9 @@
 "use client";
+import { Money } from "@/components/Money";
 import { useState } from "react";
 import { saveService } from "@/app/provider/actions";
 import { AUTO, REPEAT, templateFor, type Opt, type Pricing } from "@/lib/service-pricing";
+import { More } from "./More";
 import { Submit } from "./client";
 
 type S = { id: number; category: string; title: string; description: string | null; priceFrom: number | null; active: boolean; pricing: Pricing | null };
@@ -14,7 +16,9 @@ function Amounts({ title, items, pre, values, unit = "UGX" }: { title: string; i
         {items.map((x) => (
           <label key={x.key} className="flex items-center gap-3 px-3 py-2">
             <span className="min-w-0 flex-1 text-sm text-stone-700">{x.label}</span>
-            <input name={`${pre}.${x.key}`} type="number" inputMode="numeric" min={0} defaultValue={values?.[x.key] ?? ""} placeholder={unit} className={`input py-2 text-right ${unit === "%" ? "w-20" : "w-32"}`} />
+            {unit === "%"
+              ? <input name={`${pre}.${x.key}`} type="number" inputMode="numeric" min={0} defaultValue={values?.[x.key] ?? ""} placeholder="%" className="input w-20 py-2 text-right" />
+              : <Money name={`${pre}.${x.key}`} defaultValue={values?.[x.key]} placeholder={unit} className="input w-32 py-2 text-right" />}
           </label>
         ))}
       </div>
@@ -27,6 +31,14 @@ export function ServiceForm({ s, groups }: { s?: S; groups: { label: string; ite
   const [cat, setCat] = useState(s?.category ?? groups[0].items[0]);
   const t = templateFor(cat), p = s && s.category === cat ? s.pricing : null;
   const known = groups.some((g) => g.items.includes(cat));
+  const off = t.repeats ? (p ? (p.off as Record<string, number>) : Object.fromEntries(t.repeats.filter((k) => REPEAT[k].off).map((k) => [k, REPEAT[k].off]))) : {};
+  const counts = t.counts && <Amounts title="Price for each extra" items={t.counts.map((c) => ({ key: c.key, label: `${c.label} (each ${c.unit})` }))} pre="c" values={p?.counts} />;
+  // What the fold already holds, said on its lid (some discounts start filled in).
+  const has = (o?: Record<string, number>) => Object.values(o ?? {}).filter((n) => n > 0).length;
+  const set = [
+    t.options.length > 0 && has(p?.counts) ? `${has(p?.counts)} extra price${has(p?.counts) > 1 ? "s" : ""}` : "", has(p?.addons) ? `${has(p?.addons)} add-on${has(p?.addons) > 1 ? "s" : ""}` : "",
+    has(p?.pct) ? `${has(p?.pct)} top-up${has(p?.pct) > 1 ? "s" : ""}` : "", has(off) ? `up to ${Math.max(...Object.values(off))}% off regular visits` : "",
+  ].filter(Boolean);
   return (
     <form action={saveService} className="space-y-4">
       {s && <input type="hidden" name="id" value={s.id} />}
@@ -46,18 +58,22 @@ export function ServiceForm({ s, groups }: { s?: S; groups: { label: string; ite
         </div>
         {t.callout && (
           <label className="flex items-center gap-3"><span className="min-w-0 flex-1 text-sm font-medium text-stone-700">{t.callout}</span>
-            <input name="callout" type="number" inputMode="numeric" min={0} defaultValue={p?.callout ?? ""} placeholder="UGX" className="input w-32 py-2 text-right" /></label>
+            <Money name="callout" min={0} defaultValue={p?.callout ?? ""} placeholder="UGX" className="input w-32 py-2 text-right" /></label>
         )}
         {t.options.length > 0 && <Amounts title={t.kind === "tiers" ? "Price for each size" : "Price for each job"} items={t.options} pre="b" values={p?.base} />}
-        {t.counts && <Amounts title="Price for each extra" items={t.counts.map((c) => ({ key: c.key, label: `${c.label} (each ${c.unit})` }))} pre="c" values={p?.counts} />}
+        {t.counts && !t.options.length && counts}
+        {(t.addons || t.extras || t.auto || t.repeats || (t.counts && t.options.length > 0)) && (
+          <More title="Extras, top-ups and discounts" hint={set.length ? `Set: ${set.join(", ")}` : "Optional. Add them any time."}>
+        {t.counts && t.options.length > 0 && counts}
         {t.addons && <Amounts title="Extras customers can tap" items={t.addons} pre="a" values={p?.addons} />}
         {(t.extras || t.auto) && <Amounts title="Added on top (%)" items={[...(t.extras ?? []), ...(t.auto ?? []).map((k) => ({ key: k, label: AUTO[k] }))]} pre="x" values={p?.pct} unit="%" />}
         {t.repeats && (
-          <Amounts title="Discount for regular visits (%)" items={t.repeats.map((k) => ({ key: k, label: REPEAT[k].label }))} pre="r" unit="%"
-            values={p ? (p.off as Record<string, number>) : Object.fromEntries(t.repeats.filter((k) => REPEAT[k].off).map((k) => [k, REPEAT[k].off]))} />
+          <Amounts title="Discount for regular visits (%)" items={t.repeats.map((k) => ({ key: k, label: REPEAT[k].label }))} pre="r" unit="%" values={off} />
+        )}
+          </More>
         )}
         <label className="flex items-center gap-3 border-t border-stone-200 pt-3"><span className="min-w-0 flex-1 text-xs text-stone-500">No fixed prices? Give a “from” price and send a quote for each job.</span>
-          <input name="priceFrom" aria-label="Price from" type="number" inputMode="numeric" min={0} defaultValue={p ? "" : s?.priceFrom ?? ""} placeholder="From (UGX)" className="input w-32 py-2 text-right" /></label>
+          <Money name="priceFrom" aria-label="Price from" min={0} defaultValue={p ? "" : s?.priceFrom ?? ""} placeholder="From (UGX)" className="input w-32 py-2 text-right" /></label>
       </div>
       <Submit className={s ? "btn-primary btn-sm" : "btn-primary w-full"}>{s ? "Save" : "Add service"}</Submit>
     </form>

@@ -33,7 +33,7 @@ export default async function PayStatus({ params }: { params: Promise<{ ref: str
         <div className="text-sm text-stone-500">{c.description}</div>
         <div className="mt-1 text-3xl font-bold">{ugx(p.amount)}</div>
         <div className="text-xs uppercase text-stone-500">{p.method} · {p.phone}</div>
-        {p.status === "pending" && <PayPending reference={ref} sandbox={sandboxResolve} title="Waiting for you to approve on your phone…" />}
+        {p.status === "pending" && <PayPending reference={ref} since={p.createdAt} sandbox={sandboxResolve} title="Waiting for you to approve on your phone…" />}
         {p.status === "success" && (
           <div className="mt-6">
             <SuccessTick className="mx-auto h-14 w-14 text-brand-600" />

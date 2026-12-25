@@ -1,4 +1,5 @@
 import "server-only";
+import { readAmount } from "./amount";
 import { fail } from "./flash";
 
 /**
@@ -9,14 +10,14 @@ export async function int(
   fd: FormData, key: string, label: string,
   o: { min?: number; max?: number; optional?: boolean; fallback?: number } = {},
 ): Promise<number> {
-  const raw = String(fd.get(key) ?? "").replace(/[,\s]/g, "");
+  const raw = String(fd.get(key) ?? "").trim();
   if (raw === "") {
     if (o.fallback !== undefined) return o.fallback;
     if (o.optional) return NaN;
     return fail(`Enter ${label}`);
   }
-  const n = Number(raw);
-  if (!Number.isFinite(n) || !Number.isInteger(n)) return fail(`${cap(label)} must be a whole number`);
+  const n = readAmount(raw);
+  if (n === null || !Number.isInteger(n)) return fail(`${cap(label)} must be a whole number`);
   if (o.min !== undefined && n < o.min) return fail(`${cap(label)} must be at least ${o.min.toLocaleString("en-UG")}`);
   if (o.max !== undefined && n > o.max) return fail(`${cap(label)} must be at most ${o.max.toLocaleString("en-UG")}`);
   return n;
@@ -65,5 +66,5 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const isUniqueViolation = (e: unknown) =>
   typeof e === "object" && e !== null && "code" in e && (e as { code?: string }).code === "P2002";
 
-/** A number typed with or without commas/spaces ("1,500,000"), or null when blank (callers range-check it). */
-export const num = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? "").replace(/[,\s]/g, ""); return v === "" ? null : Number(v); };
+/** A number written any usual way ("1,500,000", "1.5m"), null when blank, NaN when it isn't one (callers range-check it). */
+export const num = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? "").trim(); return v === "" ? null : readAmount(v, true) ?? NaN; };

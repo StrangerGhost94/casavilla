@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useSeconds } from "./Waiting";
 import { ArrowDown, Smartphone } from "lucide-react";
 
 /** The one spinner: something is happening and it will be quick. */
@@ -29,6 +30,7 @@ export function PulseWait({ icon: Icon = Smartphone }: { icon?: React.ComponentT
  * Only for those: everyday saves use the button loader.
  */
 export function FullScreenLoader({ show, title, note }: { show: boolean; title: string; note?: string }) {
+  const s = useSeconds(show);
   if (!show) return null;
   return (
     <div role="alertdialog" aria-live="assertive" aria-busy="true" aria-label={title}
@@ -36,6 +38,8 @@ export function FullScreenLoader({ show, title, note }: { show: boolean; title: 
       <Spinner className="h-10 w-10 border-[3px] text-brand-700" />
       <div className="mt-4 text-lg font-semibold text-brand-950">{title}</div>
       {note && <div className="mt-1 max-w-xs text-sm text-stone-600">{note}</div>}
+      {/* Nobody knows how long a slow network will take, so say what is true: it's still going, and what not to do. */}
+      <div className="mt-4 min-h-10 max-w-xs text-sm font-medium text-stone-700">{s >= 25 ? "This is slower than usual, but it's still going. Please don't press it again." : s >= 8 ? "Still working. The connection may be slow." : ""}</div>
     </div>
   );
 }

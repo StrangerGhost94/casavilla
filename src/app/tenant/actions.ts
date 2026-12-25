@@ -1,4 +1,5 @@
 "use server";
+import { readAmount } from "@/lib/amount";
 import { randomBytes } from "crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -61,7 +62,7 @@ export async function startPayment(_: { error?: string } | undefined, fd: FormDa
   const owed = await leaseBalance(c.leaseId);
   if (c.lease.status !== "active" && owed <= 0) return { error: "This lease has ended and nothing is owed" };
   const max = c.lease.status === "active" ? owed + c.lease.rent * MAX_ADVANCE_MONTHS : owed;
-  const amount = Math.round(Number(String(fd.get("amount") ?? "").replace(/[,\s]/g, "")));
+  const amount = Math.round(readAmount(fd.get("amount")) ?? NaN);
   if (!Number.isFinite(amount) || amount < 500) return { error: "Enter an amount of at least UGX 500" };
   if (amount > max) return { error: c.lease.status === "active" ? `That's more than you owe plus ${MAX_ADVANCE_MONTHS} months in advance (max ${ugx(max)})` : `Your remaining balance is ${ugx(max)}` };
   const phone = normalizePhone(String(fd.get("phone") || ""));

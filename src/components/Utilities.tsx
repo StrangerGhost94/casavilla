@@ -1,3 +1,4 @@
+import { Money } from "@/components/Money";
 import { Droplets, Zap } from "lucide-react";
 import { db, type User } from "@/db";
 import { fmtDate, kampalaToday, ugx } from "@/lib/format";
@@ -85,7 +86,7 @@ export async function UtilitiesPage({ viewer }: { viewer: User }) {
                   <form action={addBill} className="grid grid-cols-2 gap-2 rounded-xl bg-stone-50 p-3 sm:grid-cols-[10rem_1fr_auto]">
                     <input type="hidden" name="meterId" value={m.id} />
                     <select name="period" className="input">{months.map((x) => <option key={x} value={x} disabled={m.bills.some((b) => b.period === x)}>{monthName(x)}</option>)}</select>
-                    <input name="amount" type="number" min={500} required inputMode="numeric" className="input" placeholder="Bill amount (UGX)" />
+                    <Money name="amount" min={500} required className="input" placeholder="Bill amount (UGX)" />
                     <Submit className="btn-outline btn-sm col-span-2 sm:col-span-1">Split between tenants</Submit>
                     {m.bills.length > 0 && <div className="col-span-2 text-[12px] text-stone-500 sm:col-span-3">{m.bills.map((b) => `${monthName(b.period)}: ${ugx(b.amount)} ÷ ${b.splitCount}`).join(" · ")}</div>}
                   </form>
@@ -109,7 +110,7 @@ export async function UtilitiesPage({ viewer }: { viewer: User }) {
                   </Field>
                 </div>
                 <Field label="Meter number"><input name="number" maxLength={40} className="input" placeholder="e.g. 0412 3456 789" /></Field>
-                <Field label="Price per unit (sub-meters)"><input name="rate" type="number" min={1} className="input" placeholder="e.g. 900" /></Field>
+                <Field label="Price per unit (sub-meters)"><Money name="rate" min={1} className="input" placeholder="e.g. 900" /></Field>
                 {p.units.length > 1 && (
                   <div className="col-span-2">
                     <div className="label">Shared by (shared meters — none ticked = all let units)</div>

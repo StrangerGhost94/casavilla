@@ -1,4 +1,5 @@
 "use server";
+import { readAmount } from "@/lib/amount";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -16,7 +17,7 @@ export async function recordTaxPayment(fd: FormData) {
   const landlordId = id(fd, "landlordId");
   if (!(await db.user.findFirst({ where: { id: landlordId, role: "landlord" }, select: { id: true } }))) return fail("Choose the landlord");
   const kind = await oneOf(fd, "kind", ["rental", "vat"] as const, "which tax");
-  const amount = Number(String(fd.get("amount") ?? "").replace(/[,\s]/g, ""));
+  const amount = readAmount(fd.get("amount")) ?? NaN;
   if (!Number.isInteger(amount) || amount <= 0 || amount > 10_000_000_000) return fail("Enter the amount paid in UGX");
   const prn = String(fd.get("prn") ?? "").replace(/\s/g, "");
   if (!/^\d{8,20}$/.test(prn)) return fail("Enter the URA PRN (payment registration number) — numbers only");

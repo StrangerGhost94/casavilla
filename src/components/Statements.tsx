@@ -1,3 +1,4 @@
+import { Money } from "@/components/Money";
 import Link from "next/link";
 import { Paperclip, Trash2 } from "lucide-react";
 import { db, type User } from "@/db";
@@ -136,7 +137,7 @@ export async function ExpenseForm({ landlordId, propertyIds }: { landlordId?: nu
       <Field label="Category"><select name="category" className="input">{EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
       <Field label="What for"><input name="description" required maxLength={160} className="input" placeholder="e.g. Askari for October" /></Field>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Amount (UGX)"><input name="amount" type="number" min={100} required inputMode="numeric" className="input" /></Field>
+        <Field label="Amount (UGX)"><Money name="amount" min={100} required className="input" /></Field>
         <Field label="Date"><input name="spentOn" type="date" defaultValue={kampalaToday()} max={kampalaToday()} className="input" /></Field>
       </div>
       <Field label="Receipt (optional)"><input name="receipt" type="file" accept="image/*,application/pdf" className="input py-2 text-sm" /></Field>

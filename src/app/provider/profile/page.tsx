@@ -20,7 +20,7 @@ export default async function ProviderProfile() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Your name"><input name="name" defaultValue={u.name} className="input" required /></Field>
           <Field label="Business name"><input name="businessName" defaultValue={u.businessName ?? ""} className="input" /></Field>
-          <Field label="Phone"><input name="phone" defaultValue={u.phone} className="input" required /></Field>
+          <Field label="Phone"><input name="phone" inputMode="tel" autoComplete="tel" defaultValue={u.phone} className="input" required /></Field>
           <Field label="Area description (shown publicly)"><input name="area" defaultValue={u.area ?? ""} className="input" placeholder="e.g. Rubaga, Mengo, Ndeeba" /></Field>
         </div>
         <Field label="About your business"><textarea name="bio" defaultValue={u.bio ?? ""} rows={4} className="input" placeholder="Experience, team size, guarantees…" /></Field>

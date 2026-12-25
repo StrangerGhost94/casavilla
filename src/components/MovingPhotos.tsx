@@ -10,66 +10,93 @@ const paused = () => { try { return localStorage.getItem(KEY) === "1"; } catch {
 const wanted = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 const covered = () => document.hidden || !!document.querySelector('[aria-modal="true"]');
 
+/** One glide for every photo in the app: leaves gently, arrives softly. Run by the graphics chip, so scrolling can't make it stutter. */
+const GLIDE: KeyframeAnimationOptions = { duration: 1100, easing: "cubic-bezier(.45, .05, .1, 1)" };
+
 // ---------------------------------------------------------------- cards in a list
 // The cards on screen take turns, one move at a time, so a page full of homes stays calm to look at.
 const onScreen = new Set<{ next: () => void }>();
-let timer: ReturnType<typeof setInterval> | undefined;
-const TURN = 2200;
+let timer: ReturnType<typeof setTimeout> | undefined, scrolled = 0;
+const TURN = 2400, CALM = 280;
+const scrolling = () => { scrolled = Date.now(); };
 function tick() {
+  // Nothing new starts under a moving finger: the page has the phone's full attention until it rests.
+  const rest = CALM - (Date.now() - scrolled);
+  if (rest > 0) { timer = setTimeout(tick, rest); return; }
+  timer = setTimeout(tick, TURN);
   if (covered() || paused()) return;
   const card = onScreen.values().next().value;
   if (!card) return;
   onScreen.delete(card); onScreen.add(card); // to the back of the queue
   card.next();
 }
-function join(card: { next: () => void }) { onScreen.add(card); timer ??= setInterval(tick, TURN); }
-function leave(card: { next: () => void }) { onScreen.delete(card); if (!onScreen.size) { clearInterval(timer); timer = undefined; } }
+function join(card: { next: () => void }) {
+  onScreen.add(card);
+  if (timer) return;
+  document.addEventListener("scroll", scrolling, { passive: true, capture: true }); // rows that scroll sideways too
+  timer = setTimeout(tick, TURN);
+}
+function leave(card: { next: () => void }) {
+  onScreen.delete(card);
+  if (!onScreen.size) { clearTimeout(timer); timer = undefined; document.removeEventListener("scroll", scrolling, { capture: true }); }
+}
 
-/** A card's photos. The cover is there from the start; each next one is fetched only when it's about to show. */
+/**
+ * A card's photos, stacked. The new one glides over while the old one drifts back a little beneath it. The cover is there from
+ * the start; each next photo is fetched, and unpacked, before its turn, so nothing is drawn for the first time mid-move.
+ */
 export function CardPhotos({ ids, sizes, children }: { ids: number[]; sizes: string; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState(0);
-  const [glide, setGlide] = useState(true);
   const [loaded, setLoaded] = useState(0); // photos after the cover that have been asked for
   const ready = useRef(new Set<number>());
-  const pos = useRef(0), turns = useRef(0);
 
   useEffect(() => {
-    if (ids.length < 2 || !wanted()) return;
-    const move = (to: number) => { pos.current = to; setGlide(true); setAt(to); };
+    const el = box.current;
+    if (ids.length < 2 || !el || !wanted()) return;
+    let at = 0, turns = 0, moving: Animation[] = [];
+    const layer = (i: number) => el.children[i] as HTMLElement;
     const card = {
       next() {
         // Twice round, then it rests on the cover until it's scrolled back to.
-        if (turns.current >= 2 || pos.current >= ids.length) return;
-        const to = pos.current + 1;
-        if (to < ids.length && !ready.current.has(to)) { setLoaded((n) => Math.max(n, to)); return; } // shows on its next turn
-        move(to);
+        if (turns >= 2 || moving.length) return;
+        const to = (at + 1) % ids.length;
+        if (to && !ready.current.has(to)) { setLoaded((n) => Math.max(n, to)); return; } // shows on its next turn
+        const old = layer(at), now = layer(to);
+        old.style.zIndex = "1"; now.style.zIndex = "2"; now.style.visibility = "visible";
+        moving = [
+          now.animate([{ transform: "translate3d(100%,0,0)" }, { transform: "translate3d(0,0,0)" }], GLIDE),
+          old.animate([{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(-28%,0,0)" }], GLIDE),
+        ];
+        moving[0].onfinish = () => { if (old !== layer(0)) old.style.visibility = "hidden"; old.style.zIndex = "0"; moving = []; }; // the cover stays, so its description is still read out
+        at = to; el.dataset.at = String(at);
+        if (to === 0) turns++;
+        else if (to + 1 < ids.length) setLoaded((n) => Math.max(n, to + 1));
       },
     };
     const io = new IntersectionObserver(([e]) => {
-      if (e.intersectionRatio >= 0.7) { setLoaded((n) => Math.max(n, 1)); join(card); } else { leave(card); if (!e.isIntersecting) turns.current = 0; }
+      if (e.intersectionRatio >= 0.7) { setLoaded((n) => Math.max(n, 1)); join(card); } else { leave(card); if (!e.isIntersecting) turns = 0; }
     }, { threshold: [0, 0.7] });
-    io.observe(box.current!);
-    return () => { io.disconnect(); leave(card); };
+    io.observe(el);
+    return () => {
+      io.disconnect(); leave(card);
+      for (const m of moving) m.cancel();
+      for (let i = 0; i < el.children.length; i++) { layer(i).style.visibility = i ? "hidden" : "visible"; layer(i).style.zIndex = "0"; }
+    };
   }, [ids.length]);
 
-  // After the last photo comes a copy of the cover; landing on it, jump back to the real one unseen.
-  const landed = () => { if (pos.current === ids.length) { pos.current = 0; turns.current++; setGlide(false); setAt(0); } };
+  const unpacked = (n: number) => (e: React.SyntheticEvent<HTMLImageElement>) => { const done = () => ready.current.add(n); e.currentTarget.decode().then(done, done); };
   return (
-    <div ref={box} className="absolute inset-0 overflow-hidden">
-      <div data-at={at} onTransitionEnd={(e) => e.target === e.currentTarget && landed()}
-        className={`flex h-full w-full ${glide ? "transition-transform duration-700 ease-out" : ""}`} style={{ transform: at ? `translateX(-${at * 100}%)` : undefined }}>
-        <div className="relative h-full w-full shrink-0">{children}</div>
-        {ids.length > 1 && [...ids.slice(1), ids[0]].map((id, i) => {
-          const n = i + 1;
-          return (
-            <div key={n} aria-hidden className="relative h-full w-full shrink-0 bg-brand-50">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {(n <= loaded || (n === ids.length && at >= n - 1)) && <img src={fileUrl(id, 640)} srcSet={fileSrcSet(id)} sizes={sizes} alt="" decoding="async" onLoad={() => ready.current.add(n)} className="absolute inset-0 h-full w-full object-cover" />}
-            </div>
-          );
-        })}
-      </div>
+    <div ref={box} data-at="0" className="absolute inset-0 isolate overflow-hidden">
+      <div className="absolute inset-0">{children}</div>
+      {ids.slice(1).map((id, i) => {
+        const n = i + 1;
+        return (
+          <div key={n} aria-hidden className="invisible absolute inset-0 bg-brand-50">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {n <= loaded && <img src={fileUrl(id, 640)} srcSet={fileSrcSet(id)} sizes={sizes} alt="" decoding="async" onLoad={unpacked(n)} className="h-full w-full object-cover" />}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -86,14 +113,14 @@ export function PhotoStrip({ count, still = false, className = "", children }: {
     if (state !== "moving" || !el) return;
     const photo = (i: number) => el.children[i % count]?.querySelector("img");
     const fetchNext = (i: number) => { const img = photo(i); if (img) img.loading = "eager"; };
-    let seen = false, wait = 0, mine = Math.round(el.scrollLeft / (el.clientWidth || 1));
+    let seen = false, wait = 0, land: (() => void) | undefined, mine = Math.round(el.scrollLeft / (el.clientWidth || 1));
     const io = new IntersectionObserver(([e]) => { seen = e.intersectionRatio >= 0.5; if (seen) fetchNext(mine + 1); }, { threshold: [0, 0.5] });
     io.observe(el);
-    const touched = () => { wait = Date.now() + 6000; };
+    const touched = () => { wait = Date.now() + 6000; land?.(); };
     el.addEventListener("pointerdown", touched, { passive: true });
     el.addEventListener("wheel", touched, { passive: true });
     const t = setInterval(() => {
-      if (!seen || covered() || Date.now() < wait || el.querySelector(":focus-visible")) return;
+      if (!seen || land || covered() || Date.now() < wait || el.querySelector(":focus-visible")) return;
       const now = Math.round(el.scrollLeft / el.clientWidth);
       if (now !== mine) { setState("off"); return; } // they are choosing photos themselves
       const to = (now + 1) % count;
@@ -101,9 +128,16 @@ export function PhotoStrip({ count, still = false, className = "", children }: {
       if (img && !(img.complete && img.naturalWidth)) return fetchNext(to); // never slide to an empty photo
       mine = to;
       fetchNext(to + 1);
-      el.scrollTo({ left: to * el.clientWidth, behavior: "smooth" });
-    }, 3500);
-    return () => { clearInterval(t); io.disconnect(); el.removeEventListener("pointerdown", touched); el.removeEventListener("wheel", touched); };
+      // Glide the two photos themselves, then move the strip under them in the same instant: smoother than the browser's
+      // own scrolling, and after the last photo the first simply follows on instead of everything rushing back.
+      const w = el.clientWidth, slide = (c: Element, a: number, b: number) => c.animate([{ transform: `translate3d(${a}px,0,0)` }, { transform: `translate3d(${b}px,0,0)` }], { ...GLIDE, fill: "forwards" });
+      const back = to ? 0 : count * w;
+      el.style.scrollSnapType = "none"; // or the strip follows the photo it is resting on while that one moves away
+      const run = [slide(el.children[now], 0, -w), slide(el.children[to], back, back - w)];
+      land = () => { land = undefined; for (const r of run) r.cancel(); el.scrollLeft = to * w; el.style.scrollSnapType = ""; };
+      run[0].onfinish = () => land?.();
+    }, 3800);
+    return () => { land?.(); clearInterval(t); io.disconnect(); el.removeEventListener("pointerdown", touched); el.removeEventListener("wheel", touched); };
   }, [state, count]);
 
   const toggle = () => {

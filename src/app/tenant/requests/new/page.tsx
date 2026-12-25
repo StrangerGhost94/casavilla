@@ -1,3 +1,4 @@
+import { RepairTitle } from "@/components/RepairTitle";
 import Link from "next/link";
 import { SERVICE_CATEGORIES } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -50,7 +51,7 @@ export default async function NewRequest() {
 
       <section className="space-y-3">
         <h2 className="h2">Description</h2>
-        <input name="title" className="input" placeholder="Short title, e.g. Kitchen tap is leaking" required />
+        <RepairTitle />
         <textarea name="description" rows={4} className="input" required placeholder="Describe the issue in detail — what, where, since when…" />
       </section>
 

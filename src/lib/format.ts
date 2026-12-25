@@ -39,7 +39,8 @@ export const periodLabel = (p: string) => {
 
 
 export function normalizePhone(raw: string) {
-  const d = raw.replace(/\D/g, "");
+  // "00256…" and "+256 0772…" are common ways of writing the same number.
+  const d = raw.replace(/\D/g, "").replace(/^00/, "").replace(/^2560(?=\d{9}$)/, "256");
   if (d.startsWith("256")) return "+" + d;
   if (d.startsWith("0")) return "+256" + d.slice(1);
   if (d.length === 9) return "+256" + d;

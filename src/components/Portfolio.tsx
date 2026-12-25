@@ -1,3 +1,5 @@
+import { More } from "@/components/More";
+import { Money } from "@/components/Money";
 import Link from "next/link";
 import { BadgeCheck, Check, ChevronDown, MessageCircle, Phone, Plus, ShieldCheck } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -244,7 +246,7 @@ export async function PropertyDetail({ id, viewer, base }: { id: number; viewer:
                         <input type="hidden" name="id" value={u.id} />
                         <label className="min-w-0"><span className="label">Unit</span><input name="label" defaultValue={u.label} className="input py-2" /></label>
                         <label className="min-w-0"><span className="label">Beds</span><input name="bedrooms" type="number" min={0} defaultValue={u.bedrooms} className="input py-2" /></label>
-                        {agentProp ? <span /> : <label className="min-w-0"><span className="label">Rent (UGX)</span><input name="rent" type="number" min={0} defaultValue={u.rent} className="input py-2" /></label>}
+                        {agentProp ? <span /> : <label className="min-w-0"><span className="label">Rent (UGX)</span><Money name="rent" min={0} defaultValue={u.rent} className="input py-2" /></label>}
                         <label className="col-span-full flex items-center gap-2 text-sm text-stone-600"><input name="listed" type="checkbox" defaultChecked={u.listed} className="h-4 w-4 accent-brand-700" disabled={u.status === "occupied" || !canList} /> {u.status === "occupied" ? "Let — not listed" : canList ? "Listed publicly" : "Can be listed once CasaVilla verifies the property"}</label>
                         <UnitFields u={u} shortOnly={agentProp} />
                         <div className="col-span-full"><Submit className="btn-primary btn-sm">Save {u.label}</Submit></div>
@@ -268,7 +270,7 @@ export async function PropertyDetail({ id, viewer, base }: { id: number; viewer:
                 <label className="col-span-2 min-w-0"><span className="label">Name</span><input name="label" className="input" placeholder="e.g. Apt B" required /></label>
                 <label className="min-w-0"><span className="label">How many</span><input name="count" type="number" min={1} max={50} className="input" defaultValue={1} /></label>
                 <label className="min-w-0"><span className="label">Beds</span><input name="bedrooms" type="number" min={0} className="input" defaultValue={1} /></label>
-                {!agentProp && <label className="col-span-2 min-w-0"><span className="label">Rent / month (UGX)</span><input name="rent" type="number" min={0} className="input" placeholder="e.g. 800000" required /></label>}
+                {!agentProp && <label className="col-span-2 min-w-0"><span className="label">Rent / month (UGX)</span><Money name="rent" min={0} className="input" placeholder="e.g. 800000" required /></label>}
                 <label className="col-span-2 flex items-center gap-2 self-end pb-3 text-sm text-stone-600"><input type="checkbox" name="listed" defaultChecked={canList} disabled={!canList} className="h-4 w-4 accent-brand-700" /> {canList ? "List publicly" : "Can be listed once CasaVilla verifies the property"}</label>
                 <p className="col-span-full text-[12px] text-stone-500">Several at once are numbered: Apt B 1, Apt B 2…</p>
                 <UnitFields shortOnly={agentProp} />
@@ -574,11 +576,15 @@ export async function ApplicationsTable({ where }: { where: Prisma.ApplicationWh
                       <input type="hidden" name="id" value={a.id} /><input type="hidden" name="decision" value="approve" />
                       <div className="col-span-1 sm:col-span-1"><Field label="Start"><input type="date" name="startDate" defaultValue={a.moveIn ? ymd(a.moveIn) : today} className="input" required /></Field></div>
                       <div className="col-span-1 sm:col-span-1"><Field label="End"><input type="date" name="endDate" defaultValue={nextYear} className="input" required /></Field></div>
-                      <Field label="Rent / month"><input type="number" name="rent" defaultValue={a.unit.rent} className="input" /></Field>
-                      <Field label="Deposit, if the landlord asked"><input type="number" name="deposit" min={0} max={a.unit.rent} placeholder="None" className="input" title="Only if the landlord asked for a security deposit. At most one month's rent." /></Field>
+                      <Field label="Rent / month"><Money name="rent" defaultValue={a.unit.rent} className="input" /></Field>
+                      <Field label="Deposit, if the landlord asked"><Money name="deposit" min={0} max={a.unit.rent} placeholder="None" className="input" title="Only if the landlord asked for a security deposit. At most one month's rent." /></Field>
+                      <More className="col-span-2 sm:col-span-6" title="More terms" hint="Rent due on the 5th, no late fee, no special terms. Tap to change.">
+                        <div className="grid grid-cols-2 gap-2">
                       <Field label="Due day"><input type="number" name="dueDay" min={1} max={28} defaultValue={5} className="input" /></Field>
                       <Field label="Late fee %"><input type="number" name="lateFeePct" min={0} max={50} defaultValue={0} className="input" title="Added once rent is 7+ days late. 0 = off" /></Field>
-                      <div className="col-span-2 sm:col-span-6"><Field label="Special terms for the tenancy agreement (optional)"><textarea name="specialTerms" rows={2} maxLength={3000} className="input" placeholder="e.g. No pets. Parking for one car included. Tenant maintains the garden." /></Field></div>
+                      <div className="col-span-2"><Field label="Special terms for the tenancy agreement (optional)"><textarea name="specialTerms" rows={2} maxLength={3000} className="input" placeholder="e.g. No pets. Parking for one car included. Tenant maintains the garden." /></Field></div>
+                        </div>
+                      </More>
                       <div className="col-span-2 sm:col-span-6"><Submit className="btn-primary w-full sm:w-auto">Approve & create lease</Submit></div>
                     </form>
                   </details>

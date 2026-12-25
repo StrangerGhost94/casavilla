@@ -1,3 +1,5 @@
+import { More } from "@/components/More";
+import { Money } from "@/components/Money";
 import { Clock, KeyRound, Link2 } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/db";
@@ -119,10 +121,14 @@ export async function LinkRequests({ where, manager }: { where: Prisma.TenantLin
                 </div>
                 <div className="col-span-2 sm:col-span-1"><Field label="Bill rent from"><input type="date" name="startDate" defaultValue={monthStart} className="input" required /></Field></div>
                 <div className="col-span-2 sm:col-span-1"><Field label="Lease ends"><input type="date" name="endDate" defaultValue={nextYear} className="input" required /></Field></div>
-                <Field label="Rent / month"><input type="number" name="rent" inputMode="numeric" placeholder="Unit rent" className="input" /></Field>
+                <Field label="Rent / month"><Money name="rent" placeholder="Unit rent" className="input" /></Field>
+                <Field label="Deposit held (if any)"><Money name="depositHeld" min={0} placeholder="None" className="input" /></Field>
+                <More className="col-span-2 sm:col-span-4" title="More terms" hint="Rent due on the 5th, no late fee. Tap to change.">
+                  <div className="grid grid-cols-2 gap-2">
                 <Field label="Due day"><input type="number" name="dueDay" min={1} max={28} defaultValue={5} className="input" /></Field>
-                <Field label="Deposit held (if any)"><input type="number" name="depositHeld" min={0} inputMode="numeric" placeholder="None" className="input" /></Field>
                 <Field label="Late fee %"><input type="number" name="lateFeePct" min={0} max={50} defaultValue={0} className="input" /></Field>
+                  </div>
+                </More>
                 <p className="col-span-2 text-[12px] text-stone-500 sm:col-span-4">Rent is billed from the month you choose; earlier months stay off the app. Old arrears can be added later as a charge on their lease.</p>
                 <div className="col-span-2 flex gap-2 sm:col-span-4">
                   <Submit className="btn-primary flex-1">Confirm tenant & create lease</Submit>

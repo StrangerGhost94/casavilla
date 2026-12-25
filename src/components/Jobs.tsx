@@ -1,3 +1,4 @@
+import { Money } from "@/components/Money";
 import { BackLink } from "@/components/Back";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -139,7 +140,7 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
                   {detail && <form action={providerRespond}>{act("accept")}<Submit className="btn-primary w-full">Accept for {ugx(detail.agreed)}</Submit></form>}
                   <form action={providerRespond} className="space-y-2">
                     {hidden}<input type="hidden" name="action" value="accept" />
-                    <input name="quote" type="number" min={0} required={!!detail} className="input" placeholder={detail ? "Or ask for a different price (UGX)" : "Your quote in UGX (optional)"} inputMode="numeric" />
+                    <Money name="quote" min={0} required={!!detail} className="input" placeholder={detail ? "Or ask for a different price (UGX)" : "Your quote in UGX (optional)"} />
                     <p className="text-[12px] text-stone-500">With a quote, the {j.serviceId ? "customer" : "CasaVilla office"} approves it before you start.</p>
                     <Submit className={detail ? "btn-outline w-full" : "btn-primary w-full"}>{detail ? "Send this price" : "Accept / send quote"}</Submit>
                   </form>
@@ -157,7 +158,7 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
               {detail && ["accepted", "in_progress"].includes(j.status) && (
                 <details open={detail.needsQuote && !!j.arrivedAt}><summary className="cursor-pointer text-sm font-semibold text-brand-800">{detail.needsQuote ? "Send the price for the work" : "More work than booked? Send a new price"}</summary>
                   <form action={providerRespond} className="mt-2 space-y-2">{act("requote")}
-                    <input name="quote" type="number" min={1000} required inputMode="numeric" className="input" placeholder="New full price (UGX)" aria-label="New full price" />
+                    <Money name="quote" min={1000} required className="input" placeholder="New full price (UGX)" aria-label="New full price" />
                     <input name="why" required maxLength={300} className="input" placeholder="What is it for?" aria-label="What is it for?" />
                     <p className="text-[12px] text-stone-500">This is the whole price, with the {ugx(detail.agreed)} already agreed inside it. The customer approves it first.</p>
                     <Submit className="btn-outline w-full" doneText="Sent">Send for approval</Submit>
@@ -168,7 +169,7 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
               {j.status === "quoted" && <div className="muted">Your quote of {ugx(j.quote)} is waiting for approval.</div>}
               {j.status === "in_progress" && (
                 <form action={providerRespond} className="space-y-2">{hidden}<input type="hidden" name="action" value="done" />
-                  <label className="block"><span className="label">Final cost (UGX)</span><input name="cost" type="number" min={0} className="input" defaultValue={j.quote ?? undefined} placeholder="Optional" inputMode="numeric" /></label>
+                  <label className="block"><span className="label">Final cost (UGX)</span><Money name="cost" min={0} className="input" defaultValue={j.quote ?? undefined} placeholder="Optional" /></label>
                   <Submit className="btn-primary w-full">Mark as done</Submit>
                 </form>
               )}

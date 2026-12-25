@@ -30,7 +30,7 @@ export default async function BuildPay({ params }: { params: Promise<{ ref: stri
         <div className="text-sm text-stone-500">{p.site.title}{p.stage ? ` · ${p.stage.name}` : ""}</div>
         <div className="mt-1 text-3xl font-bold">{ugx(p.amount)}</div>
         <div className="text-xs uppercase text-stone-500">{p.method} · {p.phone}</div>
-        {p.status === "pending" && <PayPending reference={ref} sandbox={sandboxBuildPay} />}
+        {p.status === "pending" && <PayPending reference={ref} since={p.createdAt} sandbox={sandboxBuildPay} />}
         {p.status === "success" && (
           <div className="mt-6">
             <SuccessTick className="mx-auto h-14 w-14 text-brand-600" />

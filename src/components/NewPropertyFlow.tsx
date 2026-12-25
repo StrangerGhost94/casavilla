@@ -1,4 +1,5 @@
 "use client";
+import { Money } from "@/components/Money";
 import { useNudge } from "@/components/client";
 import { Children, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -17,9 +18,8 @@ export function Steps({ titles, submitLabel, children }: { titles: string[]; sub
   const valid = () => {
     const sec = box.current?.querySelector<HTMLElement>(`[data-step="${step}"]`);
     const fields = Array.from(sec?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input,select,textarea") ?? []);
-    const bad = fields.find((f) => !f.checkValidity());
-    if (bad) { bad.reportValidity(); return false; }
-    return true;
+    // Every box is checked, so FormHelp can mark them all at once and go to the first.
+    return fields.filter((f) => !f.checkValidity()).length === 0;
   };
   const go = (n: number) => { setStep(n); box.current?.scrollIntoView({ block: "start", behavior: "smooth" }); };
 
@@ -109,7 +109,7 @@ export function UnitGroups() {
           <div className="mt-2 grid grid-cols-[4.5rem_4.5rem_1fr] gap-2">
             <label className="min-w-0"><span className="label">Beds</span><input name="g_beds" type="number" min={0} max={20} value={g.beds} onChange={(e) => set(g.key, { beds: Number(e.target.value) })} className="input" /></label>
             <label className="min-w-0"><span className="label">Baths</span><input name="g_baths" type="number" min={0} max={20} value={g.baths} onChange={(e) => set(g.key, { baths: Number(e.target.value) })} className="input" /></label>
-            <label className="min-w-0"><span className="label">Rent / month (UGX)</span><input name="g_rent" type="number" min={1000} inputMode="numeric" value={g.rent} onChange={(e) => set(g.key, { rent: e.target.value })} required className="input" placeholder="e.g. 800000" /></label>
+            <label className="min-w-0"><span className="label">Rent / month (UGX)</span><Money name="g_rent" min={1000} value={g.rent} onChange={(e) => set(g.key, { rent: e.target.value })} required className="input" placeholder="e.g. 800000" /></label>
           </div>
           {g.label.trim() && g.count > 0 && <p className="mt-2 text-[12px] text-stone-500">Creates {g.count === 1 ? "" : `${g.count} units: `}<b>{names(g)}</b>{g.beds === 0 ? "" : ` · ${g.beds} bed`}</p>}
         </div>

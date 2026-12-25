@@ -1,4 +1,7 @@
 "use client";
+import { More } from "@/components/More";
+import { Money } from "@/components/Money";
+import { group, readAmount } from "@/lib/amount";
 import { useEffect, useRef, useState } from "react";
 import { Building, Building2, Home, Store, Trees } from "lucide-react";
 import { KIND, SALE_FEATURES, SALE_KINDS, SIZE_UNIT, SIZE_UNITS, TENURE, TENURES, TITLE, TITLE_STATUSES, fullUsd, shortUgx, toAcres, type SaleKind } from "@/lib/sales";
@@ -9,13 +12,11 @@ type Defaults = {
 };
 const ICON: Record<SaleKind, typeof Home> = { land: Trees, house: Home, apartment: Building2, commercial: Store, farm: Building };
 
-const commas = (v: string) => { const n = v.replace(/\D/g, ""); return n ? Number(n).toLocaleString("en-US") : ""; };
-
 /** A price in shillings or US dollars, with the other currency shown underneath. */
 export function CurrencyInput({ name, label, amount, usd: start = false, rate }: { name: string; label: string; amount?: number | null; usd?: boolean; rate: number }) {
   const [usd, setUsd] = useState(start);
-  const [price, setPrice] = useState(amount ? commas(String(Math.round(amount))) : "");
-  const n = Number(price.replace(/,/g, ""));
+  const [price, setPrice] = useState(amount ? group(Math.round(amount)) : "");
+  const n = readAmount(price) ?? 0;
   return (
     <div className="min-w-0">
       <span className="label" id={`${name}-l`}>{label}</span>
@@ -27,7 +28,7 @@ export function CurrencyInput({ name, label, amount, usd: start = false, rate }:
             </label>
           ))}
         </div>
-        <input name={name} aria-labelledby={`${name}-l`} required inputMode="numeric" value={price} onChange={(e) => setPrice(commas(e.target.value))} className="input min-w-0 flex-1 text-lg font-semibold" placeholder={usd ? "e.g. 85,000" : "e.g. 85,000,000"} />
+        <Money name={name} aria-labelledby={`${name}-l`} required value={price} onChange={(e) => setPrice(e.target.value)} className="input min-w-0 flex-1 text-lg font-semibold" placeholder={usd ? "e.g. 85,000" : "e.g. 85,000,000"} />
       </div>
       {n > 0 && <span className="mt-1 block text-xs text-stone-500">{usd ? `About ${shortUgx(n * rate)} today` : n >= 100_000 ? `${shortUgx(n)} · about ${fullUsd(n / rate)} today` : ""}</span>}
     </div>
@@ -125,10 +126,12 @@ export function SaleDetails({ d }: { d: Defaults }) {
         <textarea name="description" rows={5} maxLength={5000} defaultValue={d.description ?? ""} className="input"
           placeholder={land ? "Access road, neighbours, what it's good for (residential, farming…), how far from the main road, any developments nearby." : "Rooms, finishes, compound, security, water and power, what's nearby."} />
       </label>
-      <label className="block"><span className="label">Video tour (optional)</span>
+      <More title="Video tour (optional)" open={!!(d as { videoUrl?: string | null }).videoUrl} hint="Paste a YouTube or TikTok link">
+      <label className="block"><span className="label">Link to the video</span>
         <input name="videoUrl" type="url" inputMode="url" defaultValue={(d as { videoUrl?: string | null }).videoUrl ?? ""} className="input" placeholder="https://youtu.be/… or a TikTok video link" />
         <span className="mt-1 block text-[12px] text-stone-500">A walk-around video on YouTube or TikTok. Buyers far away trust a video far more than photos.</span>
       </label>
+      </More>
     </div>
   );
 }

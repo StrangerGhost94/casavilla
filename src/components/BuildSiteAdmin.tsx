@@ -1,3 +1,4 @@
+import { Money } from "@/components/Money";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink, MessageCircle, Phone, Plus } from "lucide-react";
@@ -64,7 +65,7 @@ export async function SiteForm({ requestId }: { requestId?: number }) {
             <Field label="Client's phone" hint="They see the project when they sign in with this number"><input name="clientPhone" required inputMode="tel" defaultValue={r?.phone.replace("+256", "0") ?? ""} className="input" /></Field>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Field label="Contract sum (UGX)"><input name="contractSum" required inputMode="numeric" defaultValue={r?.quote ?? ""} className="input" placeholder="e.g. 185000000" /></Field>
+            <Field label="Contract sum (UGX)"><Money name="contractSum" required defaultValue={r?.quote ?? ""} className="input" placeholder="e.g. 185000000" /></Field>
             <Field label="Start date"><input name="startDate" type="date" defaultValue={kampalaToday()} className="input" /></Field>
             <Field label="Handover by"><input name="targetDate" type="date" className="input" /></Field>
           </div>
@@ -121,7 +122,7 @@ export async function SiteManage({ id, update }: { id: number; update?: number }
                   <form action={saveBuildStage} className="mt-2 flex flex-wrap gap-2">
                     <input type="hidden" name="siteId" value={s.id} /><input type="hidden" name="stageId" value={st.id} />
                     <input name="name" required maxLength={80} defaultValue={st.name} className="input min-w-0 flex-1 py-2" />
-                    <input name="amount" required inputMode="numeric" defaultValue={st.amount} className="input w-36 py-2" />
+                    <Money name="amount" required defaultValue={st.amount} className="input w-36 py-2" />
                     <Submit className="btn-outline btn-sm">Save</Submit>
                   </form>
                   {st.paid === 0 && <form action={deleteBuildStage} className="mt-1"><input type="hidden" name="id" value={st.id} /><ConfirmSubmit message={`Remove the stage “${st.name}”?`} className="text-xs font-semibold text-maroon-600 hover:underline">Remove stage</ConfirmSubmit></form>}
@@ -131,7 +132,7 @@ export async function SiteManage({ id, update }: { id: number; update?: number }
             <form action={saveBuildStage} className="card mt-3 flex flex-wrap items-end gap-2">
               <input type="hidden" name="siteId" value={s.id} />
               <label className="min-w-0 flex-1"><span className="label">Add a stage</span><input name="name" required maxLength={80} className="input py-2" placeholder="e.g. Boys' quarter" /></label>
-              <label className="w-36"><span className="label">Amount (UGX)</span><input name="amount" required inputMode="numeric" className="input py-2" /></label>
+              <label className="w-36"><span className="label">Amount (UGX)</span><Money name="amount" required className="input py-2" /></label>
               <Submit className="btn-outline btn-sm">Add</Submit>
             </form>
           </section>
@@ -173,7 +174,7 @@ export async function SiteManage({ id, update }: { id: number; update?: number }
             <form action={recordBuildPayment} className="space-y-2">
               <input type="hidden" name="siteId" value={s.id} />
               <div className="grid grid-cols-2 gap-2">
-                <input name="amount" required inputMode="numeric" className="input py-2" placeholder="Amount (UGX)" />
+                <Money name="amount" required className="input py-2" placeholder="Amount (UGX)" />
                 <select name="method" aria-label="Payment method" className="input py-2" defaultValue="bank"><option value="bank">Bank transfer</option><option value="cash">Cash</option><option value="mtn">MTN MoMo</option><option value="airtel">Airtel Money</option></select>
               </div>
               <select name="stageId" aria-label="Building stage" className="input py-2" defaultValue={sum.next?.id ?? ""}>
@@ -207,7 +208,7 @@ export async function SiteManage({ id, update }: { id: number; update?: number }
               <Field label="Name"><input name="title" required maxLength={120} defaultValue={s.title} className="input" /></Field>
               <Field label="Where"><input name="location" required maxLength={160} defaultValue={s.location} className="input" /></Field>
               <div className="grid grid-cols-2 gap-2">
-                <Field label="Contract sum (UGX)"><input name="contractSum" required inputMode="numeric" defaultValue={s.contractSum} className="input" /></Field>
+                <Field label="Contract sum (UGX)"><Money name="contractSum" required defaultValue={s.contractSum} className="input" /></Field>
                 <Field label="Status"><select name="status" defaultValue={s.status} className="input">{SITE_STATUS_KEYS.map((k) => <option key={k} value={k}>{SITE_STATUS[k].label}</option>)}</select></Field>
                 <Field label="Start date"><input name="startDate" type="date" defaultValue={ymd(s.startDate)} className="input" /></Field>
                 <Field label="Handover by"><input name="targetDate" type="date" defaultValue={ymd(s.targetDate)} className="input" /></Field>

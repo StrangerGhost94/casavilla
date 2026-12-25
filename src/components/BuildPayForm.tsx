@@ -1,4 +1,5 @@
 "use client";
+import { Money } from "@/components/Money";
 import { useNudge } from "@/components/client";
 import { startTransition, useActionState, useState } from "react";
 import { FullScreenLoader, Spinner } from "./Loaders";
@@ -28,7 +29,7 @@ export function BuildPayForm({ siteId, stages, defaultStageId, phone, max }: {
           {stages.map((s) => <option key={s.id} value={s.id}>{s.name} — {fmt(s.balance)} left</option>)}
         </select></label>
       <label className="block"><span className="label">Amount (UGX)</span>
-        <input name="amount" inputMode="numeric" value={amount} className="input" onChange={(e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 13); setAmount(d ? fmt(Number(d)) : ""); }} /></label>
+        <Money name="amount" required min={500} max={Math.min(stage?.balance ?? max, max)} value={amount} className="input" onChange={(e) => setAmount(e.target.value)} /></label>
       {stage && stage.balance > max && <p className="text-xs text-stone-500">Mobile Money takes up to UGX {fmt(max)} per payment — pay this stage in parts, or by bank transfer.</p>}
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1 text-sm font-semibold">
         {(["mtn", "airtel"] as const).map((n) => (

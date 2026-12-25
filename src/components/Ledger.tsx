@@ -1,3 +1,4 @@
+import { Money } from "@/components/Money";
 import { paidAhead } from "@/lib/billing";
 import Link from "next/link";
 import { Banknote, Building, ChevronRight, Smartphone } from "lucide-react";
@@ -51,7 +52,7 @@ export async function Ledger({ leaseId, payHref, recordCash, manage }: { leaseId
                       <summary className="cursor-pointer list-none text-[12px] font-semibold text-brand-700">Ask to waive…</summary>
                       <form action={requestWaiver} className="mt-1.5 flex flex-wrap gap-1.5">
                         <input type="hidden" name="chargeId" value={c.id} />
-                        <input name="amount" type="number" min={1} max={c.amount - c.paid} defaultValue={c.amount - c.paid} inputMode="numeric" className="input w-28 py-1.5" aria-label="Amount to waive" />
+                        <Money name="amount" min={1} max={c.amount - c.paid} defaultValue={c.amount - c.paid} className="input w-28 py-1.5" aria-label="Amount to waive" />
                         <Signature reasonHint="Why waive it?" />
                         <Submit className="btn-outline btn-sm">Send for approval</Submit>
                       </form>

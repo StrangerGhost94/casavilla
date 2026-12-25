@@ -1,4 +1,5 @@
 "use server";
+import { readAmount } from "@/lib/amount";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -186,7 +187,7 @@ async function creditAccess(receiptId: number) {
 /** Applies for a credit note against an EFRIS document (refund, wrong amount, waiver). */
 export async function requestCreditNote(fd: FormData) {
   const { u, r } = await creditAccess(id(fd, "receiptId"));
-  const amount = Math.round(Number(String(fd.get("amount") ?? "").replace(/[^\d.]/g, "")));
+  const amount = Math.round(readAmount(fd.get("amount")) ?? NaN);
   if (!Number.isFinite(amount) || amount < 1) return fail("Enter the amount to credit");
   const reasonCode = await oneOf(fd, "reasonCode", Object.keys(CREDIT_REASONS) as [string, ...string[]], "the reason");
   const reason = String(fd.get("reason") ?? "").trim().slice(0, 500);

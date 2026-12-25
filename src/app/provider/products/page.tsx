@@ -1,3 +1,4 @@
+import { Money } from "@/components/Money";
 import { OnOff, OnOffButton, OnOffLabel } from "@/components/Optimistic";
 import Link from "next/link";
 import { ExternalLink, Plus } from "lucide-react";
@@ -30,7 +31,7 @@ export default async function ProviderProducts() {
           <Field label="Name"><input name="name" className="input" required placeholder="e.g. Kitchen mixer tap" /></Field>
           <Field label="Shop section"><select name="category" className="input" defaultValue="Building materials">{PRODUCT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Price (UGX)"><input name="price" type="number" className="input" required /></Field>
+            <Field label="Price (UGX)"><Money name="price" className="input" required /></Field>
             <Field label="In stock"><input name="stock" type="number" className="input" defaultValue={1} /></Field>
           </div>
           <div className="sm:col-span-2"><Field label="Description"><textarea name="description" rows={2} className="input" placeholder="Size, brand, what it's for" /></Field></div>
@@ -60,7 +61,7 @@ export default async function ProviderProducts() {
                   <Field label="Name"><input name="name" defaultValue={p.name} className="input" required /></Field>
                   <Field label="Shop section"><select name="category" className="input" defaultValue={p.category ?? "Other"}>{PRODUCT_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
                   <div className="grid grid-cols-2 gap-2">
-                    <Field label="Price (UGX)"><input name="price" type="number" defaultValue={p.price} className="input" required /></Field>
+                    <Field label="Price (UGX)"><Money name="price" defaultValue={p.price} className="input" required /></Field>
                     <Field label="In stock"><input name="stock" type="number" defaultValue={p.stock} className="input" /></Field>
                   </div>
                   <div className="sm:col-span-2"><Field label="Description"><textarea name="description" defaultValue={p.description ?? ""} rows={2} className="input" /></Field></div>
