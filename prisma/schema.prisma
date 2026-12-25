@@ -131,6 +131,9 @@ model User {
 
   @@index([role, status])
   @@index([phone])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([name])
   @@map("users")
 }
 
@@ -203,6 +206,9 @@ model Property {
 
   @@index([landlordId])
   @@index([locationId])
+  @@index([name])
+  @@index([createdAt])
+  @@index([archivedAt])
   @@map("properties")
 }
 
@@ -242,9 +248,12 @@ model Unit {
   listedAt      DateTime        @default(now()) @map("listed_at")
   viewings      Viewing[]
 
-  @@index([propertyId])
   @@index([listed, status, mode])
   @@index([listedAt])
+  @@index([propertyId, label])
+  @@index([createdAt])
+  @@index([nightlyRate])
+  @@index([rent])
   @@map("units")
 }
 
@@ -261,6 +270,8 @@ model Application {
 
   @@index([unitId])
   @@index([tenantId])
+  @@index([status, createdAt])
+  @@index([createdAt])
   @@map("applications")
 }
 
@@ -299,8 +310,10 @@ model Lease {
 
   @@index([tenantId])
   @@index([landlordId])
-  @@index([unitId])
-  @@index([status])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([startDate])
+  @@index([unitId, endedAt])
   @@map("leases")
 }
 
@@ -324,6 +337,9 @@ model Charge {
 
   @@unique([leaseId, period])
   @@index([status, dueDate])
+  @@index([leaseId, dueDate])
+  @@index([dueDate])
+  @@index([period])
   @@map("charges")
 }
 
@@ -349,10 +365,13 @@ model Payment {
   efris        EfrisReceipt?
   payout       Payout?
 
-  @@index([leaseId])
   @@index([chargeId])
   @@index([status, createdAt])
-  @@index([tenantId])
+  @@index([status, paidAt])
+  @@index([paidAt])
+  @@index([tenantId, paidAt])
+  @@index([leaseId, paidAt])
+  @@index([createdAt])
   @@map("payments")
 }
 
@@ -367,8 +386,8 @@ model Allocation {
   source    String   @default("payment") // payment | credit | deposit | opening (held before CasaVilla)
   createdAt DateTime @default(now()) @map("created_at")
 
-  @@index([chargeId])
   @@index([paymentId])
+  @@index([chargeId, createdAt])
   @@map("allocations")
 }
 
@@ -387,6 +406,7 @@ model Service {
 
   @@index([providerId])
   @@index([category, active])
+  @@index([category])
   @@map("services")
 }
 
@@ -426,6 +446,7 @@ model Order {
   @@index([providerId])
   @@index([buyerId])
   @@index([productId])
+  @@index([createdAt])
   @@map("orders")
 }
 
@@ -488,6 +509,10 @@ model Job {
   @@index([locationId])
   @@index([propertyId])
   @@index([unitId])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([completedAt])
+  @@index([priority])
   @@map("jobs")
 }
 
@@ -502,7 +527,7 @@ model JobNote {
   system    Boolean  @default(false)
   createdAt DateTime @default(now()) @map("created_at")
 
-  @@index([jobId])
+  @@index([jobId, createdAt])
   @@map("job_notes")
 }
 
@@ -523,6 +548,7 @@ model Document {
   @@index([leaseId])
   @@index([propertyId])
   @@index([fileId])
+  @@index([createdAt])
   @@map("documents")
 }
 
@@ -591,6 +617,7 @@ model TenantLink {
   @@index([landlordId, status])
   @@index([landlordPhone, status])
   @@index([tenantId])
+  @@index([createdAt])
   @@map("tenant_links")
 }
 
@@ -675,6 +702,7 @@ model Marker {
   key       String   @id
   createdAt DateTime @default(now()) @map("created_at")
 
+  @@index([createdAt])
   @@map("markers")
 }
 
@@ -704,8 +732,9 @@ model Location {
   providerAreas  ProviderArea[]
   saleListings   SaleListing[]
 
-  @@index([parentId])
   @@index([level])
+  @@index([parentId, name])
+  @@index([name])
   @@map("locations")
 }
 
@@ -788,8 +817,8 @@ model PropertyPhoto {
   quality    Int?
   createdAt  DateTime @default(now()) @map("created_at")
 
-  @@index([propertyId])
-  @@index([unitId])
+  @@index([propertyId, isCover, sort])
+  @@index([unitId, isCover, sort])
   @@map("property_photos")
 }
 
@@ -821,6 +850,8 @@ model Booking {
   @@index([unitId, checkIn])
   @@index([guestId])
   @@index([status])
+  @@index([checkIn])
+  @@index([createdAt])
   @@map("bookings")
 }
 
@@ -934,6 +965,7 @@ model Inspection {
 
   @@index([unitId])
   @@index([leaseId])
+  @@index([createdAt])
   @@map("inspections")
 }
 
@@ -951,7 +983,7 @@ model InspectionItem {
   /// Move-out only: amount to take from the deposit for this item.
   deduction    Int        @default(0)
 
-  @@index([inspectionId])
+  @@index([inspectionId, sort])
   @@map("inspection_items")
 }
 
@@ -980,6 +1012,7 @@ model Expense {
 
   @@index([landlordId, spentOn])
   @@index([propertyId])
+  @@index([spentOn])
   @@map("expenses")
 }
 
@@ -1007,8 +1040,8 @@ model Meter {
   readings     MeterReading[]
   bills        UtilityBill[]
 
-  @@index([propertyId])
   @@index([unitId])
+  @@index([propertyId, unitId, kind])
   @@map("meters")
 }
 
@@ -1045,6 +1078,7 @@ model UtilityBill {
   createdAt   DateTime @default(now()) @map("created_at")
 
   @@unique([meterId, period])
+  @@index([period])
   @@map("utility_bills")
 }
 
@@ -1117,6 +1151,12 @@ model SaleListing {
   @@index([status, kind])
   @@index([ownerId])
   @@index([locationId])
+  @@index([status, publishedAt])
+  @@index([publishedAt])
+  @@index([updatedAt])
+  @@index([soldAt])
+  @@index([createdAt])
+  @@index([price])
   @@map("sale_listings")
 }
 
@@ -1129,7 +1169,7 @@ model SalePhoto {
   isCover   Boolean     @default(false) @map("is_cover")
   createdAt DateTime    @default(now()) @map("created_at")
 
-  @@index([listingId])
+  @@index([listingId, isCover, sort])
   @@map("sale_photos")
 }
 
@@ -1151,6 +1191,7 @@ model SaleEnquiry {
 
   @@index([listingId, status])
   @@index([phone, createdAt])
+  @@index([createdAt])
   @@map("sale_enquiries")
 }
 
@@ -1228,6 +1269,7 @@ model EfrisReceipt {
 
   creditNotes EfrisCreditNote[]
 
+  @@index([createdAt])
   @@map("efris_receipts")
 }
 
@@ -1262,6 +1304,7 @@ model EfrisCreditNote {
 
   @@index([status])
   @@index([receiptId])
+  @@index([createdAt])
   @@map("efris_credit_notes")
 }
 
@@ -1296,6 +1339,7 @@ model EfrisAttempt {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@index([status])
+  @@index([updatedAt])
   @@map("efris_attempts")
 }
 
@@ -1347,6 +1391,7 @@ model Payout {
   sentAt      DateTime? @map("sent_at")
 
   @@index([landlordId, status])
+  @@index([createdAt])
   @@map("payouts")
 }
 
@@ -1365,6 +1410,7 @@ model TaxRemittance {
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@index([landlordId, kind])
+  @@index([paidOn])
   @@map("tax_remittances")
 }
 
@@ -1378,6 +1424,7 @@ model SavedListing {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@unique([userId, kind, itemId])
+  @@index([userId, createdAt])
   @@map("saved_listings")
 }
 
@@ -1398,6 +1445,7 @@ model SearchAlert {
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([userId])
+  @@index([createdAt])
   @@map("search_alerts")
 }
 
@@ -1427,6 +1475,7 @@ model Viewing {
   @@index([requesterId])
   @@index([unitId])
   @@index([saleListingId])
+  @@index([at])
   @@map("viewings")
 }
 
@@ -1480,6 +1529,7 @@ model BuildProject {
   updatedAt DateTime     @default(now()) @updatedAt @map("updated_at")
   photos    BuildPhoto[]
 
+  @@index([published, year])
   @@map("build_projects")
 }
 
@@ -1495,8 +1545,8 @@ model BuildPhoto {
   isCover   Boolean       @default(false) @map("is_cover")
   createdAt DateTime      @default(now()) @map("created_at")
 
-  @@index([planId])
-  @@index([projectId])
+  @@index([planId, isCover, sort])
+  @@index([projectId, isCover, sort])
   @@map("build_photos")
 }
 
@@ -1565,6 +1615,8 @@ model BuildSite {
 
   @@index([clientId])
   @@index([clientPhone])
+  @@index([status, createdAt])
+  @@index([createdAt])
   @@map("build_sites")
 }
 
@@ -1614,8 +1666,8 @@ model BuildUpdatePhoto {
   isCover   Boolean     @default(false) @map("is_cover")
   createdAt DateTime    @default(now()) @map("created_at")
 
-  @@index([updateId])
   @@index([fileId])
+  @@index([updateId, sort])
   @@map("build_update_photos")
 }
 
@@ -1644,6 +1696,7 @@ model BuildPayment {
 
   @@index([siteId, status])
   @@index([status, createdAt])
+  @@index([siteId, createdAt])
   @@map("build_payments")
 }
 
@@ -1669,6 +1722,7 @@ model ApprovalRequest {
 
   @@index([status, createdAt])
   @@index([entity, entityId])
+  @@index([decidedAt])
   @@map("approval_requests")
 }
 
@@ -1701,6 +1755,7 @@ model ListingReport {
   createdAt DateTime    @default(now()) @map("created_at")
 
   @@index([listingId, status])
+  @@index([createdAt])
   @@map("listing_reports")
 }
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BadgeCheck, Calculator, ChevronRight, ClipboardCheck, DraftingCompass, FileCheck2, HardHat, Hammer, MessageCircle, Phone, Trees } from "lucide-react";
 import { db } from "@/db";
+import { remember } from "@/lib/remember";
 import { BUILD_SERVICES, BUILD_STEPS } from "@/lib/build";
 import { CONTACT, tel, waLink } from "@/lib/social";
 import { ORG_ID, abs, breadcrumbLd, planHref } from "@/lib/seo";
@@ -29,11 +30,11 @@ const FAQS: [string, string][] = [
 
 export default async function Build() {
   const me = await getUser();
-  const [plans, projects, nPlans] = await Promise.all([
+  const [plans, projects, nPlans] = await remember("build", 300, () => Promise.all([
     db.housePlan.findMany({ where: { published: true }, orderBy: [{ sort: "asc" }, { id: "desc" }], take: 6, include: { _count: { select: { photos: true } } } }),
     db.buildProject.findMany({ where: { published: true }, orderBy: [{ year: "desc" }, { id: "desc" }], take: 9 }),
     db.housePlan.count({ where: { published: true } }),
-  ]);
+  ]));
   const wa = waLink("Hello CasaVilla, I'd like to talk about building.");
 
   return (

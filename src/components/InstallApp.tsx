@@ -7,7 +7,8 @@ type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ out
 const DISMISS_KEY = "cv_install_dismissed";
 const DISMISS_DAYS = 7;
 
-function isStandalone() {
+/** Is this the installed app, not a browser tab? */
+export function isStandalone() {
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 }
 function recentlyDismissed() {
@@ -25,7 +26,7 @@ export function RegisterSW() {
 
 function AppIcon({ className = "h-12 w-12" }: { className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/icons/apple-touch-icon.png" alt="" className={`${className} rounded-[22%] shadow-card`} />;
+  return <img src="/icons/apple-touch-icon.png" alt="" loading="lazy" decoding="async" className={`${className} rounded-[22%] shadow-card`} />;
 }
 
 /**

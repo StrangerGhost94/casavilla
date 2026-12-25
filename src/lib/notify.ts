@@ -30,13 +30,27 @@ export async function notifyOnce(key: string, userId: number | null | undefined,
   return r.count > 0;
 }
 
+export type Note = { key?: string; userId: number | null | undefined; message: string; link?: string } & Opts;
+/** Many at once, in one trip to the database: each with a key is sent only once ever, like notifyOnce. Returns how many were new. */
+export async function notifyAll(notes: Note[]) {
+  const all = notes.filter((n): n is Note & { userId: number } => !!n.userId);
+  let sent = 0;
+  for (let i = 0; i < all.length; i += 500) {
+    const made = await db.notification.createManyAndReturn({
+      data: all.slice(i, i + 500).map(({ key, userId, message, link }) => ({ key: key ? `${key}#${userId}` : null, userId, message, link })),
+      skipDuplicates: true, select: { id: true, key: true, userId: true, message: true, link: true },
+    });
+    const important = new Set(all.filter((n) => n.important).map((n) => `${n.userId} ${n.message}`));
+    for (const n of made) pushFor(n.userId, n.id, n.message, n.link ?? undefined, { important: important.has(`${n.userId} ${n.message}`) });
+    sent += made.length;
+  }
+  return sent;
+}
+
 export async function managerIds() {
   return (await db.user.findMany({ where: { role: "manager", status: "active" }, select: { id: true } })).map((m) => m.id);
 }
 
 export async function notifyManagers(message: string, link?: string, key?: string, opts: Opts = {}) {
-  for (const id of await managerIds()) {
-    if (key) await notifyOnce(key, id, message, link, opts);
-    else await notify(id, message, link, opts);
-  }
+  await notifyAll((await managerIds()).map((userId) => ({ key, userId, message, link, ...opts })));
 }

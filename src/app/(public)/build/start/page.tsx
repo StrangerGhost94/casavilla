@@ -40,7 +40,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
             <Link href={context.href} className="mt-4 flex items-center gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-3 hover:border-brand-200">
               <span className="h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-brand-100">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {context.photoId && <img src={fileUrl(context.photoId, 320)} alt="" className="h-full w-full object-cover" />}
+                {context.photoId && <img src={fileUrl(context.photoId, 320)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
               </span>
               <span className="min-w-0">
                 <span className="block text-[12px] font-semibold uppercase tracking-wide text-brand-700">{context.label}</span>

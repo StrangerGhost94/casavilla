@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { kampalaToday, ugx, kampalaStart } from "@/lib/format";
-import { bookedNights } from "@/lib/stays";
+import { bookedNightsOf } from "@/lib/stays";
 import { blockStayDates } from "@/app/stay-actions";
 import { PageHeader, SectionTitle, Empty, Stat } from "./ui";
 import { BookingList } from "./BookingList";
@@ -15,11 +15,12 @@ export async function HostStays({ landlordId }: { landlordId?: number }) {
   const units = await db.unit.findMany({ where: { mode: "short", ...(landlordId ? { property: { landlordId } } : {}) }, include: { property: { select: { name: true } } }, orderBy: { id: "asc" } });
   const ids = units.map((u) => u.id);
   const monthStart = `${today.slice(0, 7)}-01`;
-  const [earned, upcoming] = await Promise.all([
+  const [earned, upcoming, nights] = await Promise.all([
     db.booking.aggregate({ _sum: { total: true }, _count: true, where: { unitId: { in: ids }, status: { in: ["confirmed", "completed"] }, paidAt: { gte: kampalaStart(monthStart) } } }),
     db.booking.count({ where: { unitId: { in: ids }, status: "confirmed", checkIn: { gte: new Date(`${today}T00:00:00Z`) } } }),
+    bookedNightsOf(ids, today, addDays(today, 95)),
   ]);
-  const cals = await Promise.all(units.map(async (u) => ({ u, booked: await bookedNights(u.id, today, addDays(today, 95)) })));
+  const cals = units.map((u) => ({ u, booked: nights.get(u.id)! }));
   const next30 = cals.reduce((s, c) => s + [...c.booked].filter((d) => d < addDays(today, 30)).length, 0);
   const occ = units.length ? Math.round((next30 / (units.length * 30)) * 100) : 0;
   return (

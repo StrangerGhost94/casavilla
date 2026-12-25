@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const next = safePath(q.get("next"));
   if (insideAnotherApp(req.headers.get("user-agent") ?? "")) return NextResponse.redirect(`${SITE}/login?google=browser${next ? `&next=${encodeURIComponent(next)}` : ""}`);
   const me = q.get("connect") ? await getUser() : null;
-  const { url, cookie } = await startTrip(next, signupChoice(q.get("role"), q.get("code")), me ? String(me.id) : "");
+  const { url, cookie } = await startTrip(next, signupChoice(q.get("role"), q.get("code")), me ? String(me.id) : "", q.get("app") === "1");
   const res = NextResponse.redirect(url);
   res.headers.set("Cache-Control", "no-store");
   // "lax", so the cookie comes back with the person when Google returns them.

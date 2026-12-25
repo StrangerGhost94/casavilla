@@ -31,12 +31,17 @@ const occupying = (): Prisma.BookingWhereInput => ({
 });
 
 export async function bookedNights(unitId: number, from: string, to: string) {
+  return (await bookedNightsOf([unitId], from, to)).get(unitId)!;
+}
+
+/** The nights taken in each of these units: one query, however many units. */
+export async function bookedNightsOf(unitIds: number[], from: string, to: string) {
   const rows = await db.booking.findMany({
-    where: { unitId, checkIn: { lt: dateOnly(to) }, checkOut: { gt: dateOnly(from) }, ...occupying() },
-    select: { checkIn: true, checkOut: true, status: true },
+    where: { unitId: { in: unitIds }, checkIn: { lt: dateOnly(to) }, checkOut: { gt: dateOnly(from) }, ...occupying() },
+    select: { unitId: true, checkIn: true, checkOut: true },
   });
-  const nights = new Set<string>();
-  for (const r of rows) for (let d = ymd(r.checkIn); d < ymd(r.checkOut); d = addDays(d, 1)) nights.add(d);
+  const nights = new Map(unitIds.map((i) => [i, new Set<string>()]));
+  for (const r of rows) for (let d = ymd(r.checkIn); d < ymd(r.checkOut); d = addDays(d, 1)) nights.get(r.unitId)!.add(d);
   return nights;
 }
 

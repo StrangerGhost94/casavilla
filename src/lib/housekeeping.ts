@@ -3,7 +3,7 @@ import { systemScope } from "@/db/track";
 import { db } from "@/db";
 import { ensureChargesFor, expireStalePayments } from "./billing";
 import { recordError } from "./app-errors";
-import { managerIds, notifyOnce } from "./notify";
+import { managerIds, notifyAll, notifyOnce, type Note } from "./notify";
 import { fmtDate, kampalaToday, ugx, ymd, daysBetween } from "./format";
 import { sendQueuedEmails } from "./mail";
 import { emailRentReminders } from "./rent-reminders";
@@ -69,6 +69,9 @@ async function sweep(force: boolean) {
   return out;
 }
 
+/** One reminder on the list; the whole list is sent together, and each only ever once. */
+const note = (key: string, userId: Note["userId"], message: string, link?: string, o: { important?: boolean } = {}): Note => ({ key, userId, message, link, ...o });
+
 async function rentReminders() {
   const today = kampalaToday();
   // A week ahead: an early heads-up, then 3 days before, then on the day (app + phone notifications).
@@ -79,6 +82,7 @@ async function rentReminders() {
     include: { lease: { include: { tenant: { select: { name: true } }, landlord: { select: { remindTenants: true } }, unit: { select: { label: true, property: { select: { name: true } } } } } } },
   });
   let n = 0;
+  const notes: Note[] = [];
   for (const c of open) {
     const owed = c.amount - c.paid;
     const days = daysBetween(today, ymd(c.dueDate));
@@ -104,16 +108,16 @@ async function rentReminders() {
         : days <= 3
           ? [`due:${c.id}`, `Rent reminder: ${c.description}, ${ugx(owed)}, is due in ${days} day${days === 1 ? "" : "s"} (${fmtDate(c.dueDate)}). Pay early with Mobile Money.`]
           : [`due7:${c.id}`, `Heads-up: ${c.description}, ${ugx(owed)}, is due on ${fmtDate(c.dueDate)}, in ${days} days.`];
-      if (await notifyOnce(key, c.lease.tenantId, msg, pay)) n++;
+      notes.push(note(key, c.lease.tenantId, msg, pay));
       continue;
     }
-    if (await notifyOnce(`late:${c.id}`, c.lease.tenantId, `${c.description} is overdue — ${ugx(owed)} outstanding. Please pay as soon as you can.`, pay)) n++;
-    if (-days >= 3 && await notifyOnce(`late-l:${c.id}`, c.lease.landlordId, `${c.lease.tenant.name} (${where}) is ${-days} days late on ${c.description.toLowerCase()} — ${ugx(owed)}.`, `/landlord/tenants/${c.leaseId}`)) n++;
+    notes.push(note(`late:${c.id}`, c.lease.tenantId, `${c.description} is overdue — ${ugx(owed)} outstanding. Please pay as soon as you can.`, pay));
+    if (-days >= 3) notes.push(note(`late-l:${c.id}`, c.lease.landlordId, `${c.lease.tenant.name} (${where}) is ${-days} days late on ${c.description.toLowerCase()} — ${ugx(owed)}.`, `/landlord/tenants/${c.leaseId}`));
     if (-days >= 30) for (const m of managers) {
-      if (await notifyOnce(`late30:${c.id}`, m, `Arrears over 30 days: ${c.lease.tenant.name} (${where}) owes ${ugx(owed)} on ${c.description.toLowerCase()}.`, `/manager/tenants/${c.leaseId}`, { important: true })) n++;
+      notes.push(note(`late30:${c.id}`, m, `Arrears over 30 days: ${c.lease.tenant.name} (${where}) owes ${ugx(owed)} on ${c.description.toLowerCase()}.`, `/manager/tenants/${c.leaseId}`, { important: true }));
     }
   }
-  return n;
+  return n + await notifyAll(notes);
 }
 
 async function leaseReminders() {
@@ -123,7 +127,7 @@ async function leaseReminders() {
     include: { tenant: { select: { name: true } }, unit: { select: { label: true, property: { select: { name: true } } } } },
   });
   const managers = await managerIds();
-  let n = 0;
+  const notes: Note[] = [];
   for (const l of leases) {
     const days = daysBetween(today, ymd(l.endDate));
     const where = `${l.unit.property.name} · ${l.unit.label}`;
@@ -132,23 +136,25 @@ async function leaseReminders() {
       ? `Your lease for ${where} ended on ${fmtDate(l.endDate)}. You're now month-to-month — contact CasaVilla about renewing.`
       : `Your lease for ${where} ends on ${fmtDate(l.endDate)} (${days} days). Contact CasaVilla if you'd like to renew.`;
     const what = days < 0 ? `${l.tenant.name}'s lease (${where}) has expired and is running month-to-month.` : `${l.tenant.name}'s lease (${where}) ends in ${days} days.`;
-    if (await notifyOnce(`exp${stage}:${l.id}`, l.tenantId, t, "/tenant/lease")) n++;
-    if (await notifyOnce(`exp${stage}:${l.id}`, l.landlordId, `${what} CasaVilla will follow up.`, `/landlord/tenants/${l.id}`)) n++;
+    notes.push(note(`exp${stage}:${l.id}`, l.tenantId, t, "/tenant/lease"));
+    notes.push(note(`exp${stage}:${l.id}`, l.landlordId, `${what} CasaVilla will follow up.`, `/landlord/tenants/${l.id}`));
     // The office renews leases and records move-outs, so it's the office that has to know.
-    for (const m of managers) if (await notifyOnce(`exp${stage}-m:${l.id}`, m, `${what} ${days < 0 ? "Renew it or record the move-out." : "Renew it or plan for re-letting."}`, `/manager/tenants/${l.id}`)) n++;
+    for (const m of managers) notes.push(note(`exp${stage}-m:${l.id}`, m, `${what} ${days < 0 ? "Renew it or record the move-out." : "Renew it or plan for re-letting."}`, `/manager/tenants/${l.id}`));
   }
-  return n;
+  return notifyAll(notes);
 }
 
 /** The day before a booked visit: a reminder to the provider and to whoever booked it. */
 async function visitReminders() {
   const tomorrow = new Date(Date.parse(`${kampalaToday()}T00:00:00Z`) + 86400000);
   const jobs = await db.job.findMany({ where: { status: "accepted", scheduledFor: tomorrow }, include: { requester: { select: { role: true } } } });
+  const notes: Note[] = [];
   for (const j of jobs) {
     const key = `visit:${j.id}:${ymd(tomorrow)}`, msg = `Tomorrow: "${j.title}".`;
-    await notifyOnce(`${key}:p`, j.providerId, msg, `/provider/jobs/${j.id}`, { important: true });
-    await notifyOnce(`${key}:c`, j.requesterId, msg, j.requester.role === "manager" ? `/manager/jobs/${j.id}` : `/tenant/requests/${j.id}`);
+    notes.push(note(`${key}:p`, j.providerId, msg, `/provider/jobs/${j.id}`, { important: true }));
+    notes.push(note(`${key}:c`, j.requesterId, msg, j.requester.role === "manager" ? `/manager/jobs/${j.id}` : `/tenant/requests/${j.id}`));
   }
+  await notifyAll(notes);
 }
 
 async function jobEscalations() {
@@ -159,34 +165,34 @@ async function jobEscalations() {
     where: { status: { in: ["open", "assigned", "quoted"] } },
     include: { provider: { select: { businessName: true, name: true } }, property: { select: { name: true } } },
   });
-  let n = 0;
+  const notes: Note[] = [];
   for (const j of jobs) {
     const at = j.property?.name ? ` at ${j.property.name}` : "";
     const link = `/manager/jobs/${j.id}`;
-    const tell = async (key: string, msg: string, important = false) => { for (const m of managers) if (await notifyOnce(key, m, msg, link, { important })) n++; };
-    if (j.status === "open" && j.priority === "urgent" && hours(j.createdAt) >= 2) await tell(`esc-urgent:${j.id}`, `URGENT repair still unassigned after ${Math.floor(hours(j.createdAt))}h: "${j.title}"${at}.`, true);
-    else if (j.status === "open" && hours(j.createdAt) >= 48) await tell(`esc-open:${j.id}`, `Repair waiting 2+ days for a provider: "${j.title}"${at}.`);
+    const tell = (key: string, msg: string, important = false) => { for (const m of managers) notes.push(note(key, m, msg, link, { important })); };
+    if (j.status === "open" && j.priority === "urgent" && hours(j.createdAt) >= 2) tell(`esc-urgent:${j.id}`, `URGENT repair still unassigned after ${Math.floor(hours(j.createdAt))}h: "${j.title}"${at}.`, true);
+    else if (j.status === "open" && hours(j.createdAt) >= 48) tell(`esc-open:${j.id}`, `Repair waiting 2+ days for a provider: "${j.title}"${at}.`);
     if (j.status === "assigned" && j.assignedAt && hours(j.assignedAt) >= 24) {
       const who = j.provider?.businessName || j.provider?.name || "The provider";
-      await tell(`esc-assigned:${j.id}:${j.assignedAt.getTime()}`, `${who} hasn't responded to "${j.title}"${at} in 24h. Consider reassigning.`);
-      if (await notifyOnce(`nudge:${j.id}:${j.assignedAt.getTime()}`, j.providerId, `Reminder: please accept or decline "${j.title}"${at}.`, `/provider/jobs/${j.id}`, { important: true })) n++;
+      tell(`esc-assigned:${j.id}:${j.assignedAt.getTime()}`, `${who} hasn't responded to "${j.title}"${at} in 24h. Consider reassigning.`);
+      notes.push(note(`nudge:${j.id}:${j.assignedAt.getTime()}`, j.providerId, `Reminder: please accept or decline "${j.title}"${at}.`, `/provider/jobs/${j.id}`, { important: true }));
     }
     // CasaVilla approves quotes on the owner's behalf.
     if (j.status === "quoted" && hours(j.updatedAt) >= 48 && j.landlordId) {
-      await tell(`quote-wait:${j.id}:${j.quote}`, `A quote of ${ugx(j.quote)} for "${j.title}" has waited 48h for approval.`);
+      tell(`quote-wait:${j.id}:${j.quote}`, `A quote of ${ugx(j.quote)} for "${j.title}" has waited 48h for approval.`);
     }
   }
-  return n;
+  return notifyAll(notes);
 }
 
 async function stockAlerts() {
   const low = await db.product.findMany({ where: { active: true, stock: { lte: 2 } }, select: { id: true, name: true, stock: true, providerId: true } });
-  let n = 0;
+  const notes: Note[] = [];
   for (const p of low) {
     const msg = p.stock === 0 ? `${p.name} is sold out — restock it so buyers can order again.` : `Only ${p.stock} ${p.name} left in stock.`;
-    if (await notifyOnce(`stock:${p.id}:${p.stock}`, p.providerId, msg, "/provider/products")) n++;
+    notes.push(note(`stock:${p.id}:${p.stock}`, p.providerId, msg, "/provider/products"));
   }
-  return n;
+  return notifyAll(notes);
 }
 
 

@@ -7,7 +7,7 @@ import { portfolioStats } from "./portfolio-stats";
 import { ensureChargesFor, paidAhead } from "@/lib/billing";
 import { kampalaToday, ymd } from "@/lib/format";
 import { chargeLabel } from "@/lib/rules";
-import { receiptData } from "@/lib/receipts";
+import { receiptsData, type ReceiptData } from "@/lib/receipts";
 import { lastMonths, monthName, statement } from "@/lib/statements";
 import { landlordCodeFor } from "@/lib/landlord-code";
 import { CONTACT, OFFICE } from "@/lib/social";
@@ -20,9 +20,7 @@ import { CONTACT, OFFICE } from "@/lib/social";
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 const office = { name: OFFICE.name, phone: CONTACT.phones[0].replace(/\s/g, "") };
 
-async function receipt(id: number, u: User) {
-  const r = await receiptData(id, u, true);
-  if (!r) return null;
+const receipt = (r: ReceiptData) => {
   return {
     id: r.p.id, receiptNo: r.p.receiptNo, paidAt: iso(r.p.paidAt), amount: r.p.amount, status: r.p.status, method: r.method,
     lines: r.lines, credit: r.credit, balance: r.balance, property: r.property, unit: r.unit, address: r.address,
@@ -48,7 +46,7 @@ export async function tenantSnapshot(u: User) {
     db.payment.findMany({ where: { leaseId: l.id, status: { in: ["success", "reversed"] } }, orderBy: { paidAt: "desc" }, take: 12, select: { id: true } }),
     db.payment.aggregate({ _sum: { amount: true }, _count: true, where: { leaseId: l.id, status: "success", paidAt: { gte: new Date(`${year}-01-01T00:00:00+03:00`) } } }),
   ]);
-  const receipts = (await Promise.all(payments.map((p) => receipt(p.id, u)))).filter((r) => r !== null);
+  const receipts = (await receiptsData(payments.map((p) => p.id), u, true)).map(receipt);
   const today = kampalaToday();
   return {
     ...base,

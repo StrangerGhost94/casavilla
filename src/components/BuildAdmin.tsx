@@ -1,3 +1,4 @@
+import { OnOff, OnOffButton, OnOffLabel } from "./Optimistic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink, MessageCircle, Phone, Plus } from "lucide-react";
@@ -200,24 +201,26 @@ export async function PlanManage({ id, fresh }: { id: number; fresh?: boolean })
   const p = await db.housePlan.findUnique({ where: { id }, include: { photos: { orderBy: [{ isCover: "desc" }, { sort: "asc" }] }, _count: { select: { requests: true } } } });
   if (!p) notFound();
   return (
+    <OnOff on={p.published}>
     <div className="mx-auto max-w-3xl space-y-4">
       {fresh && <ScrollTop />}
       <Link href={`${BASE}/plans`} className="link text-sm">← House plans</Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0"><h1 className="h1">{p.title}</h1><div className="muted">{PLAN_STYLES[p.style as PlanStyle]?.label} · {planFacts(p) || "—"} · {shortUgx(p.price)}{buildCost(p) ? ` · build ${buildCost(p)}` : ""}</div></div>
-        <Badge color={p.published ? "green" : "gray"}>{p.published ? "Published" : "Draft"}</Badge>
+        <OnOffLabel on="Published" off="Draft" />
       </div>
       <SalePhotos listingId={`plan:${p.id}`} photos={p.photos.map((x) => ({ id: x.id, fileId: x.fileId, isCover: x.isCover }))} highlight={!!fresh || !p.photos.length}
         actions={photoActions} words={{ empty: "Add the drawings and pictures", hint: "Floor plans, elevations and a 3D view or photo of a finished house. The first is the cover.", tips: "Tip: export drawings as JPG or PNG. A 3D render or a photo of one you built makes the best cover." }} />
       <div className="card flex flex-wrap items-center gap-2">
         {p.published && <Link href={planHref(p)} className="btn-ghost btn-sm">View public page</Link>}
-        <form action={setPlanPublished}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="on" value={p.published ? "0" : "1"} /><Submit className={p.published ? "btn-outline btn-sm" : "btn-primary btn-sm"}>{p.published ? "Unpublish" : "Publish"}</Submit></form>
+        <OnOffButton id={p.id} action={setPlanPublished} turnOff="Unpublish" turnOn="Publish" onClass="btn-primary btn-sm" />
         <form action={deleteHousePlan} className="ml-auto"><input type="hidden" name="id" value={p.id} /><ConfirmSubmit message="Delete this plan for good? Requests that mention it are kept." className="text-xs font-semibold text-maroon-600 hover:underline">Delete</ConfirmSubmit></form>
       </div>
       {p._count.requests > 0 && <div className="card text-sm text-brand-900"><b>{p._count.requests}</b> request{p._count.requests === 1 ? "" : "s"} mention this plan — see <Link href={BASE} className="link">Requests</Link>.</div>}
       <div className="font-semibold text-brand-950">Details</div>
       <PlanForm p={p} />
     </div>
+    </OnOff>
   );
 }
 
@@ -268,22 +271,24 @@ export async function ProjectManage({ id, fresh }: { id: number; fresh?: boolean
   const p = await db.buildProject.findUnique({ where: { id }, include: { photos: { orderBy: [{ isCover: "desc" }, { sort: "asc" }] } } });
   if (!p) notFound();
   return (
+    <OnOff on={p.published}>
     <div className="mx-auto max-w-3xl space-y-4">
       {fresh && <ScrollTop />}
       <Link href={`${BASE}/projects`} className="link text-sm">← Our work</Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0"><h1 className="h1">{p.title}</h1><div className="muted">{PROJECT_KINDS[p.kind as ProjectKind]} · {p.location}{p.year ? ` · ${p.year}` : ""}</div></div>
-        <Badge color={p.published ? "green" : "gray"}>{p.published ? "Shown" : "Hidden"}</Badge>
+        <OnOffLabel on="Shown" off="Hidden" />
       </div>
       <SalePhotos listingId={`project:${p.id}`} photos={p.photos.map((x) => ({ id: x.id, fileId: x.fileId, isCover: x.isCover }))} highlight={!!fresh || !p.photos.length}
         actions={photoActions} words={{ empty: "Add photos of the finished building", hint: "The finished outside first, then rooms and a few progress shots.", tips: "Tip: shoot in daylight from the gate or the road, so people see the whole building." }} />
       <div className="card flex flex-wrap items-center gap-2">
-        <form action={setProjectPublished}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="on" value={p.published ? "0" : "1"} /><Submit className={p.published ? "btn-outline btn-sm" : "btn-primary btn-sm"}>{p.published ? "Hide from the Build page" : "Show on the Build page"}</Submit></form>
+        <OnOffButton id={p.id} action={setProjectPublished} turnOff="Hide from the Build page" turnOn="Show on the Build page" onClass="btn-primary btn-sm" />
         <span className="text-xs text-stone-500">Added {fmtDate(p.createdAt)}</span>
         <form action={deleteBuildProject} className="ml-auto"><input type="hidden" name="id" value={p.id} /><ConfirmSubmit message="Delete this project and its photos?" className="text-xs font-semibold text-maroon-600 hover:underline">Delete</ConfirmSubmit></form>
       </div>
       <div className="font-semibold text-brand-950">Details</div>
       <ProjectForm p={p} />
     </div>
+    </OnOff>
   );
 }

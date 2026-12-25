@@ -1,5 +1,6 @@
 "use client";
 import { useNudge } from "@/components/client";
+import { isStandalone } from "@/components/InstallApp";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Building, Check, Eye, EyeOff, Home, KeyRound, Lock, Mail, MessageCircle, Phone, ShieldCheck, User, UserRound, Wrench, Tag } from "lucide-react";
@@ -44,12 +45,28 @@ const keepFields = (action: (fd: FormData) => void) => (e: React.FormEvent<HTMLF
 export function GoogleButton({ next, role, code, connect, last, needRole }: { next?: string; role?: string; code?: string; connect?: boolean; last?: boolean; needRole?: () => void }) {
   const [going, setGoing] = useState(false);
   useEffect(() => { const back = () => setGoing(false); window.addEventListener("pageshow", back); return () => window.removeEventListener("pageshow", back); }, []);
+  // In the installed app, some phones open Google in a window on top. When that is done, this page is still here: go in.
+  useEffect(() => {
+    if (!going || connect) return;
+    let gone = false;
+    const look = async () => {
+      if (document.hidden || gone) return;
+      const s = await fetch("/api/saved", { cache: "no-store" }).then((r) => r.json() as Promise<{ signedIn?: boolean }>).catch(() => null);
+      if (gone) return;
+      if (s?.signedIn) { gone = true; location.replace(next || "/app"); } else setGoing(false);
+    };
+    const seen = () => { if (!document.hidden) void look(); };
+    let ch: BroadcastChannel | undefined;
+    try { ch = new BroadcastChannel("cv-signed-in"); ch.onmessage = () => { gone = true; location.replace(next || "/app"); }; } catch { /* older phones: the check above is enough */ }
+    document.addEventListener("visibilitychange", seen);
+    return () => { gone = true; ch?.close(); document.removeEventListener("visibilitychange", seen); };
+  }, [going, connect, next]);
   const q = new URLSearchParams({ ...(next ? { next } : {}), ...(role ? { role } : {}), ...(code ? { code } : {}), ...(connect ? { connect: "1" } : {}) }).toString();
   return (
     <div className="cv-light relative">
       {last && <LastUsed />}
       <a href={`/api/auth/google${q ? `?${q}` : ""}`} aria-busy={going}
-        onClick={(e) => { if (going) return e.preventDefault(); if (needRole) { e.preventDefault(); return needRole(); } if (!e.metaKey && !e.ctrlKey) setGoing(true); }}
+        onClick={(e) => { if (going) return e.preventDefault(); if (needRole) { e.preventDefault(); return needRole(); } if (e.metaKey || e.ctrlKey) return; if (isStandalone()) e.currentTarget.href = `/api/auth/google?${q ? `${q}&` : ""}app=1`; setGoing(true); }}
         className="flex min-h-[3.25rem] w-full items-center justify-center gap-3 rounded-2xl border border-[#747775] bg-white px-4 text-[15px] font-medium text-[#1f1f1f] transition hover:bg-stone-50 active:scale-[0.99]">
         <svg viewBox="0 0 48 48" className="h-5 w-5 shrink-0" aria-hidden>
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -127,7 +144,7 @@ export function LoginForm({ next, google = false, problem, connectEmail, last, n
       {state?.error && <div role="alert" className="rounded-xl bg-maroon-50 p-3 text-sm text-maroon-600">{state.error}</div>}
       {!verifying && byEmail && <button className="btn-primary btn-lg w-full" disabled={pending}>{pending ? "Signing in…" : connectEmail ? "Sign in and connect Google" : "Sign in"}</button>}
       {!verifying && byEmail && google && !connectEmail && <button type="button" onClick={() => setByEmail(false)} className="w-full py-1 text-center text-sm font-semibold text-stone-500 hover:text-stone-700">Other ways to sign in</button>}
-      <p className="pt-1 text-center text-sm text-stone-500">New to CasaVilla? <Link href={`/register${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-brand-700 hover:underline">Sign up</Link></p>
+      <p className="pt-1 text-center text-sm text-stone-500"><Link href={`/register${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-brand-700 hover:underline">Create free account</Link></p>
       <Legal />
     </form>
   );

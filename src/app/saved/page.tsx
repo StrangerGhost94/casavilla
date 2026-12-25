@@ -1,3 +1,4 @@
+import { Removable, RemoveButton } from "@/components/Optimistic";
 import Link from "next/link";
 import { OWN_PHOTOS, PROPERTY_CARD, UNIT_CARD } from "@/lib/card-photos";
 import { BellRing, Heart, Search, Trash2 } from "lucide-react";
@@ -11,7 +12,6 @@ import { PortalShell } from "@/components/PortalShell";
 import { PageHeader } from "@/components/ui";
 import { PropertyCard, StayCard } from "@/components/PropertyCard";
 import { SaleCard } from "@/components/SaleCard";
-import { ConfirmSubmit } from "@/components/client";
 import { pushPublicKey } from "@/lib/push";
 import { PushToggle } from "@/components/PushToggle";
 
@@ -68,14 +68,16 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
             ) : (
               <div className="card divide-y divide-stone-100 p-0">
                 {alerts.map((a) => (
-                  <div key={a.id} className="flex items-center gap-3 px-4 py-3">
+                  <Removable key={a.id}>
+                  <div className="flex items-center gap-3 px-4 py-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><BellRing className="h-[18px] w-[18px]" /></span>
                     <Link href={alertHref(a.kind as AlertKind, a.params as AlertParams)} className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold text-stone-800">{a.label}</div>
                       <div className="text-xs text-stone-500">Since {fmtDate(a.createdAt)} · tap to see matches</div>
                     </Link>
-                    <form action={deleteAlert}><input type="hidden" name="id" value={a.id} /><ConfirmSubmit message="Stop this alert?" className="rounded-full p-2 text-stone-400 hover:bg-stone-100 hover:text-maroon-600"><Trash2 className="h-4 w-4" /></ConfirmSubmit></form>
+                    <RemoveButton id={a.id} action={deleteAlert} label="Stop this alert" ask="Stop this alert?" className="rounded-full p-2 text-stone-400 hover:bg-stone-100 hover:text-maroon-600"><Trash2 className="h-4 w-4" /></RemoveButton>
                   </div>
+                  </Removable>
                 ))}
               </div>
             )}

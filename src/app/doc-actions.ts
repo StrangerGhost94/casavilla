@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { forget } from "@/lib/remember";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { saveUpload } from "@/lib/uploads";
@@ -87,6 +88,7 @@ export async function saveBrand(fd: FormData) {
   const existing = await db.brandProfile.findFirst({ where: { ownerId } });
   if (existing) await db.brandProfile.update({ where: { id: existing.id }, data });
   else await db.brandProfile.create({ data: { ...data, ownerId } });
+  forget("brand");
   await audit(u.id, "brand.saved", "brand", ownerId, data.displayName);
   revalidatePath("/", "layout");
 }

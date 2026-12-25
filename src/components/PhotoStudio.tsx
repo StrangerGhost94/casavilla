@@ -261,7 +261,7 @@ function ManageSheet({ p, groups, onClose, onRetake, shotFor, slotByKey }: {
       <div className="w-full max-w-md space-y-3 rounded-t-3xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between"><div className="font-semibold text-brand-950">{p.label}</div><button type="button" onClick={onClose} className="rounded-full p-1.5 text-stone-400 hover:bg-stone-100" aria-label="Close"><X className="h-5 w-5" /></button></div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={fileUrl(p.fileId, 1024)} alt={p.label} className="max-h-64 w-full rounded-xl object-cover" />
+        <img src={fileUrl(p.fileId, 1024)} alt={p.label} loading="lazy" decoding="async" className="max-h-64 w-full rounded-xl object-cover" />
         {p.quality != null && <div className="text-xs text-stone-500">Photo quality {p.quality}/100{p.quality < 50 ? " — a retake in better light would help" : ""}</div>}
         <label className="block"><span className="label">What&apos;s in this photo?</span>
           <select value={slot} onChange={(e) => setSlot(e.target.value)} className="input">

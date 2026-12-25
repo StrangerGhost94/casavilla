@@ -24,7 +24,7 @@ export default function GetApp() {
       <section className="rounded-3xl border border-stone-200/70 bg-white p-5 shadow-card">
         <div className="flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icons/icon-192.png" alt="CasaVilla app icon" className="h-16 w-16 rounded-[22%] shadow-card" />
+          <img src="/icons/icon-192.png" alt="CasaVilla app icon" loading="lazy" decoding="async" className="h-16 w-16 rounded-[22%] shadow-card" />
           <div><div className="text-lg font-bold text-brand-950">CasaVilla</div><div className="text-sm text-stone-500">Homes, rent & property · Uganda</div></div>
         </div>
         <div className="mt-5 space-y-4">

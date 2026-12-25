@@ -2,7 +2,7 @@ import "server-only";
 import { db, type Job } from "@/db";
 import { kampalaToday, ugx, ymd } from "./format";
 import { daysBetween } from "./format";
-import { trailFor, within } from "./geo";
+import { trailsFor, within, type Crumb } from "./geo";
 
 // ── Tenant payment reliability ────────────────────────────────────────────────
 
@@ -16,14 +16,27 @@ export type TenantScore = {
  * Paid within 3 days of the due date counts as on time. Unpaid overdue charges count against them.
  */
 export async function tenantScore(tenantId: number): Promise<TenantScore> {
+  return (await tenantScores([tenantId])).get(tenantId)!;
+}
+
+/** The same for a list of tenants, in one go. */
+export async function tenantScores(tenantIds: number[]): Promise<Map<number, TenantScore>> {
+  const ids = [...new Set(tenantIds)];
+  if (!ids.length) return new Map();
   const today = kampalaToday();
-  const [charges, pastLeases] = await Promise.all([
+  const [charges, ended] = await Promise.all([
     db.charge.findMany({
-      where: { kind: "rent", lease: { tenantId }, dueDate: { lt: new Date(`${today}T00:00:00Z`) } },
-      select: { amount: true, paid: true, dueDate: true, status: true, allocations: { select: { createdAt: true }, orderBy: { createdAt: "desc" }, take: 1 } },
+      where: { kind: "rent", lease: { tenantId: { in: ids } }, dueDate: { lt: new Date(`${today}T00:00:00Z`) } },
+      select: { amount: true, paid: true, dueDate: true, status: true, lease: { select: { tenantId: true } }, allocations: { select: { createdAt: true }, orderBy: { createdAt: "desc" }, take: 1 } },
     }),
-    db.lease.count({ where: { tenantId, status: "ended" } }),
+    db.lease.groupBy({ by: ["tenantId"], where: { tenantId: { in: ids }, status: "ended" }, _count: true }),
   ]);
+  const theirs = new Map<number, typeof charges>(ids.map((i) => [i, []]));
+  for (const c of charges) theirs.get(c.lease.tenantId)!.push(c);
+  return new Map(ids.map((i) => [i, scoreOf(theirs.get(i)!, ended.find((e) => e.tenantId === i)?._count ?? 0, today)]));
+}
+
+function scoreOf(charges: { amount: number; paid: number; dueDate: Date; status: string; allocations: { createdAt: Date }[] }[], pastLeases: number, today: string): TenantScore {
   if (!charges.length) return { score: null, label: "New — no rent history yet", tone: "gray", months: 0, onTimePct: null, avgLateDays: 0, arrears: 0, pastLeases };
   let penalty = 0, onTime = 0, lateSum = 0, arrears = 0;
   for (const c of charges) {
@@ -134,14 +147,28 @@ const median = (xs: number[]) => {
  * property — parish, then sub-county, county, district — that has at least two comparable units. Properties
  * not yet placed on the tree fall back to matching words in their old address.
  */
-export async function marketRent(where: string | { locationId?: string | null; location?: string | null }, bedrooms: number, excludeUnitId?: number) {
-  const w = typeof where === "string" ? { location: where, locationId: null } : where;
-  const units = await db.unit.findMany({
-    where: { bedrooms, id: excludeUnitId ? { not: excludeUnitId } : undefined, rent: { gt: 0 } },
-    select: { rent: true, property: { select: { location: true, place: { select: { path: true } } } } },
-  });
+export async function marketRent(where: string | Where, bedrooms: number, excludeUnitId?: number) {
+  return (await marketRents([{ where: typeof where === "string" ? { location: where, locationId: null } : where, bedrooms, excludeUnitId }]))[0];
+}
+
+type Where = { locationId?: string | null; location?: string | null };
+/** The same for many units, in one go. Answers come back in the order asked. */
+export async function marketRents(asked: { where: Where; bedrooms: number; excludeUnitId?: number }[]) {
+  if (!asked.length) return [];
+  const [all, trails] = await Promise.all([
+    db.unit.findMany({
+      where: { bedrooms: { in: [...new Set(asked.map((a) => a.bedrooms))] }, rent: { gt: 0 } },
+      select: { id: true, bedrooms: true, rent: true, property: { select: { location: true, place: { select: { path: true } } } } },
+    }),
+    trailsFor(asked.map((a) => a.where.locationId)),
+  ]);
+  const byBeds = new Map<number, typeof all>();
+  for (const u of all) { const l = byBeds.get(u.bedrooms); if (l) l.push(u); else byBeds.set(u.bedrooms, [u]); }
+  return asked.map((a) => typicalRent(a.where, (byBeds.get(a.bedrooms) ?? []).filter((u) => u.id !== a.excludeUnitId), trails.get(a.where.locationId ?? "") ?? []));
+}
+
+function typicalRent(w: Where, units: { rent: number; property: { location: string; place: { path: string } | null } }[], trail: Crumb[]) {
   if (w.locationId) {
-    const trail = await trailFor(w.locationId);
     for (const area of [...trail].reverse().filter((c) => ["parish", "subcounty", "county", "district"].includes(c.level))) {
       const prefix = `/${trail.slice(0, trail.findIndex((c) => c.id === area.id) + 1).map((c) => c.id).join("/")}/`;
       const near = units.filter((u) => u.property.place && within(u.property.place.path, prefix)).map((u) => u.rent);
@@ -211,11 +238,11 @@ export async function portfolioInsights(landlordId: number | undefined, base: "/
     perLease.set(c.leaseId, Math.max(perLease.get(c.leaseId) ?? 0, d));
   }
   const expiring = leases.map((l) => ({ ...l, days: daysBetween(today, ymd(l.endDate)) })).filter((l) => l.days <= 60).sort((a, b) => a.days - b.days);
-  const vacant = await Promise.all(vacantUnits.map(async (u) => {
+  const markets = await marketRents(vacantUnits.map((u) => ({ where: u.property, bedrooms: u.bedrooms, excludeUnitId: u.id })));
+  const vacant = vacantUnits.map((u, i) => {
     const since = u.leases[0]?.endedAt ?? u.leases[0]?.endDate ?? u.createdAt;
-    const market = await marketRent(u.property, u.bedrooms, u.id);
-    return { ...u, days: Math.max(0, daysBetween(since.toISOString().slice(0, 10), today)), market };
-  }));
+    return { ...u, days: Math.max(0, daysBetween(since.toISOString().slice(0, 10), today)), market: markets[i] };
+  });
   vacant.sort((a, b) => b.days - a.days);
 
   const s: Suggestion[] = [];

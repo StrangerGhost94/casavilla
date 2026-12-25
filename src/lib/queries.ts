@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { CASAVILLA_ONLY, db } from "@/db";
 import { cardSlides, OWN_PHOTOS, photoCount, PROPERTY_CARD, UNIT_CARD } from "./card-photos";
 import { groupUnits, homeKey, insidePhotos, stayKey } from "./unit-kind";
+import { remember } from "./remember";
 import { distanceKm, insideFilter, searchKey, searchPlaces } from "./geo";
 
 /**
@@ -11,7 +12,8 @@ import { distanceKm, insideFilter, searchKey, searchPlaces } from "./geo";
  * or a canonical place whose name contains the words as whole words — so "Kira" never pulls in "Kakira".
  * Works for properties and sale listings alike (both have location, estate and place).
  */
-export async function areaMatch(q: string) {
+export const areaMatch = (q: string) => remember(`place:match:${q.trim().toLowerCase()}`, 3600, () => findAreaMatch(q.trim()));
+async function findAreaMatch(q: string) {
   const words = searchKey(q).split(" ").filter(Boolean);
   const hits = (await searchPlaces(q, { limit: 10 }))
     .filter((h) => h.level !== "country" && words.every((w) => [h.name, ...h.trail.map((c) => c.name)].some((n) => searchKey(n).split(" ").includes(w))));
@@ -164,13 +166,13 @@ const DAY = 86_400_000;
 const marketLetting = (since: Date) => ({ createdAt: { gte: since }, links: { none: {} }, unit: { mode: "long", property: { archivedAt: null, landlord: { status: "active" as const } } } });
 
 /** The marketplace's pulse for the results header: new this week, let in the last 30 days. */
-export async function marketPulse() {
+export const marketPulse = () => remember("pulse", 300, async () => {
   const [newThisWeek, letLastMonth] = await Promise.all([
     db.unit.count({ where: { listed: true, status: "vacant", mode: "long", listedAt: { gte: new Date(Date.now() - 7 * DAY) }, property: { archivedAt: null, landlord: { status: "active" } } } }),
     db.lease.count({ where: marketLetting(new Date(Date.now() - 30 * DAY)) }),
   ]);
   return { newThisWeek, letLastMonth };
-}
+});
 
 /** Approved providers; with `inId`, only those whose service areas overlap that place (cover it, or work inside it). */
 export async function activeProviders(category?: string, inId?: string) {

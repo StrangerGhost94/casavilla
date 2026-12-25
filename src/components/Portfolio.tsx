@@ -22,7 +22,7 @@ import { propertyRemoval } from "@/lib/removal";
 import { AgreementCard, CashForm, ChargeForm, LeaseFacts, MoveOutForm, RenewForm, ScorePill, TenantScoreCard } from "./LeaseTools";
 import { ensureCharges } from "@/lib/billing";
 import { crumbText, trailFor } from "@/lib/geo";
-import { marketRent, tenantScore } from "@/lib/insights";
+import { marketRents, tenantScores } from "@/lib/insights";
 
 import { PROPERTY_TYPES } from "@/lib/property-types";
 import { fileUrl } from "@/lib/file-url";
@@ -167,7 +167,9 @@ export async function PropertyDetail({ id, viewer, base }: { id: number; viewer:
   const canList = !agentProp || !!p.verifiedAt;
   const trail = await trailFor(p.locationId);
   const photos = await db.propertyPhoto.findMany({ where: { propertyId: p.id }, orderBy: [{ sort: "asc" }] });
-  const markets = new Map(await Promise.all(p.units.filter((u) => u.status === "vacant" && u.mode === "long").map(async (u) => [u.id, await marketRent(p, u.bedrooms, u.id)] as const)));
+  const toLet = p.units.filter((u) => u.status === "vacant" && u.mode === "long");
+  const rents = await marketRents(toLet.map((u) => ({ where: p, bedrooms: u.bedrooms, excludeUnitId: u.id })));
+  const markets = new Map(toLet.map((u, i) => [u.id, rents[i]]));
   const occupied = p.units.filter((u) => u.status === "occupied").length;
   const editHref = `${base}/${p.id}/edit`;
   // Units that were never let, booked or repaired can be deleted outright.
@@ -520,7 +522,7 @@ export async function ApplicationsTable({ where }: { where: Prisma.ApplicationWh
   const pending = rows.filter((a) => a.status === "pending");
   const tenantIds = [...new Set(pending.map((a) => a.tenantId))];
   const [scores, housed] = await Promise.all([
-    Promise.all(tenantIds.map(async (t) => [t, await tenantScore(t)] as const)).then((x) => new Map(x)),
+    tenantScores(tenantIds),
     db.lease.findMany({ where: { tenantId: { in: tenantIds }, status: "active" }, select: { tenantId: true, unit: { select: { label: true, property: { select: { name: true } } } } } }),
   ]);
   // Best applicant per unit: highest reliability score among those with a history.

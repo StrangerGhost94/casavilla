@@ -15,7 +15,9 @@ const views: [string, string, Prisma.JobWhereInput, string][] = [
 export default async function ProviderJobs({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const u = await requireUser("provider");
   const mine = jobsFor.provider(u);
-  const counts = await Promise.all(views.map(([, , w]) => db.job.count({ where: { AND: [mine, w] } })));
+  const byStatus = await db.job.groupBy({ by: ["status"], where: mine, _count: true });
+  const has = (...s: string[]) => byStatus.filter((x) => !s.length || s.includes(x.status)).reduce((n, x) => n + x._count, 0);
+  const counts = [has("assigned"), has("accepted", "quoted", "in_progress"), has("done"), has()];
   // Open on new jobs when there are any, otherwise on what's in progress.
   const asked = (await searchParams).view ?? (counts[0] ? "new" : "active");
   const i = Math.max(0, views.findIndex(([k]) => k === asked));

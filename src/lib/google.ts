@@ -38,11 +38,11 @@ export const signupChoice = (role?: string | null, code?: string | null): Signup
   role: ["tenant", "landlord", "provider", "agent"].includes(role ?? "") ? role! : "", code: (code ?? "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 12),
 });
 
-/** `account` is set when someone signed in connects Google from their profile: the account it's for. */
-export type Trip = { state: string; nonce: string; verifier: string; next: string; account: string } & SignupChoice;
-export async function startTrip(next: string, choice: SignupChoice = { role: "", code: "" }, account = ""): Promise<{ url: string; cookie: string }> {
+/** `app` is "1" when it started inside the installed app (see lib/google-back.ts). `account` is set when someone signed in connects Google from their profile: the account it's for. */
+export type Trip = { state: string; nonce: string; verifier: string; next: string; account: string; app: string } & SignupChoice;
+export async function startTrip(next: string, choice: SignupChoice = { role: "", code: "" }, account = "", app = false): Promise<{ url: string; cookie: string }> {
   const rnd = () => randomBytes(32).toString("base64url");
-  const trip: Trip = { state: rnd(), nonce: rnd(), verifier: rnd(), next, account, ...choice };
+  const trip: Trip = { state: rnd(), nonce: rnd(), verifier: rnd(), next, account, app: app ? "1" : "", ...choice };
   const q = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID!, redirect_uri: googleReturnUrl(), response_type: "code", scope: "openid email profile",
     state: trip.state, nonce: trip.nonce, code_challenge: createHash("sha256").update(trip.verifier).digest("base64url"), code_challenge_method: "S256",
@@ -52,7 +52,7 @@ export async function startTrip(next: string, choice: SignupChoice = { role: "",
 }
 export async function readTrip(token?: string): Promise<Trip | null> {
   const p = await open("trip", token);
-  return p ? { state: String(p.state), nonce: String(p.nonce), verifier: String(p.verifier), next: String(p.next ?? ""), account: String(p.account ?? ""), ...signupChoice(String(p.role ?? ""), String(p.code ?? "")) } : null;
+  return p ? { state: String(p.state), nonce: String(p.nonce), verifier: String(p.verifier), next: String(p.next ?? ""), account: String(p.account ?? ""), app: String(p.app ?? ""), ...signupChoice(String(p.role ?? ""), String(p.code ?? "")) } : null;
 }
 
 /** `owned`: Google runs the mailbox itself, so the email is certainly theirs today (see readIdToken). */
@@ -99,7 +99,7 @@ export const GOOGLE_ERRORS: Record<string, string> = {
   failed: "Google sign-in didn't work this time. Try again, or use your email and password.",
   suspended: "This account is suspended. Contact CasaVilla.",
   caretaker: "Caretaker accounts are no longer used. Contact the CasaVilla office.",
-  office: "Office accounts sign in with their password and the code we email.",
+  office: "Office accounts sign in with their email and password, not with Google.",
   connect: "You already have a CasaVilla account with this email. Sign in once with its password and Google will be connected, so next time it's one tap. No password? Use “Forgot password”.",
   other: "Your CasaVilla account is connected to a different Google account. Choose that one, or sign in with your password.",
   browser: "Google can't open inside this app. Open casavillaproperties.com in Chrome or Safari, or use your email or phone number here.",

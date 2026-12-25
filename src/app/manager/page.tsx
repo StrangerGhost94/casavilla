@@ -13,7 +13,7 @@ import { portfolioStats } from "@/lib/portfolio-stats";
 import { JobList } from "@/components/Jobs";
 import { SmartPanel } from "@/components/Insights";
 import { AreaReport } from "@/components/AreaReport";
-import { runChecks } from "@/lib/integrity";
+import { failingChecks } from "@/lib/integrity";
 import { chargeLabel } from "@/lib/rules";
 import { missingCount } from "@/lib/efris";
 import { FOR_OFFICE } from "@/lib/sale-twins";
@@ -22,7 +22,7 @@ export default async function ManagerHome() {
   const me = await requireUser("manager");
   await ensureChargesFor("all");
   const s = await portfolioStats();
-  const [pending, pendingApps, unassigned, recentRaw, efrisMissing, newBuild, saleReview, viewingAsks, toVerify] = await Promise.all([
+  const [pending, pendingApps, unassigned, recentRaw, efrisMissing, newBuild, saleReview, viewingAsks, toVerify, dataIssues, reported] = await Promise.all([
     db.user.count({ where: { status: "pending" } }),
     db.application.count({ where: { status: "pending" } }).then(async (n) => n + await db.tenantLink.count({ where: { status: "pending" } })),
     db.job.count({ where: { providerId: null, status: { notIn: ["done", "cancelled"] } } }),
@@ -33,9 +33,9 @@ export default async function ManagerHome() {
     db.viewing.count({ where: { status: "requested" } }),
     // Listed homes nobody from CasaVilla has visited yet (the "Verified" badge sells them).
     db.property.count({ where: { archivedAt: null, verifiedAt: null, OR: [{ units: { some: { listed: true, status: "vacant" } } }, AGENT_WAITING] } }),
+    failingChecks(),
+    db.saleListing.count({ where: { reports: { some: { status: "new" } } } }),
   ]);
-  const dataIssues = (await runChecks()).filter((c) => c.count > 0).length;
-  const reported = await db.saleListing.count({ where: { reports: { some: { status: "new" } } } });
   // Super admins' own duties: decisions others are waiting on, cash to sign off, the monthly access review.
   const [toApprove, cashToClose, reviewDone] = me.superAdmin
     ? await Promise.all([db.approvalRequest.count({ where: { status: "pending", requestedById: { not: me.id } } }), unclosedCashDays(), accessReviewThisMonth()])

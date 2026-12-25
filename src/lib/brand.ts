@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/db";
+import { remember } from "./remember";
 
 export type Brand = {
   displayName: string; address: string | null; phone: string | null; email: string | null; tin: string | null;
@@ -19,7 +20,7 @@ export const CASAVILLA: Brand = {
  * tenants, so a landlord's own branding is never used (`landlordId` is kept so callers don't change).
  */
 export async function brandFor(_landlordId?: number | null): Promise<Brand> {
-  const b = await db.brandProfile.findFirst({ where: { ownerId: null } });
+  const b = await remember("brand", 600, () => db.brandProfile.findFirst({ where: { ownerId: null } }));
   if (!b) return CASAVILLA;
   return {
     displayName: b.displayName, address: b.address, phone: b.phone, email: b.email, tin: b.tin, accentColor: b.accentColor,

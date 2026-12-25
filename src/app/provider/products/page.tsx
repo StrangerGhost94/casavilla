@@ -1,3 +1,4 @@
+import { OnOff, OnOffButton, OnOffLabel } from "@/components/Optimistic";
 import Link from "next/link";
 import { ExternalLink, Plus } from "lucide-react";
 import { db, PRODUCT_CATEGORIES } from "@/db";
@@ -42,14 +43,15 @@ export default async function ProviderProducts() {
       {list.length === 0 ? <div className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center text-sm text-stone-500">Nothing listed yet. Add your first item above.</div> : (
         <div className="card divide-y divide-stone-100 p-0">
           {list.map((p) => (
-            <details key={p.id} className="group">
+            <OnOff key={p.id} on={p.active}>
+            <details className="group">
               <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-stone-50">
                 <Photo item id={p.photoId} alt={p.name} className="h-14 w-14 shrink-0 rounded-xl" sizes="56px" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold text-stone-800">{p.name}</div>
                   <div className="text-xs text-stone-500">{p.category ? `${p.category} · ` : ""}{ugx(p.price)} · <span className={p.stock === 0 ? "font-semibold text-maroon-600" : p.stock <= 3 ? "font-semibold text-gold-700" : ""}>{p.stock === 0 ? "Sold out" : `${p.stock} in stock`}</span></div>
                 </div>
-                <span className={`pill shrink-0 ${p.active ? "bg-brand-50 text-brand-700" : "bg-stone-100 text-stone-500"}`}>{p.active ? "In shop" : "Hidden"}</span>
+                <OnOffLabel on="In shop" off="Hidden" className="pill shrink-0" />
                 <span className="shrink-0 text-xs font-semibold text-brand-700 group-open:hidden">Edit</span>
               </summary>
               <div className="border-t border-stone-100 bg-stone-50/60 px-4 py-4">
@@ -65,9 +67,10 @@ export default async function ProviderProducts() {
                   <Field label="New photo (optional)"><FileInput name="photo" accept="image/*" /></Field>
                   <div className="flex items-end"><Submit className="btn-primary btn-sm w-full">Save changes</Submit></div>
                 </form>
-                <form action={toggleProduct} className="mt-3"><input type="hidden" name="id" value={p.id} /><Submit className="btn-ghost btn-sm">{p.active ? "Hide from shop" : "Put back in shop"}</Submit></form>
+                <div className="mt-3"><OnOffButton id={p.id} action={toggleProduct} turnOff="Hide from shop" turnOn="Put back in shop" className="btn-ghost btn-sm" /></div>
               </div>
             </details>
+            </OnOff>
           ))}
         </div>
       )}

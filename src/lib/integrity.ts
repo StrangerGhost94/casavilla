@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/db";
+import { forget, remember } from "./remember";
 
 export type Check = { id: string; title: string; why: string; count: number; samples: string[]; fixable: boolean };
 
@@ -205,7 +206,11 @@ export async function runChecks(): Promise<Check[]> {
   return out;
 }
 
+/** How many checks need attention, for the dashboard: worked out at most every few minutes (the Data checks page is always live). */
+export const failingChecks = () => remember("checks", 300, async () => (await runChecks()).filter((c) => c.count > 0).length);
+
 export async function fixCheck(id: string) {
+  forget("checks");
   const c = CHECKS.find((x) => x.id === id);
   if (!c?.fix) return 0;
   const n = await db.$executeRawUnsafe(c.fix);

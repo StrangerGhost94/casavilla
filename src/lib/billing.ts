@@ -75,14 +75,8 @@ export async function applyCredit(leaseId: number) {
   });
 }
 
-/**
- * Brings a lease's charges up to date (idempotent):
- * deposit, every month's rent up to this month — including month-to-month "holdover" after the end date while
- * the tenant is still in — and late fees when the lease has them. Then applies any credit.
- */
-export async function ensureCharges(lease: Lease) {
-  if (lease.status !== "active") return;
-  const today = kampalaToday();
+/** The deposit and every month's rent a lease should have been charged by today (a week ahead for the next month's). */
+function dueCharges(lease: Lease, today: string): Prisma.ChargeCreateManyInput[] {
   const rows: Prisma.ChargeCreateManyInput[] = [];
   if (lease.deposit > 0) {
     rows.push({ leaseId: lease.id, period: "DEPOSIT", kind: "deposit", description: "Security deposit", amount: lease.deposit, dueDate: lease.startDate });
@@ -104,6 +98,18 @@ export async function ensureCharges(lease: Lease) {
       });
     }
   }
+  return rows;
+}
+
+/**
+ * Brings a lease's charges up to date (idempotent):
+ * deposit, every month's rent up to this month — including month-to-month "holdover" after the end date while
+ * the tenant is still in — and late fees when the lease has them. Then applies any credit.
+ */
+export async function ensureCharges(lease: Lease) {
+  if (lease.status !== "active") return;
+  const today = kampalaToday();
+  const rows = dueCharges(lease, today);
   if (rows.length) await db.charge.createMany({ data: rows, skipDuplicates: true });
   if (lease.nextRent && lease.nextRentFrom && ymd(lease.nextRentFrom) <= today) {
     // The change has taken effect: it becomes the lease's rent.
@@ -133,7 +139,22 @@ export async function ensureChargesFor(where: "tenant" | "landlord" | "all", use
   const list = await db.lease.findMany({
     where: { status: "active", ...(where === "tenant" ? { tenantId: userId } : where === "landlord" ? { landlordId: userId } : {}) },
   });
-  for (const l of list) await ensureCharges(l);
+  if (!list.length) return;
+  // Most tenancies already have everything they need: compare them all at once and only work on the ones that don't.
+  const today = kampalaToday();
+  const have = await db.charge.findMany({ where: { leaseId: { in: list.map((l) => l.id) } }, select: { leaseId: true, period: true, kind: true, status: true, dueDate: true } });
+  const made = new Map<number, Set<string>>(list.map((l) => [l.id, new Set()]));
+  const cutoff = dateOnly(addDays(today, -LATE_FEE_GRACE_DAYS)), late: typeof have = [], owing = new Set<number>();
+  for (const c of have) {
+    made.get(c.leaseId)!.add(c.period);
+    if (c.status !== "paid") owing.add(c.leaseId);
+    if (c.kind === "rent" && c.status !== "paid" && c.dueDate < cutoff) late.push(c);
+  }
+  for (const l of list) {
+    const has = made.get(l.id)!;
+    if (dueCharges(l, today).some((r) => !has.has(r.period)) || (l.credit > 0 && owing.has(l.id)) || (l.nextRent && l.nextRentFrom && ymd(l.nextRentFrom) <= today)
+      || (l.lateFeePct > 0 && late.some((c) => c.leaseId === l.id && !has.has(`LATE-${c.period}`)))) await ensureCharges(l);
+  }
 }
 
 /**

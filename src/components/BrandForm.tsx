@@ -36,7 +36,7 @@ export async function BrandForm({ ownerId, sampleReceiptId }: { ownerId?: number
       {b.logoFileId && (
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={fileUrl(b.logoFileId, 320)} alt="Current logo" className="h-10 w-auto rounded" />
+          <img src={fileUrl(b.logoFileId, 320)} alt="Current logo" loading="lazy" decoding="async" className="h-10 w-auto rounded" />
           <label className="flex items-center gap-2 text-sm text-stone-600"><input type="checkbox" name="removeLogo" className="accent-brand-700" /> Use the CasaVilla logo instead</label>
         </div>
       )}

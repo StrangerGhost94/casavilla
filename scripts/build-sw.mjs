@@ -35,6 +35,7 @@ const rev = (p) => createHash("md5").update(readFileSync(join(root, "public", p)
 const files = ["/offline.html", "/launch-720.webp", "/logo-480.webp", "/logo-light-480.webp", "/icons/icon-192.png", "/icons/apple-touch-icon.png"];
 const precache = [
   { url: "/offline", revision: buildId },
+  { url: "/app", revision: createHash("md5").update(readFileSync(join(next, "server/app/app.body"))).digest("hex").slice(0, 12) }, // the launch screen: drawn from the phone, at once
   ...files.map((url) => ({ url, revision: rev(url) })),
   ...[...assets].sort().map((url) => ({ url, revision: null })), // content-hashed names
 ];

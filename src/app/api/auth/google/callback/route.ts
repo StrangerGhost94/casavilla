@@ -4,6 +4,7 @@ import { CONNECT_COOKIE, finishTrip, GOOGLE_ERRORS, googleOn, LAST_COOKIE, lastC
 import { connectGoogle, matchGoogle } from "@/lib/google-account";
 import { noteSignIn } from "@/lib/sign-ins";
 import { afterSignIn } from "@/lib/open-notification";
+import { backInApp } from "@/lib/google-back";
 import { SITE } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +53,15 @@ export async function GET(req: NextRequest) {
     // They have an account already, so it stays what it is: say so when they had chosen something else on the sign-up form.
     const other = trip.role && trip.role !== m.user.role ? `You already have a CasaVilla account as ${ROLE[m.user.role]}, so we signed you in to it.` : "";
     const [path, hash = ""] = to.split("#");
-    const res = go(other ? `${path}${path.includes("?") ? "&" : "?"}done=${encodeURIComponent(other)}${hash && `#${hash}`}` : to);
+    const end = other ? `${path}${path.includes("?") ? "&" : "?"}done=${encodeURIComponent(other)}${hash && `#${hash}`}` : to;
+    const res = go(end);
+    if (trip.app) {
+      // It began in the installed app: make sure it ends there too, not in a browser window left on top of it.
+      const page = new NextResponse(backInApp(end), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "x-cv-signed-in": "1" } });
+      page.cookies.set(TRIP_COOKIE, "", { path: "/api/auth/google", maxAge: 0 });
+      page.cookies.set(LAST_COOKIE, "google", lastCookie);
+      return page;
+    }
     res.cookies.set(LAST_COOKIE, "google", lastCookie);
     return res;
   } catch (e) {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, CalendarClock, ChevronRight, Lightbulb, Sparkles, TrendingUp } from "lucide-react";
 import { db } from "@/db";
-import { portfolioInsights, tenantScore, type Suggestion } from "@/lib/insights";
+import { portfolioInsights, tenantScores, type Suggestion } from "@/lib/insights";
 import { kampalaToday, ugx, ymd } from "@/lib/format";
 import { SectionTitle } from "./ui";
 
@@ -79,13 +79,14 @@ async function collectionForecast(landlordId?: number) {
     select: { amount: true, paid: true, dueDate: true, lease: { select: { tenantId: true } } },
   });
   let expected = 0, outstanding = 0, atRisk = 0;
+  const scores = await tenantScores(open.map((c) => c.lease.tenantId));
   const cache = new Map<number, number>();
   for (const c of open) {
     const owed = c.amount - c.paid;
     outstanding += owed;
     let p = cache.get(c.lease.tenantId);
     if (p === undefined) {
-      const s = await tenantScore(c.lease.tenantId);
+      const s = scores.get(c.lease.tenantId)!;
       // New tenants get the benefit of the doubt; poor payers are less likely to pay in full this month.
       p = s.score == null ? 0.85 : Math.max(0.2, s.score / 100);
       if (ymd(c.dueDate) < today) p *= 0.85;

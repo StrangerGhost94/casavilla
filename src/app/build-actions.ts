@@ -10,9 +10,10 @@ import { saveUpload } from "@/lib/uploads";
 import { normalizePhone, isUgPhone } from "@/lib/format";
 import { id, num, oneOf, reqText, text } from "@/lib/validate";
 import { BUILD_KIND_KEYS, BUILD_KINDS, PLAN_STYLE_KEYS, PLOT, PROJECT_KINDS, REQUEST_STATUS, REQUEST_STATUS_KEYS, TIMELINE } from "@/lib/build";
+import { forget } from "@/lib/remember";
 import { shortUgx } from "@/lib/sales";
 
-const refresh = () => revalidatePath("/", "layout");
+const refresh = () => { forget("build"); revalidatePath("/", "layout"); };
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
 
 export type BuildRequestState = { ok?: boolean; error?: string } | undefined;
@@ -200,6 +201,7 @@ export async function uploadBuildPhoto(fd: FormData) {
     db.buildPhoto.create({ data: { ...owner(t), fileId, sort: count, isCover: cover } }),
     ...(cover ? [coverOf(t, fileId)] : []),
   ]);
+  forget("build");
   revalidatePath(`/manager/build/${t.kind}s/${t.id}`);
   return { ok: true, fileId };
 }

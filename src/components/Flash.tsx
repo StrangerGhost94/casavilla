@@ -24,6 +24,13 @@ export function Flash() {
     router.replace(path + (rest.size ? `?${rest}` : ""), { scroll: false });
   }, [error, done, params, path, router]);
 
+  // From a tap that showed its result at once and then didn't go through (components/Optimistic.tsx).
+  useEffect(() => {
+    const on = (e: Event) => setShown({ text: (e as CustomEvent<string>).detail, good: false });
+    window.addEventListener("cv-toast", on);
+    return () => window.removeEventListener("cv-toast", on);
+  }, []);
+
   if (!shown) return null;
   return (
     <div role={shown.good ? "status" : "alert"} className="fixed inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[70] mx-auto max-w-md animate-fade-up">

@@ -115,8 +115,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   // One chosen area filters every row on the page (only the listed areas are accepted).
   const raw = (await searchParams).area?.trim().toLowerCase();
   const area = AREAS.find((a) => a.toLowerCase() === raw);
-  // Visitors share one copy, up to a minute old. Signed-in people (the office checking a new listing) always see the latest.
-  const [homes, stays, land, buildings, counts, products, plans] = await (u ? market(area) : remember(`home:${area ?? ""}`, 60, () => market(area)));
+  // Everyone shares one copy, renewed every minute behind the scenes, so the app opens at once. The office and agents,
+  // who come here to check a listing they just changed, always see the latest.
+  const live = u?.role === "manager" || u?.role === "agent";
+  const [homes, stays, land, buildings, counts, products, plans] = await (live ? market(area) : remember(`home:${area ?? ""}`, 60, () => market(area), 300));
   const [nRent, nStays, nLand, nHouses, nPros, nShop] = counts;
   const categories: [string, string, React.ComponentType<{ className?: string }>, number, string][] = [
     ["/listings", "Homes to rent", KeyRound, nRent, "home"],

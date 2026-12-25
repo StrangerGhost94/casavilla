@@ -2,7 +2,7 @@ import { Clock, KeyRound, Link2 } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/db";
 import { fmtDate, kampalaToday } from "@/lib/format";
-import { tenantScore } from "@/lib/insights";
+import { tenantScores } from "@/lib/insights";
 import { cancelLink, confirmLink, connectLandlord, declineLink } from "@/app/link-actions";
 import { Field } from "./ui";
 import { ConfirmSubmit, Submit } from "./client";
@@ -78,6 +78,7 @@ export async function LinkRequests({ where, manager }: { where: Prisma.TenantLin
     orderBy: [{ property: { name: "asc" } }, { label: "asc" }],
     select: { id: true, label: true, rent: true, property: { select: { name: true, landlordId: true } } },
   });
+  const scores = await tenantScores(rows.map((r) => r.tenantId));
   const today = kampalaToday();
   const monthStart = `${today.slice(0, 7)}-01`;
   const nextYear = `${Number(today.slice(0, 4)) + 1}${today.slice(4, 7)}-01`;
@@ -87,8 +88,8 @@ export async function LinkRequests({ where, manager }: { where: Prisma.TenantLin
         <h2 className="h2">Existing tenants asking to connect</h2>
         <span className="pill bg-gold-100 text-gold-700">{rows.length}</span>
       </div>
-      {await Promise.all(rows.map(async (r) => {
-        const score = await tenantScore(r.tenantId);
+      {rows.map((r) => {
+        const score = scores.get(r.tenantId)!;
         const mine = units.filter((u) => u.property.landlordId === r.landlordId);
         const guess = bestUnit(r.unitNote, mine);
         return (
@@ -136,7 +137,7 @@ export async function LinkRequests({ where, manager }: { where: Prisma.TenantLin
             )}
           </div>
         );
-      }))}
+      })}
     </div>
   );
 }

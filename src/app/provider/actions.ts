@@ -59,8 +59,9 @@ export async function toggleService(fd: FormData) {
   const u = await requireUser("provider");
   const s = await db.service.findFirst({ where: { id: id(fd), providerId: u.id } });
   if (s) {
-    await db.service.update({ where: { id: s.id }, data: { active: !s.active } });
-    await audit(u.id, s.active ? "service.hidden" : "service.shown", "service", s.id, s.title);
+    const on = fd.has("on") ? fd.get("on") === "1" : !s.active;
+    await db.service.update({ where: { id: s.id }, data: { active: on } });
+    await audit(u.id, on ? "service.shown" : "service.hidden", "service", s.id, s.title);
   }
   refresh();
 }
@@ -87,8 +88,9 @@ export async function toggleProduct(fd: FormData) {
   const u = await requireUser("provider");
   const p = await db.product.findFirst({ where: { id: id(fd), providerId: u.id } });
   if (p) {
-    await db.product.update({ where: { id: p.id }, data: { active: !p.active } });
-    await audit(u.id, p.active ? "product.hidden" : "product.shown", "product", p.id, p.name);
+    const on = fd.has("on") ? fd.get("on") === "1" : !p.active;
+    await db.product.update({ where: { id: p.id }, data: { active: on } });
+    await audit(u.id, on ? "product.shown" : "product.hidden", "product", p.id, p.name);
   }
   refresh();
 }

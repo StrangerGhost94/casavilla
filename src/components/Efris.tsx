@@ -521,7 +521,7 @@ export async function EfrisOnReceipt({ paymentId, landlordId, paidAt, chargeKind
       </dl>
       {e.qr && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={await QRCode.toDataURL(e.qr, { margin: 1, width: 240 })} alt="EFRIS QR code" className="mt-3 h-28 w-28 rounded-lg bg-white p-1 ring-1 ring-stone-200" />
+        <img src={await QRCode.toDataURL(e.qr, { margin: 1, width: 240 })} alt="EFRIS QR code" loading="lazy" decoding="async" className="mt-3 h-28 w-28 rounded-lg bg-white p-1 ring-1 ring-stone-200" />
       )}
       <p className="mt-2 text-[12px] text-stone-500">{e.test ? "Test document — not a real fiscal receipt." : "Check it in URA's EFRIS app or web portal using the FDN and the date it was issued."}</p>
       <CreditNotes receiptId={e.id} source={e.source} canManage={canManage} />

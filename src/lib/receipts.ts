@@ -14,8 +14,13 @@ const METHODS: Record<string, string> = { mtn: "MTN Mobile Money", airtel: "Airt
  */
 /** `allowReversed` lets the receipt page show a reversed payment (marked as such); downloads and emails never use one. */
 export async function receiptData(paymentId: number, viewer?: User, allowReversed = false) {
-  const p = await db.payment.findUnique({
-    where: { id: paymentId },
+  return (await receiptsData([paymentId], viewer, allowReversed))[0] ?? null;
+}
+
+/** The same for several payments, in the order asked. Ones this person may not see, or that never went through, are left out. */
+export async function receiptsData(paymentIds: number[], viewer?: User, allowReversed = false) {
+  const found = await db.payment.findMany({
+    where: { id: { in: paymentIds } },
     include: {
       allocations: { include: { charge: true }, orderBy: { id: "asc" } },
       charge: true,
@@ -23,28 +28,35 @@ export async function receiptData(paymentId: number, viewer?: User, allowReverse
       lease: { include: { tenant: true, landlord: true, unit: { include: { property: true } } } },
     },
   });
-  if (!p || !(p.status === "success" || (allowReversed && p.status === "reversed"))) return null;
-  // The tenant, the landlord, CasaVilla, and whoever recorded the cash.
-  if (viewer && viewer.role !== "manager" && viewer.id !== p.lease.tenantId && viewer.id !== p.lease.landlordId && viewer.id !== p.recordedById) return null;
-  const lines = p.allocations.map((a) => ({
-    description: a.charge.description,
-    period: /^\d{4}-\d{2}$/.test(a.charge.period) ? periodLabel(a.charge.period) : a.charge.kind === "deposit" ? "Security deposit" : `Due ${fmtDate(a.charge.dueDate)}`,
-    amount: a.amount,
-  }));
-  if (!lines.length) lines.push({ description: p.charge.description, period: periodLabel(p.charge.period), amount: p.amount });
-  const applied = lines.reduce((s, l) => s + l.amount, 0);
-  const credit = Math.max(0, p.amount - applied);
-  const open = await db.charge.findMany({ where: { leaseId: p.leaseId, status: { not: "paid" } }, select: { amount: true, paid: true } });
-  const balance = open.reduce((s, c) => s + c.amount - c.paid, 0);
-  const brand = await brandFor(p.lease.landlordId);
-  const [efris, efrisProf] = await Promise.all([db.efrisReceipt.findUnique({ where: { paymentId: p.id } }), db.efrisProfile.findUnique({ where: { landlordId: p.lease.landlordId } })]);
-  const efrisPending = !efris && p.charge.kind !== "deposit" && efrisProf?.status === "registered" && !!p.paidAt && p.paidAt >= efrisProf.since;
-  return {
-    p, brand, lines, credit, balance, efris, efrisPending,
-    tenant: p.lease.tenant, landlord: p.lease.landlord,
-    property: p.lease.unit.property.name, unit: p.lease.unit.label, address: p.lease.unit.property.location,
-    method: METHODS[p.method] ?? p.method, recordedBy: p.recordedBy?.name ?? null,
-  };
+  const pays = paymentIds.flatMap((i) => found.find((p) => p.id === i) ?? []).filter((p) => (p.status === "success" || (allowReversed && p.status === "reversed"))
+    // The tenant, the landlord, CasaVilla, and whoever recorded the cash.
+    && (!viewer || viewer.role === "manager" || [p.lease.tenantId, p.lease.landlordId, p.recordedById].includes(viewer.id)));
+  if (!pays.length) return [];
+  const [open, brand, fiscal, profiles] = await Promise.all([
+    db.charge.findMany({ where: { leaseId: { in: [...new Set(pays.map((p) => p.leaseId))] }, status: { not: "paid" } }, select: { leaseId: true, amount: true, paid: true } }),
+    brandFor(),
+    db.efrisReceipt.findMany({ where: { paymentId: { in: pays.map((p) => p.id) } } }),
+    db.efrisProfile.findMany({ where: { landlordId: { in: [...new Set(pays.map((p) => p.lease.landlordId))] } } }),
+  ]);
+  return pays.map((p) => {
+    const lines = p.allocations.map((a) => ({
+      description: a.charge.description,
+      period: /^\d{4}-\d{2}$/.test(a.charge.period) ? periodLabel(a.charge.period) : a.charge.kind === "deposit" ? "Security deposit" : `Due ${fmtDate(a.charge.dueDate)}`,
+      amount: a.amount,
+    }));
+    if (!lines.length) lines.push({ description: p.charge.description, period: periodLabel(p.charge.period), amount: p.amount });
+    const applied = lines.reduce((s, l) => s + l.amount, 0);
+    const credit = Math.max(0, p.amount - applied);
+    const balance = open.filter((c) => c.leaseId === p.leaseId).reduce((s, c) => s + c.amount - c.paid, 0);
+    const efris = fiscal.find((e) => e.paymentId === p.id) ?? null, efrisProf = profiles.find((e) => e.landlordId === p.lease.landlordId);
+    const efrisPending = !efris && p.charge.kind !== "deposit" && efrisProf?.status === "registered" && !!p.paidAt && p.paidAt >= efrisProf.since;
+    return {
+      p, brand, lines, credit, balance, efris, efrisPending,
+      tenant: p.lease.tenant, landlord: p.lease.landlord,
+      property: p.lease.unit.property.name, unit: p.lease.unit.label, address: p.lease.unit.property.location,
+      method: METHODS[p.method] ?? p.method, recordedBy: p.recordedBy?.name ?? null,
+    };
+  });
 }
 export type ReceiptData = NonNullable<Awaited<ReturnType<typeof receiptData>>>;
 

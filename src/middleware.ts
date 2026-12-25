@@ -1,14 +1,34 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isIdle, SEEN_COOKIE } from "@/lib/idle";
 import { SESSION_COOKIE, verifySession } from "@/lib/session";
+import { SITE } from "@/lib/seo";
+import { isOldHost, movedPage, START_COOKIE, startFor } from "@/lib/start";
 
 const areas = ["tenant", "landlord", "provider", "manager", "agent"] as const;
 
 export async function middleware(req: NextRequest) {
+  const res = await route(req);
+  // Where the installed app should open next time (app/app/route.ts). Written only when it changes.
+  const s = res.cookies.get(SESSION_COOKIE)?.value === "" ? null : await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
+  const start = startFor(s?.role);
+  if ((req.cookies.get(START_COOKIE)?.value ?? "") !== start) {
+    if (start) res.cookies.set(START_COOKIE, start, { sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 });
+    else res.cookies.delete(START_COOKIE);
+  }
+  return res;
+}
+
+async function route(req: NextRequest) {
   // One address for Google and for the Play Store app: www.casavillaproperties.com → casavillaproperties.com (same path).
   const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").split(",")[0].trim();
   if (host.startsWith("www.")) {
     return NextResponse.redirect(`https://${host.slice(4)}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
+  }
+  // The address the app had before its own name. Sign-in ends at the new one, so an app added from the old one gets stuck
+  // half way: everyone is sent on, and an old icon explains how to replace itself.
+  if (isOldHost(host, SITE)) {
+    if (req.nextUrl.pathname === "/app") return new NextResponse(movedPage(SITE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    return NextResponse.redirect(`${SITE}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
   }
   const area = req.nextUrl.pathname.split("/")[1];
   const s = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);

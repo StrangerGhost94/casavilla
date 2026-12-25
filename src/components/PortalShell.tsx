@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { OfflineSync } from "@/components/Offline";
 import { after } from "next/server";
@@ -5,7 +6,7 @@ import { runHousekeeping } from "@/lib/housekeeping";
 import { LogOut } from "lucide-react";
 import { db, type User } from "@/db";
 import { logout } from "@/app/actions";
-import { menuFor, roleLabel, tabs, type ActiveRole } from "@/lib/nav";
+import { menuFor, roleLabel, tabs, type ActiveRole, type NavItem } from "@/lib/nav";
 import { CommandPalette, SearchButton } from "./CommandPalette";
 import { PullToRefresh } from "./Loaders";
 import { homeFor } from "@/lib/auth";
@@ -20,18 +21,22 @@ import { efrisProblems, missingCount } from "@/lib/efris";
 /** Sidebar badges: how many things wait behind each link. Kept to cheap counts, as this runs on every page. */
 async function navCounts(user: User): Promise<Record<string, number>> {
   if (user.role === "manager") {
-    const [people, apps, links, jobs, efris, stuck] = await Promise.all([
+    const [people, apps, links, jobs, efris, stuck, viewings] = await Promise.all([
       db.user.count({ where: { status: "pending" } }),
       db.application.count({ where: { status: "pending" } }),
       db.tenantLink.count({ where: { status: "pending" } }),
       db.job.count({ where: { providerId: null, status: { notIn: ["done", "cancelled"] } } }),
       missingCount(),
       efrisProblems().then((r) => r.length),
+      db.viewing.count({ where: { status: "requested", at: { gt: new Date() } } }),
     ]);
-    const viewings = await db.viewing.count({ where: { status: "requested", at: { gt: new Date() } } });
     return { "/manager/people": people, "/manager/applications": apps + links, "/manager/jobs": jobs, "/manager/efris": efris + stuck, "/viewings": viewings };
   }
   return {};
+}
+
+async function CountedLinks({ user, items }: { user: User; items: NavItem[] }) {
+  return <NavLinks items={items} counts={await navCounts(user).catch(() => ({}))} />;
 }
 
 export function greetingNow() {
@@ -41,7 +46,6 @@ export function greetingNow() {
 
 export async function PortalShell({ user, children }: { user: User; children: React.ReactNode }) {
   const items = menuFor(user);
-  const counts = await navCounts(user).catch(() => ({}));
   // Keeps rent charges, late fees, reminders and escalations moving without anyone pressing a button.
   // Runs after the page is sent, at most once an hour across all users.
   after(() => runHousekeeping().catch((e) => console.error("housekeeping", e)));
@@ -56,7 +60,8 @@ export async function PortalShell({ user, children }: { user: User; children: Re
       <aside className="no-print hidden bg-brand-900 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col">
         {/* The logo's red and green need a light ground to read on the dark sidebar. */}
         <Link href="/" className="cv-light mx-4 mb-3 mt-5 flex shrink-0 justify-center rounded-2xl bg-cream px-4 py-2.5 ring-1 ring-white/10 transition hover:bg-white"><Logo size="md" /></Link>
-        <NavLinks items={items} counts={counts} />
+        {/* The badges follow a moment later: the page never waits for them. */}
+        <Suspense fallback={<NavLinks items={items} />}><CountedLinks user={user} items={items} /></Suspense>
         <div className="shrink-0 border-t border-white/10 p-4">
           <Link href="/profile" className="flex items-center gap-3 rounded-xl p-2 hover:bg-white/5">
             <Avatar name={user.name} className="h-9 w-9 text-xs ring-2 ring-gold-400/60" />
