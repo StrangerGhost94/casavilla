@@ -21,6 +21,7 @@ export default function Privacy() {
         <Section title="What we collect">
           <ul>
             <li><b>Your account:</b> name, phone number, email address and password (stored scrambled, never readable by us).</li>
+            <li><b>If you use “Continue with Google”:</b> Google gives us your name, email address and an ID for your Google account. We use them only to create your account and sign you in. We never see your Google password, and we don't ask for your Gmail, contacts or files.</li>
             <li><b>What you add:</b> properties, units, photos, documents, leases, applications, repair requests, viewing requests, enquiries and messages.</li>
             <li><b>Payments:</b> amounts, dates, the Mobile Money number used and payment references. Your Mobile Money PIN is entered on your phone and never reaches us.</li>
             <li><b>Landlords and providers:</b> payout details (Mobile Money number or bank account), and a TIN where needed for URA EFRIS receipts.</li>

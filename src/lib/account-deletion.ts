@@ -49,7 +49,7 @@ export async function eraseAccount(userId: number, actorId: number | null, by: "
     await db.$transaction([
       db.user.update({ where: { id: u.id }, data: {
         name: "Deleted user", email: `deleted-${u.id}@deleted.casavillaproperties.com`, phone: "+256000000000",
-        businessName: null, bio: null, area: null, locationId: null, landlordCode: null, idFileId: null, agreementFileId: null,
+        googleId: null, businessName: null, bio: null, area: null, locationId: null, landlordCode: null, idFileId: null, agreementFileId: null,
         passwordHash: await bcrypt.hash(randomBytes(24).toString("hex"), 10), status: "suspended", superAdmin: false,
         emailReceipts: false, messageOptIn: false, phoneVerifiedAt: null, lastLoginAt: null, mustChangePassword: false,
       } }),

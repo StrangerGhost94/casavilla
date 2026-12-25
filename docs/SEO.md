@@ -24,7 +24,8 @@
    follow `APP_URL`. A `railway.app` address ranks far worse and looks less trustworthy.
 2. **Google Search Console** (search.google.com/search-console): add the domain, choose "HTML tag", copy only the
    `content="…"` value into Railway as `GOOGLE_SITE_VERIFICATION`, redeploy, press Verify, then submit
-   `https://<your domain>/sitemap.xml`. (Bing Webmaster Tools: `BING_SITE_VERIFICATION`.)
+   `https://<your domain>/sitemap.xml`. (Bing Webmaster Tools: `BING_SITE_VERIFICATION`.) The client's own Google account is
+   confirmed by `public/google7351f8041356f001.html` instead: keep that file, "Continue with Google" depends on it.
 3. **Google Business Profile** (business.google.com): "CasaVilla Property Management", category *Property
    management company* (+ *Real estate agency*), the Rubaga Road address, both phone numbers and the website.
    Ask every happy tenant and landlord for a Google review — reviews drive the map results ("rentals near me").

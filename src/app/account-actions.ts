@@ -18,7 +18,7 @@ export async function deleteMyAccount(fd: FormData) {
   if (String(fd.get("confirm") || "").trim().toUpperCase() !== "DELETE") return fail("Type DELETE to confirm");
   const key = `delete:${me.id}`;
   if (lockedFor(key)) return fail("Too many wrong passwords. Try again later.");
-  if (!(await bcrypt.compare(String(fd.get("password") || ""), me.passwordHash))) { noteFailure(key); return fail("Your password was wrong, so nothing was deleted"); }
+  if (!(await bcrypt.compare(String(fd.get("password") || ""), me.passwordHash))) { noteFailure(key); return fail("Your password was wrong, so nothing was deleted. Joined with Google? Set a password first at /forgot"); }
   clearFailures(key);
   const blockers = await deletionBlockers(me);
   if (blockers.length) return fail(blockers[0]);

@@ -1,6 +1,8 @@
 "use server";
 import { normalizeLandlordCode } from "@/lib/landlord-code";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, type User } from "@/db";
@@ -9,6 +11,7 @@ import { afterSignIn } from "@/lib/open-notification";
 import { clientIp } from "@/lib/client-ip";
 import { normalizePhone, isEmail, isUgPhone } from "@/lib/format";
 import { notifyManagers } from "@/lib/notify";
+import { NEW_COOKIE, readPerson } from "@/lib/google";
 import { requestLink } from "@/lib/links";
 import { codeMode, officeCodeOn } from "@/lib/mail";
 import { checkCode, codeWaiting, issueCode, maskEmail, maskPhone, phoneTicket, readTicket } from "@/lib/otp";
@@ -86,7 +89,11 @@ const schema = z.object({
 });
 
 export async function register(prev: CodeState, fd: FormData): Promise<CodeState> {
-  const parsed = schema.safeParse(Object.fromEntries(fd));
+  // Coming from "Continue with Google": the email is the one Google confirmed (never one typed in), and there's no password to choose.
+  const jar = await cookies();
+  const google = fd.get("google") === "1" ? await readPerson(jar.get(NEW_COOKIE)?.value) : null;
+  if (fd.get("google") === "1" && !google) return { error: "That took too long. Go back and tap “Continue with Google” again." };
+  const parsed = schema.safeParse({ ...Object.fromEntries(fd), ...(google ? { email: google.email, password: randomBytes(24).toString("base64url") } : {}) });
   const keep = prev?.step === "verify" ? prev : undefined;
   if (!parsed.success) return { ...keep, error: parsed.error.issues[0].message };
   const d = parsed.data;
@@ -104,7 +111,7 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
   if (exists) return { error: "An account with this email already exists. Sign in instead." };
 
   // Confirm the email address with a code before the account is created (once email is set up).
-  if (codeMode() !== "off") {
+  if (!google && codeMode() !== "off") {
     const code = String(fd.get("code") || "");
     if (!code || fd.get("intent") === "resend" || !keep) {
       const r = await issueCode(d.email, "signup");
@@ -116,7 +123,7 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
   }
 
   const u = await db.user.create({ data: {
-    name: d.name, email: d.email, phone, passwordHash: await bcrypt.hash(d.password, 10), role: d.role,
+    name: d.name, email: d.email, googleId: google?.sub ?? null, phone, passwordHash: await bcrypt.hash(d.password, 10), role: d.role,
     // Landlords and providers are reviewed by CasaVilla before they appear publicly.
     status: d.role === "tenant" ? "active" : "pending",
     businessName: d.businessName || null, area: d.area || null,
@@ -127,6 +134,7 @@ export async function register(prev: CodeState, fd: FormData): Promise<CodeState
   }
   // Existing tenants are connected to their landlord by the landlord's CasaVilla code.
   if (linking) await requestLink(u, d.landlordCode!, d.unitNote || null);
+  if (google) jar.delete(NEW_COOKIE);
   await startSession(u);
   redirect((await afterSignIn(fd.get("next"), u.id)) || (u.role === "tenant" ? "/" : homeFor(u.role)));
 }

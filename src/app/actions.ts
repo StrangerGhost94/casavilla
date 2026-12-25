@@ -74,7 +74,7 @@ export async function changePassword(fd: FormData) {
   const current = String(fd.get("current") || ""), next = String(fd.get("next") || "");
   const key = `password:${u.id}`;
   if (lockedFor(key)) return fail("Too many wrong passwords. Try again in 15 minutes.");
-  if (!(await bcrypt.compare(current, u.passwordHash))) { noteFailure(key); return fail("Your current password is wrong"); }
+  if (!(await bcrypt.compare(current, u.passwordHash))) { noteFailure(key); return fail("Your current password is wrong. Joined with Google? Set one at /forgot"); }
   clearFailures(key);
   if (next.length < 8) return fail("The new password must be at least 8 characters");
   if (next === current) return fail("Choose a password different from the current one");

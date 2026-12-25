@@ -29,6 +29,8 @@ model User {
   email        String?    @unique
   phone        String
   passwordHash String     @map("password_hash")
+  /// Google's permanent id for this person, once they have used "Continue with Google".
+  googleId     String?    @unique @map("google_id")
   role         Role
   status       UserStatus @default(active)
   // service providers

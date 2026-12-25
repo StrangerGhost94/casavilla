@@ -25,6 +25,8 @@ export async function verifySession(token?: string): Promise<(SessionPayload & {
   const key = secret();
   try {
     const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
+    // Other cookies are signed with the same secret: only one that names an account is a session.
+    if (payload.aud || !Number.isInteger(payload.uid)) return null;
     return { uid: Number(payload.uid), role: payload.role as SessionPayload["role"], issuedAt: Number(payload.iat ?? 0) };
   } catch {
     return null;
