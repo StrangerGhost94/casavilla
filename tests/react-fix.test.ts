@@ -3,17 +3,26 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
-const fix = createRequire(__filename)("../scripts/react-hydration-fix.cjs") as (s: string) => string;
+const fix = createRequire(__filename)("../scripts/react-fixes.cjs") as (s: string) => string;
 const squash = (s: string) => s.replace(/\s+/g, "");
 /** The part of React that tries a paused element again. */
 const replay = (s: string) => squash(s.slice(s.indexOf("function replaySuspendedUnitOfWork("), s.indexOf("function throwAndUnwindWorkLoop(")));
 
+/** Where React hears that something it was waiting for has arrived. */
+const ping = (s: string) => {
+  const part = s.slice(s.indexOf("function pingSuspendedRoot("), s.indexOf("function retryTimedOutBoundary("));
+  return squash(part.slice(part.indexOf("workInProgressRoot === root")));
+};
+
 for (const kind of ["production", "development"]) {
-  test(`Next's copy of React gets React's own fix (${kind})`, () => {
+  test(`Next's copy of React gets React's own fixes (${kind})`, () => {
     const file = `cjs/react-dom-client.${kind}.js`;
     const fixed = fix(readFileSync(`node_modules/next/dist/compiled/react-dom/${file}`, "utf8"));
-    assert.equal(replay(fixed), replay(readFileSync(`node_modules/react-dom/${file}`, "utf8")), "same as the official React release");
-    assert.equal(fix(fixed), fixed, "does nothing when the fix is already there");
+    const official = readFileSync(`node_modules/react-dom/${file}`, "utf8");
+    assert.equal(replay(fixed), replay(official), "redraw fix: same as the official React release");
+    assert.ok(ping(official).length > 100);
+    assert.equal(ping(fixed), ping(official), "stuck tap fix: same as the official React release");
+    assert.equal(fix(fixed), fixed, "does nothing when the fixes are already there");
   });
 }
 

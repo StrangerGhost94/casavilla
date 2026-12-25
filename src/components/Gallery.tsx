@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { PhotoZoom } from "./FileButton";
+import { PhotoAlbum, PhotoZoom } from "./PhotoViewer";
 import { fileSrcSet, fileUrl } from "@/lib/file-url";
 import { Photo } from "./ui";
 
@@ -14,8 +14,8 @@ export async function Gallery({ propertyId, unitId }: { propertyId: number; unit
     <section className="mt-6">
       <h2 className="h2">Photos <span className="text-xs font-normal text-stone-500">({photos.length})</span></h2>
       <div className="-mx-4 mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
-        {photos.map((p) => (
-          <PhotoZoom key={p.id} src={fileUrl(p.fileId, 1600)} alt={p.label} className="relative w-64 shrink-0 snap-start overflow-hidden rounded-2xl bg-stone-100 text-left">
+        {photos.map((p, i) => (
+          <PhotoZoom key={p.id} index={i} src={fileUrl(p.fileId, 1600)} alt={p.label} className="relative w-64 shrink-0 snap-start overflow-hidden rounded-2xl bg-stone-100 text-left">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={fileUrl(p.fileId, 640)} srcSet={fileSrcSet(p.fileId, [320, 640])} sizes="16rem" alt={p.label} loading="lazy" decoding="async" className="h-44 w-full object-cover" />
             <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white">{p.label}</span>
@@ -60,11 +60,12 @@ export function PhotoMosaic({ photos: list, alt, overlay }: { photos: MosaicPhot
     <img src={fileUrl(p.fileId, 1024)} srcSet={fileSrcSet(p.fileId, [320, 640, 1024, 1600])} sizes={sizes} alt={p.label} loading={eager ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover transition duration-300 hover:scale-[1.02]" />
   );
   return (
+    <PhotoAlbum photos={list.map((p) => ({ src: fileUrl(p.fileId, 1600), alt: p.label }))}>
     <div className="relative">
       {/* Phones: swipe */}
       <div className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:hidden">
         {list.map((p, i) => (
-          <PhotoZoom key={p.id || i} src={fileUrl(p.fileId, 1600)} alt={p.label} className="relative h-72 w-full shrink-0 snap-center overflow-hidden bg-stone-200">
+          <PhotoZoom key={p.id || i} index={i} src={fileUrl(p.fileId, 1600)} alt={p.label} className="relative h-72 w-full shrink-0 snap-center overflow-hidden bg-stone-200">
             {img(p, "100vw", i === 0)}
             {list.length > 1 && <span className="absolute bottom-9 right-3 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white">{i + 1} / {list.length}</span>}
           </PhotoZoom>
@@ -73,7 +74,7 @@ export function PhotoMosaic({ photos: list, alt, overlay }: { photos: MosaicPhot
       {/* Wider screens: mosaic */}
       <div className={`hidden gap-2 overflow-hidden rounded-3xl md:grid ${shown === 5 ? "h-[26rem] grid-cols-4 grid-rows-2" : shown === 3 ? "h-[24rem] grid-cols-3 grid-rows-2" : "h-96 grid-cols-1"}`}>
         {list.slice(0, shown).map((p, i) => (
-          <PhotoZoom key={p.id || i} src={fileUrl(p.fileId, 1600)} alt={p.label} className={`relative overflow-hidden bg-stone-200 ${i === 0 && shown > 1 ? "col-span-2 row-span-2" : ""}`}>
+          <PhotoZoom key={p.id || i} index={i} src={fileUrl(p.fileId, 1600)} alt={p.label} className={`relative overflow-hidden bg-stone-200 ${i === 0 && shown > 1 ? "col-span-2 row-span-2" : ""}`}>
             {img(p, i === 0 ? "(min-width: 1024px) 50vw, 66vw" : "25vw", true)}
             {i === shown - 1 && list.length > shown && <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-sm font-semibold text-white">+{list.length - shown} more</span>}
           </PhotoZoom>
@@ -81,5 +82,6 @@ export function PhotoMosaic({ photos: list, alt, overlay }: { photos: MosaicPhot
       </div>
       {overlay}
     </div>
+    </PhotoAlbum>
   );
 }

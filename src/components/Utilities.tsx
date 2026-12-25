@@ -6,7 +6,7 @@ import { lastMonths, monthName } from "@/lib/statements";
 import { BILLING_NAME, KIND_NAME, UNIT_NAME } from "@/lib/utilities";
 import { Badge, Empty, Field, PageHeader } from "./ui";
 import { ConfirmSubmit, Submit } from "./client";
-import { PhotoZoom } from "./FileButton";
+import { PhotoZoom } from "./PhotoViewer";
 import { addBill, addMeter, addReading, removeReading, retireMeter } from "@/app/utility-actions";
 import { fileUrl } from "@/lib/file-url";
 

@@ -24,9 +24,9 @@ const nextConfig = {
   serverExternalPackages: ["exceljs"],
   // Checked on GitHub instead (.github/workflows/ci.yml), so deploys stay quick.
   eslint: { ignoreDuringBuilds: true },
-  // React's own fix for pages redrawing themselves while loading, missing from the React inside Next.js 15.5.
+  // React's own fixes for pages redrawing themselves and taps that open nothing, missing from the React inside Next.js 15.5.
   webpack(config) {
-    config.module.rules.push({ test: /next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.\w+\.js$/, enforce: "pre", use: fileURLToPath(new URL("./scripts/react-hydration-fix.cjs", import.meta.url)) });
+    config.module.rules.push({ test: /next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.\w+\.js$/, enforce: "pre", use: fileURLToPath(new URL("./scripts/react-fixes.cjs", import.meta.url)) });
     return config;
   },
   // People get the page in pieces (skeleton first). Search engines and link previews get it whole, with every title and description in <head>.

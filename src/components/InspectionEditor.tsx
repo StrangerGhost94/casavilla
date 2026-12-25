@@ -3,7 +3,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { Camera, ChevronDown, Loader2, X } from "lucide-react";
 import { resize } from "@/lib/photo-check";
 import { addInspectionPhoto, removeInspectionPhoto, saveInspectionItem } from "@/app/inspection-actions";
-import { PhotoZoom } from "./FileButton";
+import { PhotoZoom } from "./PhotoViewer";
 import { fileUrl } from "@/lib/file-url";
 
 export type EditorItem = { id: number; area: string; item: string; condition: string; note: string | null; photoIds: number[]; deduction: number };

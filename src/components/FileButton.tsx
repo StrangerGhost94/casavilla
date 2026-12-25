@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Download, Loader2, X } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 
 const isStandalone = () =>
   typeof window !== "undefined" && (window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
@@ -58,32 +58,6 @@ export function FileButton({ href, name = "document.pdf", children, className = 
       </button>
       {state === "error" && <span className="mt-1 text-[11px] text-maroon-600">{msg}</span>}
     </span>
-  );
-}
-
-/** Tap-to-enlarge photo that stays inside the app (instead of opening the raw image with no way back). */
-export function PhotoZoom({ src, alt, className, children }: { src: string; alt: string; className?: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, [open]);
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} className={className} aria-label={`View ${alt}`}>{children}</button>
-      {open && (
-        <div className="fixed inset-0 z-[80] flex flex-col bg-black/95 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]" onClick={() => setOpen(false)}>
-          <div className="flex items-center justify-between px-4 py-3 text-white">
-            <span className="truncate text-sm">{alt}</span>
-            <button type="button" aria-label="Close" className="rounded-full bg-white/15 p-2"><X className="h-5 w-5" /></button>
-          </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={alt} className="m-auto max-h-[85vh] max-w-full object-contain" />
-        </div>
-      )}
-    </>
   );
 }
 

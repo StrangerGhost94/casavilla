@@ -8,7 +8,7 @@ import { ChevronRight, Sparkles, Star } from "lucide-react";
 import { CategoryIcon } from "@/lib/icons";
 import { Badge, Empty, Photo } from "./ui";
 import { ConfirmSubmit, Submit } from "./client";
-import { PhotoZoom } from "./FileButton";
+import { PhotoZoom } from "./PhotoViewer";
 import { addNote, assignProvider, providerRespond, cancelJob, reopenJob, decideQuote, rateJob } from "@/app/job-actions";
 import { JOB_LABEL, payerOf } from "@/lib/rules";
 import { providerStats, rankProviders } from "@/lib/insights";
