@@ -31,6 +31,7 @@ import { fileUrl } from "@/lib/file-url";
 import { waLink } from "@/lib/social";
 import { lastReminders, whatsappHref, whatsappText } from "@/lib/rent-reminders";
 import { RemindButton } from "./RemindButton";
+import { OfficeLeaving } from "./Leaving";
 export { PROPERTY_TYPES };
 
 /** Editing an existing property's details (its own screen, not repeated on the property page). */
@@ -202,7 +203,10 @@ export async function PropertyDetail({ id, viewer, base }: { id: number; viewer:
                 {trail.length > 1 ? <div className="mt-1 text-xs text-brand-800">{crumbText(trail, true)}{p.lat != null ? " · exact pin saved" : ""}</div>
                   : <Link href={editHref} className="mt-1 inline-block rounded-lg bg-gold-50 px-2 py-1 text-[12px] font-semibold text-gold-700">Location not verified — confirm it →</Link>}
               </div>
-              <Link href={editHref} className="btn-outline btn-sm shrink-0">Edit</Link>
+              <div className="flex shrink-0 flex-col items-stretch gap-2 text-center">
+                <Link href={editHref} className="btn-outline btn-sm">Edit</Link>
+                {viewer.role === "manager" && !p.archivedAt && p.units.some((x) => x.leases.length) && <Link href={`/manager/notices?property=${p.id}`} className="btn-outline btn-sm">Tell tenants</Link>}
+              </div>
             </div>
           </div>
 
@@ -628,17 +632,18 @@ export async function TenantsSections({ where, base, show }: { where: Prisma.Lea
   const [pastOwing, pastCount, current] = await Promise.all([
     db.lease.count({ where: { ...pastWhere, charges: { some: { status: { not: "paid" } } } } }),
     db.lease.count({ where: pastWhere }),
-    db.lease.findMany({ where: { ...where, status: "active" }, select: { rent: true, charges: { where: { status: { not: "paid" } }, select: { amount: true, paid: true, dueDate: true } } } }),
+    db.lease.findMany({ where: { ...where, status: "active" }, select: { rent: true, leavingOn: true, charges: { where: { status: { not: "paid" } }, select: { amount: true, paid: true, dueDate: true } } } }),
   ]);
   // One pass over current tenants for the summary and the filter counts.
   const sums = current.map((l) => ({
     owed: l.charges.reduce((t, c) => t + c.amount - c.paid, 0),
     overdue: l.charges.filter((c) => ymd(c.dueDate) < today).reduce((t, c) => t + c.amount - c.paid, 0),
   }));
-  const n = { all: current.length, overdue: sums.filter((x) => x.overdue > 0).length, owing: sums.filter((x) => x.owed > 0).length, paid: sums.filter((x) => x.owed === 0).length };
+  const n = { all: current.length, overdue: sums.filter((x) => x.overdue > 0).length, owing: sums.filter((x) => x.owed > 0).length, paid: sums.filter((x) => x.owed === 0).length, leaving: current.filter((l) => l.leavingOn).length };
   const overdueTotal = sums.reduce((t, x) => t + x.overdue, 0);
   const roll = current.reduce((t, l) => t + l.rent, 0);
   const only = show === "overdue" || show === "owing" || show === "paid" ? show : undefined;
+  const leaving = show === "leaving" && base.startsWith("/manager");
   return (
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -648,11 +653,12 @@ export async function TenantsSections({ where, base, show }: { where: Prisma.Lea
         <Link href={`${base}?show=paid`} className="card p-4 transition hover:-translate-y-0.5"><div className="text-xl font-bold text-brand-700">{n.paid}</div><div className="text-xs text-stone-500">Paid up</div></Link>
       </div>
       <div className="-mx-4 my-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0">
-        {([["", "All", n.all], ["overdue", "Overdue", n.overdue], ["owing", "Owing", n.owing], ["paid", "Paid up", n.paid]] as const).map(([k, label, c]) => (
-          <Link key={label} href={k ? `${base}?show=${k}` : base} className={(only ?? "") === k ? "chip-active" : "chip"}>{label} <span className="opacity-60">{c}</span></Link>
+        {([["", "All", n.all], ...(base.startsWith("/manager") && (n.leaving || leaving) ? [["leaving", "Moving out", n.leaving] as const] : []), ["overdue", "Overdue", n.overdue], ["owing", "Owing", n.owing], ["paid", "Paid up", n.paid]] as const).map(([k, label, c]) => (
+          <Link key={label} href={k ? `${base}?show=${k}` : base} className={(leaving ? "leaving" : only ?? "") === k ? "chip-active" : "chip"}>{label} <span className="opacity-60">{c}</span></Link>
         ))}
       </div>
-      <TenantsTable where={{ ...where, status: "active" }} base={base} only={only} />
+      {leaving && !n.leaving ? <Empty title="Nobody is moving out">Notices from tenants appear here.</Empty>
+        : <TenantsTable where={{ ...where, status: "active", ...(leaving ? { leavingOn: { not: null } } : {}) }} base={base} only={only} />}
       {pastOwing > 0 && (
         <section id="former" className="scroll-mt-24">
           <h2 className="h2 mb-1 mt-8">Former tenants who still owe</h2>
@@ -707,6 +713,7 @@ export async function TenantsTable({ where, base, only }: { where: Prisma.LeaseW
           <div className="min-w-0 flex-1">
             <div className="line-clamp-2 text-sm font-semibold text-stone-800">{l.tenant.name}</div>
             <div className="line-clamp-2 text-xs text-stone-500">{l.unit.property.name} · {l.unit.label}{!chase && <> · <span className="whitespace-nowrap">{ugx(l.rent)}/mo</span></>}</div>
+            {l.leavingOn && !ownerView && l.status === "active" && <div className="text-xs font-medium text-gold-700">Moving out {fmtDate(l.leavingOn)}{l.leavingOkAt ? "" : " · to confirm"}</div>}
             {reminded.get(l.id) && <div className="text-xs text-stone-500">{reminded.get(l.id)}</div>}
           </div>
           <div className="text-right">
@@ -727,7 +734,7 @@ export async function TenantsTable({ where, base, only }: { where: Prisma.LeaseW
               <td><Link href={`${base}/${l.id}`} className="flex items-center gap-2.5"><Avatar name={l.tenant.name} className="h-8 w-8 text-[10px]" /><span><span className="link block">{l.tenant.name}</span>{!ownerView && <span className="block text-xs text-stone-500">{l.tenant.phone}</span>}</span></Link></td>
               <td>{l.unit.property.name} · {l.unit.label}<div className="text-xs text-stone-500">{l.landlord.name}</div></td>
               <td>{ugx(l.rent)}</td>
-              <td className="whitespace-nowrap text-xs">{fmtDate(l.startDate)} – {fmtDate(l.endDate)}</td>
+              <td className="whitespace-nowrap text-xs">{fmtDate(l.startDate)} – {fmtDate(l.endDate)}{l.leavingOn && !ownerView && l.status === "active" && <div className="font-medium text-gold-700">Moving out {fmtDate(l.leavingOn)}{l.leavingOkAt ? "" : " · to confirm"}</div>}</td>
               <td className={`text-right ${overdue > 0 ? "font-semibold text-maroon-600" : ""}`}>{ugx(overdue)}</td>
               <td className="text-right">{ugx(owed)}</td>
               <td>{pill(owed, overdue, l.status)}</td>
@@ -759,7 +766,7 @@ async function RentReminder({ l }: { l: { id: number; tenant: { name: string; ph
 export async function LeaseDetail({ id, viewer, base }: { id: number; viewer: User; base: string }) {
   const l = await db.lease.findUnique({
     where: { id },
-    include: { tenant: { select: { name: true, phone: true, email: true } }, unit: { select: { label: true, bedrooms: true, property: { select: { name: true, location: true, locationId: true } } } } },
+    include: { tenant: { select: { name: true, phone: true, email: true } }, unit: { select: { label: true, bedrooms: true, mode: true, property: { select: { name: true, location: true, locationId: true } } } } },
   });
   if (!l || (viewer.role !== "manager" && l.landlordId !== viewer.id)) notFound();
   if (l.status === "active") await ensureCharges(l);
@@ -795,6 +802,7 @@ export async function LeaseDetail({ id, viewer, base }: { id: number; viewer: Us
       </div>
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-5 lg:col-span-2">
+          {active && l.leavingOn && <OfficeLeaving l={l} name={l.tenant.name} canShow={l.unit.mode === "long"} />}
           <RentReminder l={l} />
           <Ledger leaseId={id} manage recordCash={<><CashForm l={l} />{active && <ChargeForm leaseId={l.id} />}</>} />
         </div>
@@ -804,6 +812,7 @@ export async function LeaseDetail({ id, viewer, base }: { id: number; viewer: Us
           <TenantScoreCard tenantId={l.tenantId} />
           {active && <RenewForm l={l} location={l.unit.property} bedrooms={l.unit.bedrooms} />}
           <InspectionsCard leaseId={l.id} viewer={viewer} manage />
+          {active && !l.leavingOn && <OfficeLeaving l={l} name={l.tenant.name} canShow={l.unit.mode === "long"} />}
           {active && <MoveOutForm l={l} moveOut={await db.inspection.findFirst({ where: { leaseId: l.id, kind: "move_out" }, select: { status: true, deductions: true } })} />}
           <Documents leaseId={id} viewerId={viewer.id} />
         </div>

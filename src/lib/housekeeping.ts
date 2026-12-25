@@ -46,6 +46,7 @@ async function sweep(force: boolean) {
   await step("rent reminders", async () => { out.reminders += await rentReminders(); });
   await step("rent emails", async () => { out.reminders += await emailRentReminders(); });
   await step("lease reminders", async () => { out.reminders += await leaseReminders(); });
+  await step("moving out", async () => { out.reminders += await leavingReminders(); });
   await step("repair follow-up", async () => { out.escalations += await jobEscalations(); });
   await step("stock alerts", async () => { out.escalations += await stockAlerts(); });
   await step("bookings", expireStaleBookings);
@@ -125,7 +126,8 @@ async function rentReminders() {
 async function leaseReminders() {
   const today = kampalaToday();
   const leases = await db.lease.findMany({
-    where: { status: "active", endDate: { lte: new Date(Date.parse(`${today}T00:00:00Z`) + 61 * 86400000) } },
+    // Someone who is moving out isn't asked to renew.
+    where: { status: "active", leavingOkAt: null, endDate: { lte: new Date(Date.parse(`${today}T00:00:00Z`) + 61 * 86400000) } },
     include: { tenant: { select: { name: true } }, unit: { select: { label: true, property: { select: { name: true } } } } },
   });
   const managers = await managerIds();
@@ -142,6 +144,26 @@ async function leaseReminders() {
     notes.push(note(`exp${stage}:${l.id}`, l.landlordId, `${what} CasaVilla will follow up.`, `/landlord/tenants/${l.id}`));
     // The office renews leases and records move-outs, so it's the office that has to know.
     for (const m of managers) notes.push(note(`exp${stage}-m:${l.id}`, m, `${what} ${days < 0 ? "Renew it or record the move-out." : "Renew it or plan for re-letting."}`, `/manager/tenants/${l.id}`));
+  }
+  return notifyAll(notes);
+}
+
+/** An agreed move-out: a week before, the tenant and the office; the day after, the office settles the account. */
+export async function leavingReminders() {
+  const today = kampalaToday();
+  const leases = await db.lease.findMany({
+    where: { status: "active", leavingOkAt: { not: null }, leavingOn: { lte: new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86400000) } },
+    include: { tenant: { select: { name: true } }, unit: { select: { label: true, property: { select: { name: true } } } } },
+  });
+  if (!leases.length) return 0;
+  const managers = await managerIds();
+  const notes: Note[] = [];
+  for (const l of leases) {
+    const on = ymd(l.leavingOn!), days = daysBetween(today, on), where = `${l.unit.property.name} · ${l.unit.label}`, link = `/manager/tenants/${l.id}`;
+    if (days >= 0) notes.push(note(`leave7:${l.id}:${on}`, l.tenantId, `You are moving out of ${where} on ${fmtDate(on)}. The CasaVilla office will check the home with you and settle your account.`, "/tenant/lease"));
+    for (const m of managers) notes.push(days >= 0
+      ? note(`leave7-m:${l.id}:${on}`, m, `${l.tenant.name} moves out of ${where} on ${fmtDate(on)}. Plan the move-out inspection.`, link)
+      : note(`left-m:${l.id}:${on}`, m, `${l.tenant.name} was due to move out of ${where} on ${fmtDate(on)}. End the lease and settle, or change the date.`, link, { important: true }));
   }
   return notifyAll(notes);
 }

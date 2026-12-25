@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertCircle, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, FileText, MessageCircle, Phone, Search, ShoppingBag, Wallet, Wrench } from "lucide-react";
+import { AlertCircle, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, FileText, Megaphone, MessageCircle, Phone, Search, ShoppingBag, Wallet, Wrench } from "lucide-react";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { fmtDate, kampalaToday, ugx, ymd, daysBetween } from "@/lib/format";
@@ -12,6 +12,7 @@ import { chargeLabel, payLabel } from "@/lib/rules";
 import { EfrisBadge } from "@/components/Efris";
 import { PushToggle } from "@/components/PushToggle";
 import { Fold } from "@/components/Dashboard";
+import { NOTICE_HOME_DAYS, noticesFor } from "@/lib/building-notices";
 import { pushPublicKey } from "@/lib/push";
 
 
@@ -70,6 +71,7 @@ export default async function TenantHome() {
   const payments = await db.payment.findMany({ where: { leaseId: lease.l.id, status: "success" }, orderBy: { paidAt: "desc" }, take: 3, include: { charge: { select: { kind: true, period: true } }, efris: { select: { id: true } } } });
   const efrisProf = await db.efrisProfile.findUnique({ where: { landlordId: lease.l.landlordId } });
   const efrisState = (p: (typeof payments)[number]) => (p.efris ? "done" : p.charge.kind !== "deposit" && efrisProf?.status === "registered" && p.paidAt && p.paidAt >= efrisProf.since ? "missing" : null);
+  const notices = await noticesFor(lease.l, new Date(Date.now() - NOTICE_HOME_DAYS * 86_400_000));
   const leaseDays = daysBetween(today, ymd(lease.l.endDate));
 
   const start = ymd(lease.l.startDate), end = ymd(lease.l.endDate);
@@ -114,8 +116,28 @@ export default async function TenantHome() {
 
       <div className="mt-3 empty:hidden"><PushToggle publicKey={pushPublicKey()} variant="card" /></div>
 
+      {/* What the office told the whole building this week */}
+      {notices.length > 0 && (
+        <Link href="/tenant/notices" className="mt-3 flex items-start gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-3.5 text-sm text-stone-700">
+          <Megaphone className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold text-brand-800">Notice for {lease.property} · {fmtDate(notices[0].createdAt)}</span>
+            <span className="line-clamp-3 whitespace-pre-line break-words">{notices[0].message}</span>
+          </span>
+          <span className="shrink-0 text-xs font-semibold text-brand-700">{notices.length > 1 ? `All ${notices.length}` : "Open"}</span>
+        </Link>
+      )}
+
+      {lease.l.leavingOn && (
+        <Link href="/tenant/lease" className="mt-3 flex items-center gap-3 rounded-2xl border border-gold-200 bg-gold-50/70 p-3.5 text-sm text-stone-700">
+          <CalendarClock className="h-5 w-5 shrink-0 text-gold-600" />
+          <span className="min-w-0 flex-1">Moving out <b>{fmtDate(lease.l.leavingOn)}</b>. {lease.l.leavingOkAt ? "Confirmed by the office." : "Waiting for the office to confirm."}</span>
+          <span className="shrink-0 text-xs font-semibold text-brand-700">Lease</span>
+        </Link>
+      )}
+
       {/* Lease end: a nudge two months ahead */}
-      {leaseDays <= 60 && (
+      {leaseDays <= 60 && !lease.l.leavingOn && (
         <Link href="/tenant/lease" className={`mt-3 flex items-center gap-3 rounded-2xl border p-3.5 text-sm ${leaseDays < 0 ? "border-maroon-100 bg-maroon-50 text-maroon-700" : "border-gold-200 bg-gold-50/70 text-stone-700"}`}>
           <CalendarClock className="h-5 w-5 shrink-0 text-gold-600" />
           <span className="min-w-0 flex-1">{leaseDays < 0 ? <>Your lease ended on <b>{fmtDate(lease.l.endDate)}</b>. Talk to {lease.landlord} about renewing.</> : <>Your lease ends in <b>{leaseDays} day{leaseDays === 1 ? "" : "s"}</b>. Agree a renewal with {lease.landlord} in good time.</>}</span>

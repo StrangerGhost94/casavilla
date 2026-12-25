@@ -87,9 +87,12 @@ function dueCharges(lease: Lease, today: string): Prisma.ChargeCreateManyInput[]
     const changeFrom = lease.nextRent && lease.nextRentFrom ? ymd(lease.nextRentFrom).slice(0, 7) : null;
     // Up to next month: its rent is raised a week before it falls due, so tenants can be reminded in good time.
     const ahead = addDays(today, RAISE_AHEAD_DAYS);
+    // Moving out on an agreed day: no rent is raised for the months after it (it starts again if they are still there past it).
+    const lastMonth = lease.leavingOkAt && lease.leavingOn && ymd(lease.leavingOn) >= today ? ymd(lease.leavingOn).slice(0, 7) : null;
     for (const p of monthsBetween(start, ahead)) {
       const day = Math.min(lease.dueDay, 28);
       if (p > today.slice(0, 7) && `${p}-${String(day).padStart(2, "0")}` > ahead) continue;
+      if (lastMonth && p > lastMonth) continue;
       const holdover = p > ymd(lease.endDate).slice(0, 7);
       rows.push({
         leaseId: lease.id, period: p, kind: "rent", amount: changeFrom && p >= changeFrom ? lease.nextRent! : lease.rent,

@@ -63,6 +63,7 @@ export function LeaseFacts({ l, manage = true }: { l: Lease; manage?: boolean })
       {l.status === "active" && (
         <Row k="Time left" v={left < 0 ? <span className="font-semibold text-maroon-600">Expired {-left} days ago · month-to-month</span> : left <= 60 ? <span className="font-semibold text-gold-700">{left} days</span> : `${left} days`} />
       )}
+      {l.status === "active" && l.leavingOn && l.leavingOkAt && <Row k="Moving out" v={<span className="font-semibold text-gold-700">{fmtDate(l.leavingOn)}</span>} />}
       <Row k="Rent" v={`${ugx(l.rent)} / month`} />
       {l.nextRent && l.nextRentFrom && <Row k="Agreed change" v={<span className="font-semibold text-gold-700">{ugx(l.nextRent)} from {fmtDate(l.nextRentFrom)}</span>} />}
       <Row k="Due day" v={`${l.dueDay} of each month`} />
@@ -172,7 +173,7 @@ export function MoveOutForm({ l, moveOut }: { l: Lease; moveOut?: { status: stri
       <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-maroon-600"><LogOut className="h-4 w-4" /> Move-out & settle</summary>
       <form action={endLease} className="mt-3 space-y-2 text-sm">
         <input type="hidden" name="id" value={l.id} />
-        <Field label="Move-out date"><input name="moveOut" type="date" className="input" defaultValue={kampalaToday()} required /></Field>
+        <Field label="Move-out date"><input name="moveOut" type="date" className="input" defaultValue={l.leavingOkAt && l.leavingOn ? ymd(l.leavingOn) : kampalaToday()} required /></Field>
         <label className="flex items-start gap-2"><input type="checkbox" name="useDeposit" defaultChecked className="mt-0.5 accent-brand-700" /> Use the held deposit against unpaid rent and bills</label>
         <label className="flex items-start gap-2"><input type="checkbox" name="relist" defaultChecked className="mt-0.5 accent-brand-700" /> List the unit again so new tenants can apply</label>
         <p className="text-xs text-stone-500">Unpaid rent for months after the move-out is cancelled. CasaVilla works out the final refund or balance and tells the tenant.</p>

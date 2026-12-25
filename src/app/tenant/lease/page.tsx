@@ -6,6 +6,7 @@ import { Documents } from "@/components/Documents";
 import { AgreementCard, LeaseFacts } from "@/components/LeaseTools";
 import { activeLease } from "../lib";
 import { InspectionsCard } from "@/components/Inspections";
+import { TenantLeaving } from "@/components/Leaving";
 import { TenantMeters } from "@/components/Utilities";
 
 
@@ -35,7 +36,7 @@ export default async function TenantLease() {
         </div>
         <div className="mt-4 h-2 rounded-full bg-white/10"><div className={`h-2 rounded-full ${left <= 60 ? "bg-gold-400" : "bg-brand-300"}`} style={{ width: `${Math.round((gone / total) * 100)}%` }} /></div>
         <div className="mt-2 flex justify-between text-[12px] text-white/60"><span>Started {fmtDate(l.startDate)}</span><span>Ends {fmtDate(l.endDate)}</span></div>
-        {left <= 60 && left >= 0 && l.status !== "ended" && <p className="mt-3 rounded-xl bg-white/10 p-3 text-xs text-white/85">Ending soon. Talk to {lease.landlord} about renewing, or give notice as your agreement says.</p>}
+        {left <= 60 && left >= 0 && l.status !== "ended" && !l.leavingOn && <p className="mt-3 rounded-xl bg-white/10 p-3 text-xs text-white/85">Ending soon. Talk to {lease.landlord} about renewing, or give notice as your agreement says.</p>}
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -51,6 +52,7 @@ export default async function TenantLease() {
             {phone && <a href={`https://wa.me/${phone}`} aria-label={`WhatsApp ${lease.landlord}`} className="btn-outline btn-sm px-2.5"><MessageCircle className="h-4 w-4" /></a>}
           </div>
           <LeaseFacts l={l} manage={false} />
+          <TenantLeaving l={l} />
           <AgreementCard l={l} manage={false} />
           <InspectionsCard leaseId={l.id} viewer={u} manage={false} />
           <TenantMeters unitId={l.unitId} propertyId={lease.propertyId} />

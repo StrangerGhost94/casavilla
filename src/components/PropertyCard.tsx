@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Bath, BadgeCheck, BedDouble, Camera, MapPin, Play, Sofa, Sparkles, Users } from "lucide-react";
-import { ugx } from "@/lib/format";
+import { fmtDate, ugx } from "@/lib/format";
 import { fmtKm } from "@/lib/geo-core";
 import { Photo } from "./ui";
 import { CardPhotos } from "./MovingPhotos";
@@ -13,6 +13,8 @@ export type Listing = { id: number; label: string; rent: number; bedrooms: numbe
   bathrooms?: number; furnished?: boolean; selfContained?: boolean; sizeSqm?: number | null; photos?: number; slides?: number[]; isNew?: boolean; video?: boolean;
   /** Set while a home that was just let stays on the marketplace, marked "Let". */
   letAt?: Date | null;
+  /** Set while someone still lives there but is moving out on an agreed day. */
+  freeFrom?: Date | null;
   /** How many units exactly like this one are on offer in the building (one card stands for them all). */
   same?: number };
 
@@ -73,6 +75,18 @@ export function Facts({ children }: { children: React.ReactNode }) {
 export { homeNoun, homeTitle } from "@/lib/listing-text";
 
 export function PropertyCard({ h, wide = false, className = "" }: { h: Listing; wide?: boolean; className?: string }) {
+  // Being moved out of: shown early with the day it comes free (no unit number: someone lives there; nothing to apply for yet).
+  if (h.freeFrom) {
+    return (
+      <CardShell href={rentHref(h)} photoId={h.photoId} alt={h.property} tag={`Free from ${fmtDate(h.freeFrom)}`} tagTone="bg-gold-400 text-brand-950" verified={h.verified && "Verified"} photos={h.photos} slides={h.slides} video={h.video} wide={wide} className={className}>
+        <Price amount={ugx(h.rent)} per="/ month" />
+        <div className="mt-1 truncate text-sm font-semibold text-stone-800">{homeTitle(h.bedrooms, h.type)}</div>
+        <div className="truncate text-xs text-stone-500">{h.property}</div>
+        <Where text={h.location} />
+        <div className="mt-3 border-t border-stone-100 pt-3 text-xs font-medium text-stone-600">The tenant is moving out · open it to set an alert</div>
+      </CardShell>
+    );
+  }
   // Just let: stays in its place for a while, greyed and tagged "Let" (no unit number, nothing to save or apply for).
   if (h.letAt) {
     const when = h.letAt.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Kampala" });

@@ -128,6 +128,7 @@ model User {
   payouts            Payout[]              @relation("PayoutLandlord")
   taxRemittances     TaxRemittance[]       @relation("TaxLandlord")
   taxRecorded        TaxRemittance[]       @relation("TaxRecordedBy")
+  buildingNotices BuildingNotice[]
 
   @@index([role, status])
   @@index([phone])
@@ -203,6 +204,7 @@ model Property {
   caretakers     CaretakerAssignment[]
   expenses       Expense[]
   meters         Meter[]
+  notices        BuildingNotice[]
 
   @@index([landlordId])
   @@index([locationId])
@@ -301,6 +303,12 @@ model Lease {
   nextRentFrom DateTime?    @map("next_rent_from") @db.Date
   /// Extra clauses agreed between landlord and tenant, printed in the tenancy agreement.
   specialTerms String?      @map("special_terms")
+  /// The day the tenant is moving out. Asked by them (or recorded by the office), certain once `leavingOkAt` is set.
+  leavingOn      DateTime? @map("leaving_on") @db.Date
+  leavingAskedAt DateTime? @map("leaving_asked_at")
+  leavingOkAt    DateTime? @map("leaving_ok_at")
+  /// Shown on the marketplace as "Free from …" while they are still living there.
+  leavingShown   Boolean   @default(false) @map("leaving_shown")
   createdAt    DateTime     @default(now()) @map("created_at")
   charges      Charge[]
   payments     Payment[]
@@ -314,6 +322,7 @@ model Lease {
   @@index([createdAt])
   @@index([startDate])
   @@index([unitId, endedAt])
+  @@index([leavingOn])
   @@map("leases")
 }
 
@@ -1787,4 +1796,24 @@ model AppError {
 
   @@index([lastAt])
   @@map("app_errors")
+}
+
+/// One message from the office to every tenant living in a building ("Water off on Saturday").
+model BuildingNotice {
+  id         Int      @id @default(autoincrement())
+  propertyId Int      @map("property_id")
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  message    String
+  sentById   Int?     @map("sent_by")
+  sentBy     User?    @relation(fields: [sentById], references: [id], onDelete: SetNull)
+  /// How many tenants it went to, and how many of them by email too.
+  people     Int      @default(0)
+  emailed    Int      @default(0)
+  /// Made with the form, so pressing Send twice can't send twice.
+  formKey    String   @unique @map("form_key")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([propertyId, createdAt])
+  @@index([createdAt])
+  @@map("building_notices")
 }

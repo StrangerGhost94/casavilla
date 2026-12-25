@@ -25,6 +25,7 @@ import { passOnApplications, tellApplicants } from "@/lib/pass-on";
 import { closeDeadRequests, moveToTwin, tellGone, waitingOn } from "@/lib/closing";
 import { layoutKey } from "@/lib/unit-kind";
 import { propertyRemoval, unitRemoval } from "@/lib/removal";
+import { STAYING } from "@/lib/leaving";
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -318,7 +319,7 @@ export async function renewLease(fd: FormData) {
     rentChange = { nextRent: rent, nextRentFrom: dateOnly(firstOfMonthOnOrAfter(addDaysStr(today, 1))) };
     note = ` Your rent goes down to ${ugx(rent)}/month from ${fmtDate(rentChange.nextRentFrom)}.`;
   }
-  await db.lease.update({ where: { id: l.id }, data: { endDate: dateOnly(endDate), ...(rentChange ?? { nextRent: null, nextRentFrom: null }) } });
+  await db.lease.update({ where: { id: l.id }, data: { endDate: dateOnly(endDate), ...(rentChange ?? { nextRent: null, nextRentFrom: null }), ...STAYING } });
   await notify(l.tenantId, `Your lease has been renewed until ${fmtDate(endDate)}.${note}`, "/tenant/lease");
   await audit(u.id, "lease.renewed", "lease", l.id, `to ${endDate}${rentChange ? `, ${ugx(l.rent)} → ${ugx(rent)} from ${ymd(rentChange.nextRentFrom)}${agreed ? " (tenant agreed above 10%)" : ""}` : ""}`);
   await saveAgreementSnapshot(l.id, u.id, "renewal");

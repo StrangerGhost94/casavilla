@@ -63,8 +63,12 @@ async function keepPublic(req: Request, res: Response) {
   if (keys.length > 60) await Promise.all(keys.slice(0, keys.length - 60).map((k) => c.delete(k)));
 }
 
-/** After a signed-in page: refresh the person's saved data now and then (tenants and landlords; others get 403). */
+/**
+ * After a signed-in page: refresh the person's saved data now and then. Tenants and landlords only: the page itself
+ * notes who is signed in and saves the first copy (OfflineSync), so nobody else's phone asks for something it can't have.
+ */
 async function refreshData() {
+  if (!/^(tenant|landlord):/.test((await kvGet<string>("who").catch(() => undefined)) ?? "")) return;
   const last = await kvGet<number>("dataTried").catch(() => undefined);
   const s = await getSnapshot();
   if (s && last && Date.now() - last < 10 * 60_000) return;

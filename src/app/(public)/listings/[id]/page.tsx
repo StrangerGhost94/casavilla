@@ -13,14 +13,14 @@ import { ActionBar, Checklist, FactTiles, LocationCard, PhotoButtons, shareLink 
 import { Bath, BadgeCheck, BedDouble, CalendarCheck, Building2, ChevronRight, DoorOpen, MapPin, MessageCircle, Phone, Ruler, Sofa } from "lucide-react";
 import { db } from "@/db";
 import { getUser } from "@/lib/auth";
-import { ugx } from "@/lib/format";
+import { fmtDate, ugx } from "@/lib/format";
 import { Avatar, Badge, Field } from "@/components/ui";
 import { Submit } from "@/components/client";
 import { applyForUnit } from "@/app/tenant/actions";
 import { crumbText, trailFor } from "@/lib/geo";
 import { AroundHere, LivingHere } from "@/components/AroundHere";
 import { homeNoun, homeTitle, PropertyCard } from "@/components/PropertyCard";
-import { listedUnits } from "@/lib/queries";
+import { freeFrom, listedUnits } from "@/lib/queries";
 import { groupUnits, homeKey, sameHome } from "@/lib/unit-kind";
 import { AlertButton } from "@/components/AlertButton";
 import { CONTACT, tel, waLink } from "@/lib/social";
@@ -60,9 +60,11 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   // On offer = listed, vacant and not archived. A let or hidden home keeps its page (old links, shares, Google) but
   // offers an alert and similar homes instead of applying.
   const live = unit.listed && unit.status === "vacant" && !property.archivedAt;
-  const letAt = unit.status === "occupied"
-    ? (await db.lease.findFirst({ where: { unitId: unit.id, status: "active" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }))?.createdAt
-    : undefined;
+  const lease = unit.status === "occupied"
+    ? await db.lease.findFirst({ where: { unitId: unit.id, status: "active" }, orderBy: { createdAt: "desc" }, select: { createdAt: true, leavingOn: true, leavingOkAt: true, leavingShown: true } })
+    : null;
+  const freeOn = property.archivedAt ? null : freeFrom(lease);
+  const letAt = freeOn ? undefined : lease?.createdAt;
   const [others, user, trail, nearbyRent] = await Promise.all([
     property.archivedAt ? [] : db.unit.findMany({ where: { propertyId: property.id, listed: true, status: "vacant", mode: "long" }, orderBy: { id: "asc" } }),
     getUser(),
@@ -121,6 +123,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               <span className="pill bg-brand-800 uppercase tracking-wide text-white">For rent</span>
               {property.verifiedAt && <span className="pill bg-brand-50 text-brand-700"><BadgeCheck className="h-3.5 w-3.5" /> Verified</span>}
               {live ? <span className="pill bg-gold-50 text-gold-700">{same.length > 1 ? `${same.length} available now` : "Available now"}</span>
+                : freeOn ? <span className="pill bg-gold-50 text-gold-700">Free from {fmtDate(freeOn)}</span>
                 : <span className="pill bg-stone-200 text-stone-700">{unit.status === "occupied" ? `Let${letAt ? ` · ${letAt.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Africa/Kampala" })}` : ""}` : "Not on offer"}</span>}
             </div>
             <nav aria-label="Breadcrumb" className="mt-3 flex flex-wrap items-center gap-1 text-[12px] text-stone-500">
@@ -208,10 +211,12 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               </div>
             ) : !live ? (
               <div className="rounded-2xl bg-stone-100 p-4">
-                <div className="font-semibold text-brand-950">{unit.status === "occupied" ? "This home has been let" : "This home isn't on offer right now"}</div>
+                <div className="font-semibold text-brand-950">{freeOn ? `Free from ${fmtDate(freeOn)}` : unit.status === "occupied" ? "This home has been let" : "This home isn't on offer right now"}</div>
                 <p className="mt-1 text-sm text-stone-600">
+                  {freeOn && <>The tenant is moving out. You can view it and apply once it is empty. </>}
                   {letAt && <>It was let in {letAt.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Kampala" })}. </>}
                   {same.length > 0 ? <>But {same.length === 1 ? "another one" : `${same.length} others`} exactly like it {same.length === 1 ? "is" : "are"} still free here.</>
+                    : freeOn ? <>Turn on an alert and we&apos;ll tell you when a home like this is listed.</>
                     : <>Homes like this go fast. Turn on an alert and we&apos;ll tell you as soon as a similar one is listed.</>}
                 </p>
                 {same.length > 0 && <Link href={`/listings/${same[0].id}`} className="btn-primary btn-sm mt-3 w-full">See {same[0].label}</Link>}
@@ -255,7 +260,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
           <Link href={manageHref} className="btn-primary btn-sm">Manage</Link>
         </ActionBar>
       ) : !live ? (
-        <ActionBar price={ugx(unit.rent)} per="/ month" sub={unit.status === "occupied" ? "This home has been let" : "Not on offer right now"}>
+        <ActionBar price={ugx(unit.rent)} per="/ month" sub={freeOn ? `Free from ${fmtDate(freeOn)}` : unit.status === "occupied" ? "This home has been let" : "Not on offer right now"}>
           {same.length > 0 ? <Link href={`/listings/${same[0].id}`} className="btn-primary btn-sm">See {same[0].label}</Link> : <Link href={alikeHref} className="btn-primary btn-sm">Similar homes</Link>}
         </ActionBar>
       ) : !sent && !existing && (!user || user.role === "tenant") && (

@@ -5,6 +5,7 @@ import { CASAVILLA_ONLY, db } from "@/db";
 import { cardSlides, OWN_PHOTOS, photoCount, PROPERTY_CARD, UNIT_CARD } from "./card-photos";
 import { groupUnits, homeKey, insidePhotos, stayKey } from "./unit-kind";
 import { remember } from "./remember";
+import { dateOnly, kampalaToday, ymd } from "./format";
 import { distanceKm, insideFilter, searchKey, searchPlaces } from "./geo";
 
 /**
@@ -36,11 +37,16 @@ export type ListingSort = "new" | "price_asc" | "price_desc";
 const listingInclude = {
   property: { include: { landlord: { select: { name: true } }, ...PROPERTY_CARD } },
   ...UNIT_CARD,
-  leases: { where: { status: "active" }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
+  leases: { where: { status: "active" }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true, leavingOn: true, leavingOkAt: true, leavingShown: true } },
 } satisfies Prisma.UnitInclude;
 
 /** How long a home stays on the marketplace marked "Let" after it's let; then it goes until it's free again. */
 export const LET_SHOWN_DAYS = 30;
+/** Homes whose tenant is moving out on an agreed day, which the office chose to show early. */
+const freeSoon = () => ({ status: "active", leavingShown: true, leavingOkAt: { not: null }, leavingOn: { gte: dateOnly(kampalaToday()) } });
+/** "Free from …": the day a let home comes free, when that is agreed, still ahead and may be shown. */
+export const freeFrom = (l?: { leavingOn: Date | null; leavingOkAt: Date | null; leavingShown: boolean } | null) =>
+  l?.leavingShown && l.leavingOkAt && l.leavingOn && ymd(l.leavingOn) >= kampalaToday() ? l.leavingOn : null;
 type UnitRow = Prisma.UnitGetPayload<{ include: typeof listingInclude }>;
 
 /**
@@ -77,6 +83,7 @@ const toListing = (u: UnitRow, same = 1) => ({
   photoId: u.property.photoId, landlord: u.property.landlord.name, verified: !!u.property.verifiedAt,
   bathrooms: u.bathrooms, furnished: u.furnished, selfContained: u.selfContained, sizeSqm: u.sizeSqm,
   photos: photoCount(u._count, u.property._count), slides: cardSlides(u.property.photoId, u.photos, u.property.photos), video: !!u.property.videoUrl,
+  freeFrom: u.status === "occupied" ? freeFrom(u.leases[0]) : null,
   letAt: u.status === "occupied" ? u.leases[0]?.createdAt ?? null : null, isNew: Date.now() - u.listedAt.getTime() < 14 * 86_400_000, listedAt: u.listedAt,
 });
 
@@ -102,7 +109,7 @@ async function homesWhere(f: HomesFilter): Promise<Prisma.UnitWhereInput> {
       // LET_SHOWN_DAYS days, which stay in place marked "Let" (not homes whose existing tenant joined with a code).
       OR: [
         { listed: true, status: "vacant" },
-        ...(f.withLet ? [{ status: "occupied", leases: { some: { status: "active", links: { none: {} }, createdAt: { gte: new Date(Date.now() - LET_SHOWN_DAYS * 86_400_000) } } } }] : []),
+        ...(f.withLet ? [{ status: "occupied", leases: { some: { status: "active", links: { none: {} }, createdAt: { gte: new Date(Date.now() - LET_SHOWN_DAYS * 86_400_000) } } } }, { status: "occupied", leases: { some: freeSoon() } }] : []),
       ],
       mode: "long",
       rent: f.max ? { lte: f.max } : undefined,
@@ -133,11 +140,12 @@ async function homeGroups(f: HomesFilter) {
   });
   const free = new Set(rows.filter((u) => u.status === "vacant").map(homeKey));
   const letOn = (u: (typeof rows)[number]) => u.leases[0]?.createdAt.getTime() ?? 0;
+  const soon = (u: (typeof rows)[number]) => freeFrom(u.leases[0])?.getTime() ?? Infinity;
   const groups = groupUnits(rows.filter((u) => u.status === "vacant" || !free.has(homeKey(u))), homeKey).map((g) => {
     const vacant = g[0].status === "vacant", p = g[0].property;
     return {
       // The card links to the oldest unit on offer, so its address stays the same as others come and go.
-      id: vacant ? Math.min(...g.map((u) => u.id)) : [...g].sort((a, b) => letOn(b) - letOn(a))[0].id,
+      id: vacant ? Math.min(...g.map((u) => u.id)) : [...g].sort((a, b) => (soon(a) === soon(b) ? letOn(b) - letOn(a) : soon(a) - soon(b)))[0].id,
       same: vacant ? g.length : 0, newestId: Math.max(...g.map((u) => u.id)), listedAt: new Date(Math.max(...g.map((u) => u.listedAt.getTime()))),
       distance: f.near && p.lat != null && p.lng != null ? distanceKm(f.near, { lat: p.lat, lng: p.lng }) : undefined,
     };
@@ -216,4 +224,6 @@ export async function shopProducts(providerId?: number) {
 /** An agent's short-stay property with units that can't be listed until CasaVilla visits and verifies it. */
 /** Homes to visit and verify: on offer, or an agent's waiting to be, and not from a suspended account. The dashboard and the list both use it. */
 export const toVerify = (): Prisma.PropertyWhereInput => ({ archivedAt: null, verifiedAt: null, landlord: { status: { not: "suspended" } }, OR: [{ units: { some: { listed: true, status: "vacant" } } }, AGENT_WAITING] });
+/** Homes on offer whose page has no photo at all. Agents photograph their own places, so theirs aren't counted. */
+export const noPhotos = (): Prisma.PropertyWhereInput => ({ archivedAt: null, photoId: null, photos: { none: {} }, landlord: { status: "active", role: { not: "agent" } }, units: { some: { listed: true, status: "vacant" } } });
 export const AGENT_WAITING = { landlord: { role: "agent" as const }, units: { some: {} } };
