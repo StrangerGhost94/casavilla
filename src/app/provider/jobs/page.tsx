@@ -32,7 +32,7 @@ export default async function ProviderJobs({ searchParams }: { searchParams: Pro
       )}
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0">
         {views.map(([k, label], j) => (
-          <Link key={k} href={`/provider/jobs?view=${k}`} className={i === j ? "chip-active" : "chip"}>{label} <span className="opacity-60">{counts[j]}</span></Link>
+          <Link key={k} href={`/provider/jobs?view=${k}`} className={i === j ? "chip-active" : "chip"}>{label} <span className="opacity-80">{counts[j]}</span></Link>
         ))}
       </div>
       <JobList where={{ AND: [mine, where] }} base="/provider/jobs" urgentFirst={i < 2} empty={empty} />

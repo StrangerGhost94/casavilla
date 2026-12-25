@@ -11,85 +11,103 @@
  * colours read a CSS variable first (--cv-ink-<hex>); those light backgrounds set it back to the original
  * colour, and everything inside them inherits it.
  *
- * Surfaces are neutral charcoal with a hint of green, and get lighter the closer they are to you (page, card,
- * chosen tab). Green is kept for what can be tapped, for "done", and for the headers.
+ * The five rules it follows:
+ *  1. The page is dark grey, never black, so there is room for depth.
+ *  2. The closer something is to you, the lighter it is: page, card, raised (menus, search box, money cards), sheet.
+ *     Shadows hardly show on dark, so they turn black and faint instead of glowing green.
+ *  3. Titles are off-white, everything else is grey. Nothing is pure white.
+ *  4. Green is softened: main buttons, ticks and chosen chips are pale green with dark text. Headers and money cards
+ *     are grey with a hint of green, not blocks of colour.
+ *  5. All text is at least 4.5:1 against what is behind it (tests/dark.test.ts checks the tables).
+ *
+ * A rule can also name its own dark background in globals.css with --dark-bg: #hex (see "Dark surfaces" there).
  *
  * Printing always uses the light design.
  */
 
 const BG = {
   "#ffffff": "#1c201e", // cards (only when opaque; white/10 overlays on green stay as they are)
-  "#f6f4ee": "#0f1211", // cream: the page
-  "#efece3": "#141816", // cream-100
-  "#fafaf9": "#222725", // stone-50
-  "#f5f5f4": "#272c2a", // stone-100
-  "#e7e5e4": "#333937", // stone-200
-  "#d6d3d1": "#414845", // stone-300
-  "#eef5f1": "#1b2d24", // brand-50
-  "#d9eae1": "#203b2e", // brand-100
-  "#b3d4c3": "#24493a", // brand-200
-  "#7fb59b": "#2f5c49", // brand-300
-  "#fbf6ea": "#2a2415", // gold-50
-  "#f4e8c9": "#3a3019", // gold-100
-  "#fdf0ef": "#2e1715", // maroon-50
-  "#f9d7d4": "#3d1d1a", // maroon-100
-  "#f0f9ff": "#10233a", // sky-50
-  "#fffbeb": "#2c2312", // amber-50
+  "#f6f4ee": "#121514", // cream: the page
+  "#efece3": "#171a19", // cream-100
+  "#fafaf9": "#232826", // stone-50
+  "#f5f5f4": "#292f2c", // stone-100
+  "#e7e5e4": "#363d3a", // stone-200
+  "#d6d3d1": "#454d49", // stone-300
+  "#eef5f1": "#202c26", // brand-50
+  "#d9eae1": "#28382f", // brand-100
+  "#b3d4c3": "#33473d", // brand-200
+  "#7fb59b": "#476557", // brand-300
+  "#0e3628": "#22302a", // brand-900: money cards, banners (raised, with a hint of green)
+  "#09251b": "#161c19", // brand-950: marketplace headers, footers, shades over photos
+  "#fbf6ea": "#2a2619", // gold-50
+  "#f4e8c9": "#38301f", // gold-100
+  "#fdf0ef": "#2d1f1d", // maroon-50
+  "#f9d7d4": "#3d2825", // maroon-100
+  "#a92d23": "#a9433a", // maroon-600 (solid: white text)
+  "#86231b": "#8f3a32", // maroon-700
+  "#f0f9ff": "#1b2731", // sky-50
+  "#0369a1": "#2f688c", // sky-700 (solid: white text)
+  "#fffbeb": "#2b2619", // amber-50
 };
 
-// Solid greens on small things you tap or that say "done" (main buttons, ticks, chosen chips): brighter, or they
-// sink into a dark page. White text stays readable on them (over 4.5:1). Only flat backgrounds: gradients, and the
-// deeper 900 and 950 of headers and money cards, keep the rich brand green.
+// Solid greens on small things you tap or that say "done" (main buttons, ticks, chosen chips, progress bars): pale and
+// soft, with dark text and icons on them. Only flat backgrounds; gradients use GRADIENT.
 const SOLID = {
-  "#124331": "#1f7a55", // brand-800
-  "#17523b": "#1f7a55", // brand-700
-  "#1d6146": "#2a8f66", // brand-600 (progress bars)
-  "#2a7556": "#2a8f66", // brand-500
+  "#124331": "#8ec4a9", // brand-800
+  "#17523b": "#8ec4a9", // brand-700
+  "#1d6146": "#7db498", // brand-600
+  "#2a7556": "#7db498", // brand-500
 };
+const SOLID_HOVER = "#a2d1b9"; // a pale button gets lighter under the mouse
+const ON_SOLID = "#10261c"; // text and icons on them
+const GRADIENT = { "#124331": "#2a3b33" }; // the picture shown when a home has no photo
 
 const TEXT = {
-  "#1c1917": "#f1f3f2", // stone-900
-  "#292524": "#e7eae8", // stone-800
-  "#44403c": "#d0d5d2", // stone-700
-  "#57534e": "#b7bdba", // stone-600
-  "#78716c": "#9fa6a2", // stone-500
-  "#a8a29e": "#929995", // stone-400
-  "#625b56": "#9fa6a2", // stone-500 as text (tailwind.config.ts)
-  "#706a65": "#929995", // stone-400 as text
-  "#d6d3d1": "#656c68", // stone-300
-  "#09251b": "#f1f5f3", // brand-950
-  "#0e3628": "#e8efeb", // brand-900
-  "#124331": "#cfe6da", // brand-800
-  "#17523b": "#8fd0b0", // brand-700
-  "#1d6146": "#7fc4a2", // brand-600
-  "#865f24": "#e2c477", // gold-700
-  "#a87b2c": "#ddbb66", // gold-600
-  "#86231b": "#f4a196", // maroon-700
-  "#a92d23": "#f08a7e", // maroon-600
-  "#c2372b": "#f39b90", // maroon-500
-  "#0369a1": "#8cc4f0", // sky-700
-  "#075985": "#a3d1f5", // sky-800
-  "#b45309": "#e8c06a", // amber-700
-  "#92400e": "#efcd80", // amber-800
-  "#9ca3af": "#929995", // Tailwind's default placeholder colour
+  "#ffffff": "#e8ebe9", // white: headers, money cards, photos
+  "#ddbb66": "#dcc07c", // gold-300
+  "#1c1917": "#e6e9e7", // stone-900
+  "#292524": "#dfe3e1", // stone-800
+  "#44403c": "#c9cecb", // stone-700
+  "#57534e": "#b1b8b4", // stone-600
+  "#78716c": "#a3aaa6", // stone-500
+  "#a8a29e": "#9aa19d", // stone-400
+  "#625b56": "#a3aaa6", // stone-500 as text (tailwind.config.ts)
+  "#706a65": "#9aa19d", // stone-400 as text
+  "#d6d3d1": "#6b736f", // stone-300 (decorative arrows)
+  "#09251b": "#e6e9e7", // brand-950
+  "#0e3628": "#dfe5e2", // brand-900
+  "#124331": "#c4dbcf", // brand-800
+  "#17523b": "#9bcbb2", // brand-700
+  "#1d6146": "#8fc0a7", // brand-600
+  "#865f24": "#dcc58a", // gold-700
+  "#a87b2c": "#d6bb78", // gold-600
+  "#86231b": "#eba9a0", // maroon-700
+  "#a92d23": "#e8978c", // maroon-600
+  "#c2372b": "#eaa096", // maroon-500
+  "#0369a1": "#9cc3de", // sky-700
+  "#075985": "#aecfe6", // sky-800
+  "#b45309": "#dfbf7d", // amber-700
+  "#92400e": "#e6ca90", // amber-800
+  "#9ca3af": "#9aa19d", // Tailwind's default placeholder colour
 };
 
 const BORDER = {
-  "#ffffff": "#333937", // white borders (opaque only)
-  "#f5f5f4": "#292e2c", // stone-100
-  "#e7e5e4": "#343a37", // stone-200
-  "#d6d3d1": "#4a514e", // stone-300
-  "#d9eae1": "#22473a", // brand-100
-  "#b3d4c3": "#2d5a47", // brand-200
-  "#7fb59b": "#3f7560", // brand-300
-  "#e9d397": "#5a4a22", // gold-200
-  "#f9d7d4": "#5a2a24", // maroon-100
-  "#f4e8c9": "#3a3019", // gold-100 (rings)
-  "#124331": "#2a8f66", // brand-800 (chosen options)
-  "#17523b": "#2a8f66", // brand-700
-  "#1d6146": "#2a8f66", // brand-600
-  "#f0eee9": "#292e2c", // phone table rows (globals.css)
-  "#e5e7eb": "#333937", // Tailwind's default border colour (a plain "border" with no colour class)
+  "#ffffff": "#1c201e", // white rings cut an icon out of its card (opaque only)
+  "#f5f5f4": "#2b302e", // stone-100
+  "#e7e5e4": "#363c39", // stone-200
+  "#d6d3d1": "#4d5551", // stone-300
+  "#d9eae1": "#354a40", // brand-100
+  "#b3d4c3": "#405a4e", // brand-200
+  "#7fb59b": "#5b7d6d", // brand-300
+  "#e9d397": "#544a2e", // gold-200
+  "#f9d7d4": "#543631", // maroon-100
+  "#f4e8c9": "#38301f", // gold-100 (rings)
+  "#124331": "#8ec4a9", // brand-800 (chosen options)
+  "#17523b": "#8ec4a9", // brand-700
+  "#1d6146": "#7db498", // brand-600
+  "#2a7556": "#7db498", // brand-500 (the field you are typing in)
+  "#f0eee9": "#2b302e", // phone table rows (globals.css)
+  "#e5e7eb": "#363c39", // Tailwind's default border colour (a plain "border" with no colour class)
 };
 
 const ROLE = {
@@ -100,7 +118,7 @@ const ROLE = {
   "border-color": "border", border: "border", "border-top": "border", "border-right": "border",
   "border-bottom": "border", "border-left": "border", outline: "border", "border-top-color": "border", "border-right-color": "border",
   "border-bottom-color": "border", "border-left-color": "border", "border-x-color": "border", "border-y-color": "border",
-  "outline-color": "border", "--tw-ring-color": "border", "--tw-ring-offset-color": "border",
+  "accent-color": "border", "outline-color": "border", "--tw-ring-color": "border", "--tw-ring-offset-color": "border",
 };
 const TABLE = { bg: BG, text: TEXT, border: BORDER };
 
@@ -143,27 +161,34 @@ const isOpaque = (alpha) => alpha == null || /^var\(--tw-[a-z-]+opacity,\s*1\)$/
 // How see-through a colour is: 1 for solid (including Tailwind's opacity variable), else the number given.
 const alphaOf = (alpha) => { if (isOpaque(alpha)) return 1; const n = parseFloat(alpha); return Number.isNaN(n) ? 1 : n; };
 
-function mapValue(prop, value) {
+function mapValue(prop, value, hover) {
+  if (prop === "--dark-bg") return { prop: "background-color", value };
+  // Shadows: the light ones are tinted green, which on a dark page looks like a glow.
+  if (prop === "--tw-shadow") return /rgba\(14, 54, 40/.test(value) ? { value: value.replace(/rgba\(14, 54, 40, ([\d.]+)\)/g, (_, a) => `rgb(0 0 0 / ${+a > 0.1 ? 0.35 : 0.12})`) } : null;
   const role = ROLE[prop];
   if (!role) return null;
-  const table = TABLE[role];
+  const flat = prop === "background-color";
+  const solid = (hex) => (!flat ? undefined : hover && hex === "#0e3628" ? SOLID_HOVER : SOLID[hex]);
+  const table = role === "bg" && !flat ? { ...BG, ...GRADIENT } : TABLE[role];
   const found = findColours(value);
   // No colour to map (transparent, currentColor, inherit, a variable): still copy it, so it keeps winning over
   // dark defaults the way it does in light mode (e.g. border-transparent against the default border colour).
   if (!found.length) return { value, lightBg: null };
-  let changed = false, lightBg = null, result = "", last = 0;
+  let changed = false, lightBg = null, onSolid = null, result = "", last = 0;
   for (const c of found) {
-    let dark = table[c.hex] ?? (prop === "background-color" ? SOLID[c.hex] : undefined);
+    // A pale line in a drawing is the empty track of a ring or chart: a surface, not text.
+    let dark = solid(c.hex) ?? table[c.hex] ?? (role === "text" && prop !== "color" ? BG[c.hex] : undefined);
+    if (flat && dark) onSolid = !!solid(c.hex);
     // Faint white (under 50%) is a highlight on green headers or photos: leave it alone. Mostly-white
     // (bg-white/70, /90, /95) is a surface - sticky bars, empty states, buttons over photos - so it turns dark too.
-    if (dark && c.hex === "#ffffff" && (role === "border" ? !isOpaque(c.alpha) : alphaOf(c.alpha) < 0.5)) dark = null;
+    if (dark && c.hex === "#ffffff" && role !== "text" && (role === "border" ? !isOpaque(c.alpha) : alphaOf(c.alpha) < 0.5)) dark = null;
     // Gradient end stops are the same colour at 0 opacity.
     if (dark && c.alpha === "0" && role === "bg") dark = table[c.hex];
     let rep = value.slice(c.start, c.end);
     if (dark) {
       changed = true;
       const a = c.alpha ? ` / ${c.alpha}` : "";
-      rep = role === "text"
+      rep = role === "text" && TEXT[c.hex]
         ? `rgb(var(--cv-ink-${c.hex.slice(1)}, ${triplet(dark)})${a})`
         : `rgb(${triplet(dark)}${a})`;
     } else if (role === "bg" && prop === "background-color" && luminance(c.hex) > 0.35 &&
@@ -177,9 +202,12 @@ function mapValue(prop, value) {
   result += value.slice(last);
   // Unchanged colours are copied too: dark rules weigh more than light ones, so every colour rule needs its dark
   // twin, or a light hover colour (say hover:bg-brand-800) would lose to a dark card colour on the same element.
-  return { value: changed ? result : value, lightBg };
+  return { value: changed ? result : value, lightBg, onSolid };
 }
 
+// Dark text on the pale greens; put back to light inside anything dark that sits on one (a red count on a button).
+const INK_SOLID = ["ffffff", "ddbb66"].map((hex) => [`--cv-ink-${hex}`, triplet(ON_SOLID)]);
+const INK_DARK = ["ffffff", "ddbb66"].map((hex) => [`--cv-ink-${hex}`, triplet(TEXT[`#${hex}`])]);
 const INK_RESET = Object.keys(TEXT).map((hex) => [`--cv-ink-${hex.slice(1)}`, triplet(hex)]);
 
 function insideSkipped(node) {
@@ -208,7 +236,7 @@ function splitList(selector) {
   return out;
 }
 function prefix(selector, root) {
-  return splitList(selector).map((s) => s.trim()).filter((s) => !/^(html|:root)\b/.test(s)).map((s) => `${root} ${island(s)}`).join(", ");
+  return splitList(selector).map((s) => s.trim()).filter((s) => !/^(html$|:root)/.test(s)).map((s) => (/^html[:.[]/.test(s) ? island(root + s.slice(4)) : `${root} ${island(s)}`)).join(", ");
 }
 
 module.exports = () => ({
@@ -218,16 +246,18 @@ module.exports = () => ({
     root.walkRules((rule) => {
       if (insideSkipped(rule) || rule.selector.includes(LIGHT) || rule.selector.includes(DARK)) return;
       const decls = [];
-      let lightBg = false;
+      let lightBg = false, onSolid = null;
       rule.each((d) => {
         if (d.type !== "decl") return;
-        const m = mapValue(d.prop, d.value);
+        const m = mapValue(d.prop, d.value, rule.selector.includes(":hover"));
         if (!m) return;
-        decls.push({ prop: d.prop, value: m.value, important: d.important });
+        decls.push({ prop: m.prop ?? d.prop, value: m.value, important: d.important });
         if (m.lightBg) lightBg = true;
+        if (m.onSolid != null) onSolid = m.onSolid;
       });
       if (!decls.length && !lightBg) return;
       if (lightBg) for (const [prop, value] of INK_RESET) decls.push({ prop, value });
+      else if (onSolid != null) for (const [prop, value] of onSolid ? INK_SOLID : INK_DARK) decls.push({ prop, value });
       jobs.push({ rule, decls });
     });
     for (const { rule, decls } of jobs) {
@@ -247,3 +277,4 @@ module.exports = () => ({
   },
 });
 module.exports.postcss = true;
+module.exports.colours = { BG, SOLID, SOLID_HOVER, ON_SOLID, TEXT, BORDER };

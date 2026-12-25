@@ -180,7 +180,7 @@ export function BuildingArt({ className = "" }: { className?: string }) {
 }
 
 const dot: Record<string, string> = {
-  red: "bg-maroon-500 text-white", gold: "bg-gold-400 text-brand-950", green: "bg-brand-700 text-white", blue: "bg-sky-600 text-white", gray: "bg-stone-300 text-stone-700",
+  red: "bg-maroon-500 text-white", gold: "bg-gold-400 text-brand-950", green: "bg-brand-700 text-white", blue: "bg-sky-700 text-white", gray: "bg-stone-300 text-stone-700",
 };
 /** "Attention required" list: coloured count circle, label, chevron. */
 export function AttentionList({ rows }: { rows: { href: string; count: number; label: string; tone: keyof typeof dot }[] }) {

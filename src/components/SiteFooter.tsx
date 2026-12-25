@@ -156,7 +156,7 @@ export function MobileFooter() {
         <a href={CONTACT.maps} target="_blank" rel="noopener noreferrer" className="mt-5 flex items-start gap-2 text-xs text-white/60">
           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-300/80" /> <span>{CONTACT.address} · <span className="font-semibold text-gold-300">Map</span></span>
         </a>
-        <div className="mt-5 border-t border-white/10 pt-4 text-[12px] text-white/40">© {new Date().getFullYear()} CasaVilla Property Management</div>
+        <div className="mt-5 border-t border-white/10 pt-4 text-[12px] text-white/60">© {new Date().getFullYear()} CasaVilla Property Management</div>
       </div>
     </footer>
   );

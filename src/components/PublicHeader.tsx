@@ -21,7 +21,7 @@ export async function PublicHeader() {
           <div className="flex items-center gap-1"><HeaderBack /><Link href="/" aria-label="CasaVilla home" className="flex items-center"><Logo tile size="sm" className="[&_img]:h-8 md:[&_img]:h-10" /></Link></div>
           <nav className="hidden items-center gap-1 md:flex">
             {[["/listings", "To rent"], ["/stays", "Short stays"], ["/sale", "For sale"], ["/build", "Build"], ["/services", "Services"], ["/shop", "Shop"]].map(([h, l]) => (
-              <Link key={h} href={h} className="rounded-lg px-3 py-2 text-sm font-medium text-white/75 hover:bg-white/10 hover:text-white">{l}</Link>
+              <Link key={h} href={h} className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-white/75 lg:px-3 hover:bg-white/10 hover:text-white">{l}</Link>
             ))}
           </nav>
           {u && <div className="flex items-center md:hidden"><Link href="/saved" aria-label="Saved homes" className="flex h-10 w-10 items-center justify-center rounded-full text-white hover:bg-white/10"><Heart className="h-5 w-5" /></Link><NotificationBell user={u} tone="light" /></div>}
@@ -34,9 +34,9 @@ export async function PublicHeader() {
               </Link>
             ) : (
               <>
-                <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-white/90 hover:bg-white/10">Sign in</Link>
-                <Link href="/list" className="rounded-lg px-3 py-2 text-sm font-semibold text-white/90 hover:bg-white/10">List a property</Link>
-                <Link href="/register" className="btn-gold btn-sm px-4 py-2">Get started</Link>
+                <Link href="/login" className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-white/90 hover:bg-white/10">Sign in</Link>
+                <Link href="/list" className="hidden whitespace-nowrap rounded-lg px-3 py-2 lg:block text-sm font-semibold text-white/90 hover:bg-white/10">List a property</Link>
+                <Link href="/register" className="btn-gold btn-sm whitespace-nowrap px-4 py-2">Get started</Link>
               </>
             )}
           </div>

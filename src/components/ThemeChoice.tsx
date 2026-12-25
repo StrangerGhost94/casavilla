@@ -42,6 +42,7 @@ function apply(t: Theme) {
   document.head.appendChild(still);
   if (t === "auto") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;
+  (window as { cvTheme?: () => void }).cvTheme?.(); // the phone's own bars (lib/theme.ts)
   void getComputedStyle(document.body).color; // let the new colours land first
   requestAnimationFrame(() => still.remove());
 }

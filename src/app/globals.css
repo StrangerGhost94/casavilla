@@ -17,17 +17,20 @@
   /* The logo swaps to its white-lettered version, except on paper. */
   :root:not([data-theme="light"]) .cv-logo-on-light:not(.cv-light *) { display: none; }
   :root:not([data-theme="light"]) .cv-logo-on-dark:not(.cv-light *) { display: block; }
-  /* The chosen tab is lifted (lighter than its track); a main button gets lighter, not darker, under the mouse. */
-  :root:not([data-theme="light"]) .tab-on:not(.cv-light *) { background-color: #414845; color: #fff; }
-  :root:not([data-theme="light"]) .btn-primary:hover:not(.cv-light *) { background-color: #238059; }
+  :root:not([data-theme="light"]) .jny-tick { --cv-tick: #8ec4a9; }
 }
 @media screen {
   :root[data-theme="dark"] .cv-light { color-scheme: light; color: #292524; }
   :root[data-theme="dark"] .cv-logo-on-light:not(.cv-light *) { display: none; }
   :root[data-theme="dark"] .cv-logo-on-dark:not(.cv-light *) { display: block; }
-  :root[data-theme="dark"] .tab-on:not(.cv-light *) { background-color: #414845; color: #fff; }
-  :root[data-theme="dark"] .btn-primary:hover:not(.cv-light *) { background-color: #238059; }
+  :root[data-theme="dark"] .jny-tick { --cv-tick: #8ec4a9; }
 }
+/* Dark surfaces: in dark mode, lighter means closer. --dark-bg is read by postcss-dark.cjs and does nothing in light.
+   Page #121514, card #1c201e, then: */
+.shadow-float.bg-white, .shadow-float.bg-white\/95 { --dark-bg: #272d2a; } /* raised: search box, menus, pop-ups */
+.animate-sheet-up.bg-white, [role="dialog"].bg-white, [role="alertdialog"] > .bg-white { --dark-bg: #2d3431; } /* sheets */
+.tab-on.tab-on { --dark-bg: #454d49; } /* the chosen tab, lifted off its track */
+.cv-head.cv-head { --dark-bg: #161c19; } /* the bar at the top; the same colour as the phone's status bar */
 body { @apply bg-cream font-sans text-stone-800 antialiased; -webkit-tap-highlight-color: transparent; }
 /* Every page fills the whole screen, even with little content. On iPhone, a page shorter than the screen
    leaves fixed bars (the bottom menu) positioned against a shorter viewport, so the menu floats up. */
@@ -40,7 +43,7 @@ body { overflow-wrap: break-word; }
 /* Inside the portals the page behind the green header is green too, so the phone's status-bar /
    toolbar tint (iOS Safari & Chrome sample the page colour) and pull-down bounce stay green, not cream. */
 @media (max-width: 1023px) {
-  html:has(.portal-shell), html:has(.portal-shell) body { background-color: #0e3628; }
+  html:has(.portal-shell), html:has(.portal-shell) body { background-color: #0e3628; --dark-bg: #161c19; }
 }
 /* Same for the marketplace pages (the content itself sits on cream). Newer iOS Safari tints the strip behind the
    clock/notch from the page background, not from a sticky header — on cream that showed as a pale "fog". */
@@ -147,8 +150,8 @@ details > summary::-webkit-details-marker { display: none; }
 @keyframes jny-shine { 0%, 20% { transform: translateX(-120%); } 45%, 100% { transform: translateX(220%); } }
 @keyframes jny-tick {
   0%, 4% { background-color: transparent; border-color: #7fb59b; transform: scale(1); }
-  9% { background-color: #17523b; border-color: #17523b; transform: scale(1.22); }
-  13%, 80% { background-color: #17523b; border-color: #17523b; transform: scale(1); }
+  9% { background-color: var(--cv-tick, #17523b); border-color: var(--cv-tick, #17523b); transform: scale(1.22); }
+  13%, 80% { background-color: var(--cv-tick, #17523b); border-color: var(--cv-tick, #17523b); transform: scale(1); }
   88%, 100% { background-color: transparent; border-color: #7fb59b; transform: scale(1); }
 }
 @keyframes jny-check { 0%, 6% { opacity: 0; } 11%, 80% { opacity: 1; } 88%, 100% { opacity: 0; } }

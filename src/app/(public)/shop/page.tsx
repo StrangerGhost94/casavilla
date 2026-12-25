@@ -57,7 +57,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ e
         {sections.length > 1 && (
           <div className="-mx-4 mb-2 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
             <Link href={href({ sec: undefined })} className={!sp.sec ? "chip-active" : "chip"}>All sections</Link>
-            {sections.map(([c, n]) => <Link key={c} href={href({ sec: sp.sec === c ? undefined : c })} className={sp.sec === c ? "chip-active" : "chip"}>{c} <span className="opacity-60">{n}</span></Link>)}
+            {sections.map(([c, n]) => <Link key={c} href={href({ sec: sp.sec === c ? undefined : c })} className={sp.sec === c ? "chip-active" : "chip"}>{c} <span className="opacity-80">{n}</span></Link>)}
           </div>
         )}
         <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">

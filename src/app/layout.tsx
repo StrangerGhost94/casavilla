@@ -1,3 +1,4 @@
+import { themeColor, THEME_SCRIPT } from "@/lib/theme";
 import type { Metadata, Viewport } from "next";
 import { StatusPill } from "@/components/Offline";
 import "@fontsource-variable/inter";
@@ -30,9 +31,7 @@ export const metadata: Metadata = {
   other: { "apple-mobile-web-app-capable": "yes" },
 };
 // Light and dark (see globals.css). Declaring both stops Chrome on Android from auto-darkening the page.
-export const viewport: Viewport = { themeColor: "#0e3628", colorScheme: "light dark", width: "device-width", initialScale: 1, viewportFit: "cover" };
-
-const THEME_SCRIPT = `try{var t=localStorage.getItem("cv-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+export const viewport: Viewport = { themeColor: themeColor("#0e3628"), colorScheme: "light dark", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

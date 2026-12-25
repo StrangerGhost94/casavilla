@@ -58,7 +58,7 @@ export async function PortalShell({ user, children }: { user: User; children: Re
       {/* Keeps a tenant's or landlord's own data on the phone for offline use (components/Offline.tsx). */}
       <OfflineSync who={`${user.role}:${user.id}`} role={user.role} />
       {/* Desktop sidebar */}
-      <aside className="no-print hidden bg-brand-900 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col">
+      <aside className="no-print hidden cv-head bg-brand-900 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col">
         {/* The logo's red and green need a light ground to read on the dark sidebar. */}
         <Link href="/" className="cv-light mx-4 mb-3 mt-5 flex shrink-0 justify-center rounded-2xl bg-cream px-4 py-2.5 ring-1 ring-white/10 transition hover:bg-white"><Logo size="md" /></Link>
         {/* The badges follow a moment later: the page never waits for them. */}
@@ -82,8 +82,8 @@ export async function PortalShell({ user, children }: { user: User; children: Re
       <div className="min-w-0 flex-1 bg-cream">
         {/* Phone header */}
         {/* Installed app: only the strip behind the clock stays pinned and the greeting bar scrolls away (room on small phones). */}
-        <div aria-hidden className="no-print sticky top-0 z-30 hidden h-[env(safe-area-inset-top)] bg-brand-900 max-lg:[@media(display-mode:standalone)]:block" />
-        <header className="no-print sticky top-0 z-20 bg-brand-900 px-4 pb-5 pt-[calc(env(safe-area-inset-top)+1rem)] text-white lg:hidden [@media(display-mode:standalone)]:relative [@media(display-mode:standalone)]:pt-8">
+        <div aria-hidden className="no-print sticky top-0 z-30 hidden h-[env(safe-area-inset-top)] cv-head bg-brand-900 max-lg:[@media(display-mode:standalone)]:block" />
+        <header className="no-print sticky top-0 z-20 cv-head bg-brand-900 px-4 pb-5 pt-[calc(env(safe-area-inset-top)+1rem)] text-white lg:hidden [@media(display-mode:standalone)]:relative [@media(display-mode:standalone)]:pt-8">
           <div className="flex items-center justify-between gap-3">
             <MobileTitle root={homeFor(user.role)} items={[...items, { href: "/profile", label: "Profile", icon: "user" }]} greeting={greetingNow()} name={first}
               avatar={<Avatar name={user.name} tone="bg-gold-400 text-brand-950" className="h-11 w-11 text-sm" />} />

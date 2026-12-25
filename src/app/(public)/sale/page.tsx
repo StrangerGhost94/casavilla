@@ -70,10 +70,10 @@ export default async function ForSale({ searchParams }: { searchParams: Promise<
 
         {/* What kind */}
         <div className="-mx-4 mt-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          <Link href={href({ kind: undefined })} className={!kind ? "chip-active" : "chip"}>All <span className="opacity-60">{total}</span></Link>
+          <Link href={href({ kind: undefined })} className={!kind ? "chip-active" : "chip"}>All <span className="opacity-80">{total}</span></Link>
           {SALE_KINDS.map((k) => {
             const n = counts.find((c) => c.kind === k)?._count ?? 0;
-            return <Link key={k} href={href({ kind: kind === k ? undefined : k })} className={kind === k ? "chip-active" : "chip"}>{KIND[k].plural}{n ? <span className="opacity-60">{n}</span> : null}</Link>;
+            return <Link key={k} href={href({ kind: kind === k ? undefined : k })} className={kind === k ? "chip-active" : "chip"}>{KIND[k].plural}{n ? <span className="opacity-80">{n}</span> : null}</Link>;
           })}
           <span className="mx-1 h-5 w-px shrink-0 bg-stone-200" />
           <Link href={href({ titled: sp.titled ? undefined : "1" })} className={sp.titled ? "chip-active" : "chip"}>{sp.titled && <Check className="h-3.5 w-3.5" />}With land title</Link>

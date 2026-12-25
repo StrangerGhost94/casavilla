@@ -654,7 +654,7 @@ export async function TenantsSections({ where, base, show }: { where: Prisma.Lea
       </div>
       <div className="-mx-4 my-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0">
         {([["", "All", n.all], ...(base.startsWith("/manager") && (n.leaving || leaving) ? [["leaving", "Moving out", n.leaving] as const] : []), ["overdue", "Overdue", n.overdue], ["owing", "Owing", n.owing], ["paid", "Paid up", n.paid]] as const).map(([k, label, c]) => (
-          <Link key={label} href={k ? `${base}?show=${k}` : base} className={(leaving ? "leaving" : only ?? "") === k ? "chip-active" : "chip"}>{label} <span className="opacity-60">{c}</span></Link>
+          <Link key={label} href={k ? `${base}?show=${k}` : base} className={(leaving ? "leaving" : only ?? "") === k ? "chip-active" : "chip"}>{label} <span className="opacity-80">{c}</span></Link>
         ))}
       </div>
       {leaving && !n.leaving ? <Empty title="Nobody is moving out">Notices from tenants appear here.</Empty>
