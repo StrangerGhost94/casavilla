@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { grouped, menuFor, roleLabel } from "@/lib/nav";
 import { changePassword, logout, saveMessagePrefs, signOutOthers } from "@/app/actions";
 import { db } from "@/db";
-import { telegramConfigured } from "@/lib/telegram";
+import { telegramConfigured, telegramFor } from "@/lib/telegram";
 import { connectTelegram, stopTelegram } from "@/app/telegram-actions";
 import { PushToggle } from "@/components/PushToggle";
 import { SettingRow } from "@/components/Back";
@@ -26,7 +26,7 @@ export default async function Profile() {
   const u = await requireUser();
   const reviewed = u.role === "landlord" || u.role === "provider" || u.role === "agent";
   const items = menuFor(u).slice(1);
-  const canTelegram = u.role === "manager" && u.superAdmin && telegramConfigured();
+  const canTelegram = telegramFor(u) && telegramConfigured();
   const telegramOn = canTelegram && !!(await db.telegramLink.findUnique({ where: { userId: u.id }, select: { chatId: true } }))?.chatId;
   const myPlace = await trailFor(u.locationId);
   return (
@@ -61,7 +61,7 @@ export default async function Profile() {
             <SettingRow id="telegram" icon={<Send className="h-[18px] w-[18px]" />} title="Telegram alerts"
               detail={telegramOn ? "Connected" : "Not connected"}>
               <div className="space-y-3 border-t border-stone-100 px-4 pb-4 pt-3">
-                <p className="text-sm text-stone-600">Get the important things on Telegram: approvals, new landlords and agents, urgent repairs, rent over 30 days late and changes to office accounts, plus a short summary every morning at 7. Phone numbers and emails are left out.</p>
+                <p className="text-sm text-stone-600">{u.role === "provider" ? "Get new bookings, shop orders and job updates on Telegram as they happen. Phone numbers and emails are left out." : "Get the important things on Telegram: approvals, new landlords and agents, urgent repairs, rent over 30 days late and changes to office accounts, plus a short summary every morning at 7. Phone numbers and emails are left out."}</p>
                 {telegramOn ? (
                   <form action={stopTelegram}><Submit className="btn-outline btn-sm text-maroon-600">Disconnect</Submit></form>
                 ) : (

@@ -1,14 +1,18 @@
 import Link from "next/link";
-import { BadgeCheck, Clock, Eye, Package, ShoppingBag, Star, Wrench } from "lucide-react";
+import { BadgeCheck, ChevronRight, Clock, Eye, Package, Send, ShoppingBag, Star, Wrench } from "lucide-react";
 import { providerStats } from "@/lib/insights";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
+import { pushPublicKey } from "@/lib/push";
+import { telegramConfigured, telegramFor } from "@/lib/telegram";
+import { PushToggle } from "@/components/PushToggle";
 import { ugx } from "@/lib/format";
 import { Avatar, SectionTitle, Stat } from "@/components/ui";
 import { JobList } from "@/components/Jobs";
 
 export default async function ProviderHome() {
   const u = await requireUser("provider");
+  const telegramOn = !!(await db.telegramLink.findUnique({ where: { userId: u.id }, select: { chatId: true } }))?.chatId;
   const weekAgo = new Date(Date.now() - 7 * 86400000);
   const count = (statuses: string[]) => db.job.count({ where: { providerId: u.id, status: { in: statuses } } });
   const [newJobs, active, done, svcs, weekJobs, weekOrders, openOrders] = await Promise.all([
@@ -43,6 +47,16 @@ export default async function ProviderHome() {
           </Link>
         ))}
       </div>
+
+      {/* A quick answer wins the job, so ask them to turn alerts on until they have. */}
+      <div className="mt-3 empty:hidden"><PushToggle publicKey={pushPublicKey()} variant="card" text="New bookings, orders and job updates pop up on this phone, even when the app is closed." /></div>
+      {telegramFor(u) && telegramConfigured() && !telegramOn && (
+        <Link href="/profile?open=telegram" className="mt-3 flex items-center gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white"><Send className="h-5 w-5" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-brand-950">Get bookings on Telegram</span><span className="block text-xs text-stone-600">Connect it once and every new booking reaches you there too.</span></span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" />
+        </Link>
+      )}
 
       {svcs.length === 0 && (
         <div className="mt-4 rounded-2xl border border-brand-100 bg-brand-50 p-4 text-sm text-brand-900">

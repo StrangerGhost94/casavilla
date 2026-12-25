@@ -23,12 +23,14 @@ function setup() {
 export async function sendPush(userId: number, p: { body: string; url?: string | null; title?: string; tag?: string }) {
   if (!setup()) return 0;
   const subs = await db.pushSubscription.findMany({ where: { userId } });
+  if (!subs.length) return 0;
+  const unread = await db.notification.count({ where: { userId, read: false } }); // the number on the app's icon
   let sent = 0;
   await Promise.all(subs.map(async (s) => {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ title: p.title ?? "CasaVilla", body: p.body, url: p.url || "/notifications", tag: p.tag }),
+        JSON.stringify({ title: p.title ?? "CasaVilla", body: p.body, url: p.url || "/notifications", tag: p.tag, unread }),
         { TTL: 60 * 60 * 24, urgency: "normal" },
       );
       sent++;

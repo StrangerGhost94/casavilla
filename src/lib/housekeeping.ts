@@ -153,7 +153,7 @@ async function jobEscalations() {
     if (j.status === "assigned" && j.assignedAt && hours(j.assignedAt) >= 24) {
       const who = j.provider?.businessName || j.provider?.name || "The provider";
       await tell(`esc-assigned:${j.id}:${j.assignedAt.getTime()}`, `${who} hasn't responded to "${j.title}"${at} in 24h. Consider reassigning.`);
-      if (await notifyOnce(`nudge:${j.id}:${j.assignedAt.getTime()}`, j.providerId, `Reminder: please accept or decline "${j.title}"${at}.`, `/provider/jobs/${j.id}`)) n++;
+      if (await notifyOnce(`nudge:${j.id}:${j.assignedAt.getTime()}`, j.providerId, `Reminder: please accept or decline "${j.title}"${at}.`, `/provider/jobs/${j.id}`, { important: true })) n++;
     }
     // CasaVilla approves quotes on the owner's behalf.
     if (j.status === "quoted" && hours(j.updatedAt) >= 48 && j.landlordId) {

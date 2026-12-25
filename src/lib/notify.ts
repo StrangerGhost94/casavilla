@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { sendPush } from "./push";
 import { sendTelegram } from "./telegram";
 
-/** `important` also sends it to Telegram, for super admins who connected theirs. Keep it to things a director must act on. */
+/** `important` also sends it to Telegram, for the super admins and providers who connected theirs. Keep it to things they must act on. */
 type Opts = { important?: boolean };
 
 export async function notify(userId: number | null | undefined, message: string, link?: string, opts: Opts = {}) {

@@ -4,6 +4,7 @@ import { db, type User } from "@/db";
 import { markAllRead } from "@/app/actions";
 import { timeAgo } from "@/lib/format";
 import { AutoCloseDetails } from "./client";
+import { UnreadCount } from "./Unread";
 
 /** The bell in the header: unread count, the latest few, mark all read, and a way to see them all. */
 export async function NotificationBell({ user, tone }: { user: User; tone: "light" | "dark" }) {
@@ -16,7 +17,7 @@ export async function NotificationBell({ user, tone }: { user: User; tone: "ligh
       <summary aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
         className={`relative flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full ${tone === "light" ? "text-white hover:bg-white/10" : "text-brand-900 hover:bg-stone-100"}`}>
         <Bell className="h-5 w-5" />
-        {unread > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-maroon-500 px-1 text-[9px] font-bold text-white ring-2 ring-brand-900">{unread > 99 ? "99+" : unread}</span>}
+        <UnreadCount initial={unread} />
       </summary>
       <div className="absolute right-0 z-50 mt-2 w-[22rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-stone-200 bg-white text-stone-800 shadow-float">
         <div className="flex items-center gap-2 border-b border-stone-100 px-4 py-3">

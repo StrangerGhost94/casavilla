@@ -30,7 +30,8 @@ const linkFor = (role: string, jid: number) =>
 async function tellParties(j: Pick<Job, "id" | "requesterId" | "landlordId" | "providerId">, actor: User, msg: string) {
   const ids = [...new Set([j.requesterId, j.providerId].filter((x): x is number => !!x && x !== actor.id))];
   const people = await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, role: true } });
-  for (const p of people) await notify(p.id, msg, linkFor(p.role, j.id));
+  // Quote answers, cancellations and changes reach a provider's Telegram too.
+  for (const p of people) await notify(p.id, msg, linkFor(p.role, j.id), { important: p.role === "provider" });
 }
 
 const who = (u: User) => u.businessName || u.name;
@@ -68,8 +69,8 @@ export async function assignProvider(fd: FormData) {
   const previous = job.providerId;
   await move(job, "assigned", u, `${who(u)} assigned ${who(p)}`, { providerId, quote: null, assignedAt: new Date() });
   const place = job.locationId ? (await trailFor(job.locationId)).filter((c) => !["country", "region"].includes(c.level)).slice(-2).map((c) => c.name).reverse().join(", ") : "";
-  await notify(providerId, `New job${job.priority === "urgent" ? " (URGENT)" : ""}: ${job.title}${place ? ` in ${place}` : ""}. Please accept or decline.`, `/provider/jobs/${job.id}`);
-  if (previous && previous !== providerId) await notify(previous, `You've been taken off "${job.title}".`, `/provider/jobs`);
+  await notify(providerId, `New job${job.priority === "urgent" ? " (URGENT)" : ""}: ${job.title}${place ? ` in ${place}` : ""}. Please accept or decline.`, `/provider/jobs/${job.id}`, { important: true });
+  if (previous && previous !== providerId) await notify(previous, `You've been taken off "${job.title}".`, `/provider/jobs`, { important: true });
   await tellParties({ ...job, providerId: null }, u, `${who(p)} was assigned to "${job.title}"`);
   refresh();
 }

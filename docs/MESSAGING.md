@@ -38,7 +38,10 @@ Office accounts type a 6-digit code from their email each time they sign in. It 
 If email ever stops arriving and nobody can get in, set `OFFICE_SIGNIN_CODE=off` in Railway and redeploy. A password
 alone then works; remove the variable as soon as email is back. System health shows whether the code is on.
 
-## Telegram alerts for super admins (free)
+## Telegram alerts for super admins and service providers (free)
+
+Approved service providers can connect the same bot from their Profile. They get only their own bookings, shop orders
+and job updates.
 
 Important things also reach each super admin on Telegram: approval requests and decisions, new landlord and agent
 sign-ups, urgent repairs, rent over 30 days late, build requests, reported listings, bookings paid too late, account

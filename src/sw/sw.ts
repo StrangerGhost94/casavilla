@@ -83,6 +83,7 @@ async function refreshData() {
 async function afterPage(res: Response) {
   if (!res.ok || res.type !== "basic" || !(res.headers.get("Content-Type") || "").includes("text/html")) return;
   if (!res.headers.get("x-cv-signed-in")) {
+    void (self.navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.()?.catch(() => {});
     if ((await kvGet("who").catch(() => undefined)) || (await getSnapshot())) await clearAll();
     return;
   }
@@ -141,8 +142,11 @@ self.addEventListener("message", (event) => {
 /* ---------------------------------------------- Notifications ---------------------------------------------- */
 // Push notifications (rent reminders, payments, repairs…): shown even when the app is closed.
 self.addEventListener("push", (event) => {
-  let d: { title?: string; body?: string; tag?: string; url?: string } = {};
+  let d: { title?: string; body?: string; tag?: string; url?: string; unread?: number } = {};
   try { d = event.data ? event.data.json() : {}; } catch { d = { body: event.data?.text() }; }
+  // The number on the app's icon, and the pop-up inside the app if it's open.
+  if (d.unread) event.waitUntil((self.navigator as Navigator & { setAppBadge?: (n: number) => Promise<void> }).setAppBadge?.(d.unread)?.catch(() => {}) ?? Promise.resolve());
+  event.waitUntil(self.clients.matchAll({ type: "window" }).then((ws) => ws.forEach((w) => w.postMessage({ type: "cv-new-note" }))));
   event.waitUntil(self.registration.showNotification(d.title || "CasaVilla", {
     body: d.body || "", icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", tag: d.tag || undefined, data: { url: d.url || "/notifications" },
   }));

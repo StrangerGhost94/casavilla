@@ -33,7 +33,7 @@ export async function bookService(fd: FormData) {
       notes: { create: { authorId: u.id, body: `${u.name} booked ${svc.title}${svc.priceFrom ? ` (from ${ugx(svc.priceFrom)})` : ""}`, system: true } },
     },
   });
-  await notify(svc.providerId, `New booking from ${u.name}: ${svc.title}. Accept it and send your quote.`, `/provider/jobs/${job.id}`);
+  await notify(svc.providerId, `New booking from ${u.name}: ${svc.title}. Accept it and send your quote.`, `/provider/jobs/${job.id}`, { important: true });
   await audit(u.id, "job.booked", "job", job.id, svc.title);
   redirect(`${base}/${job.id}`);
 }
@@ -53,7 +53,7 @@ export async function placeOrder(fd: FormData) {
     return tx.order.create({ data: { productId: p.id, buyerId: u.id, providerId: p.providerId, quantity: qty, total: p.price * qty, deliveryNote } });
   });
   if (!o) return fail(p.stock > 0 ? `Only ${p.stock} ${p.name} left` : `${p.name} is sold out`);
-  await notify(p.providerId, `New order: ${qty} × ${p.name} (${ugx(o.total)}) from ${u.name}`, "/provider/orders");
+  await notify(p.providerId, `New order: ${qty} × ${p.name} (${ugx(o.total)}) from ${u.name}`, "/provider/orders", { important: true });
   await audit(u.id, "order.placed", "order", o.id, `${qty} × ${p.name}`);
   revalidatePath("/shop");
   redirect(`/orders?placed=${o.id}`);
@@ -71,7 +71,7 @@ export async function cancelMyOrder(fd: FormData) {
     return r.count > 0;
   });
   if (ok) {
-    await notify(o.providerId, `Order #${o.id} was cancelled by the buyer.`, "/provider/orders");
+    await notify(o.providerId, `Order #${o.id} was cancelled by the buyer.`, "/provider/orders", { important: true });
     await audit(u.id, "order.cancelled", "order", o.id, "by buyer");
   }
   revalidatePath("/orders");

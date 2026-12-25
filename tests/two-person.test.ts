@@ -10,7 +10,7 @@ const load = async () => {
   return { approvals, telegram, notify, db };
 };
 const people: number[] = [];
-const mk = async (role: "landlord" | "manager", o: object = {}) => {
+const mk = async (role: "landlord" | "manager" | "provider", o: object = {}) => {
   const { db } = await load();
   const u = await db.user.create({ data: { name: `Test ${role}`, email: `${randomBytes(5).toString("hex")}@test.invalid`, phone: "+256700000000", passwordHash: "x", role, status: role === "landlord" ? "pending" : "active", superAdmin: role === "manager", ...o } });
   people.push(u.id);
@@ -124,6 +124,21 @@ t("alerts go only to active super admins, without phone numbers or emails, and s
   assert.equal(await telegram.sendTelegram(a.id, "blocked"), false);
   answer = () => ({ status: 200, json: { ok: true, result: {} } });
   assert.equal(await db.telegramLink.findUnique({ where: { userId: a.id } }), null);
+});
+
+t("an approved provider can connect Telegram and gets only their own alerts; others can't", async () => {
+  const { telegram, notify, db } = await load();
+  const a = await mk("provider", { superAdmin: false }), waiting = await mk("provider", { superAdmin: false, status: "pending" }), owner = await mk("landlord", { status: "active" });
+  const start = async (u: { id: number }) => telegram.handleMessage(`t${u.id}`, true, `/start ${new URL(await telegram.connectLink(u.id)).searchParams.get("start")}`);
+  assert.match((await start(a))!, /New bookings, orders and job updates/);
+  for (const u of [waiting, owner]) assert.match((await start(u))!, /expired/);
+  await notify.notify(a.id, "New booking from Ann: Plumbing", "/x", { important: true });
+  await notify.notify(owner.id, "Not theirs", "/x", { important: true });
+  await new Promise((r) => setTimeout(r, 300));
+  const got = (u: { id: number }) => sent.filter((s) => s.method === "sendMessage" && s.body.chat_id === `t${u.id}`).map((s) => s.body.text);
+  assert.deepEqual([got(a), got(owner)], [["New booking from Ann: Plumbing"], []]);
+  await db.user.update({ where: { id: a.id }, data: { status: "suspended" } });
+  assert.equal(await telegram.sendTelegram(a.id, "after leaving"), false);
 });
 
 t("signing in from an alert goes to the real page, never the alert's own address", async () => {

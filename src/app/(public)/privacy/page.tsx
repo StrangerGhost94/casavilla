@@ -42,7 +42,7 @@ export default function Privacy() {
             <li><b>The people involved:</b> a tenant sees their own tenancy, payments and repairs, and their landlord sees the rent and payments for their property (never the tenant's phone or email); a provider sees the jobs they take; a client sees their building project.</li>
             <li><b>The public:</b> only what you publish in a listing — its details, photos, area and, if you add one, its map pin. Your phone number and email are not shown on listings.</li>
             <li><b>CasaVilla staff</b> who need it to help you.</li>
-            <li><b>Companies that help us run CasaVilla:</b> hosting, the Mobile Money payment provider, SMS, WhatsApp, Telegram (alerts to our own office only) and email senders, and map services — only for that purpose.</li>
+            <li><b>Companies that help us run CasaVilla:</b> hosting, the Mobile Money payment provider, SMS, WhatsApp, Telegram (alerts to our own office, and to service providers who connect it) and email senders, and map services — only for that purpose.</li>
             <li><b>Authorities</b> where the law requires it, for example URA for EFRIS receipts.</li>
           </ul>
           <p>We do not sell your information.</p>

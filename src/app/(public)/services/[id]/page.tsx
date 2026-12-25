@@ -19,9 +19,16 @@ import { waLink } from "@/lib/social";
 
 export const dynamic = "force-dynamic";
 
+/** Everyone sees approved providers. A provider still waiting for approval can look at their own page, and only they can. */
+async function visible(id: number) {
+  const me = await getUser();
+  return { id, role: "provider" as const, status: me?.id === id && me.status === "pending" ? "pending" as const : "active" as const };
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const p = await db.user.findFirst({ where: { id: idFrom((await params).id), role: "provider", status: "active" }, include: { services: { where: { active: true, category: { notIn: CASAVILLA_ONLY } }, select: { category: true } } } });
+  const p = await db.user.findFirst({ where: await visible(idFrom((await params).id)), include: { services: { where: { active: true, category: { notIn: CASAVILLA_ONLY } }, select: { category: true } } } });
   if (!p) notFound();
+  if (p.status !== "active") return { title: "Your public profile", robots: { index: false } };
   const name = p.businessName || p.name;
   const cats = [...new Set(p.services.map((s) => s.category))];
   const title = `${name} — ${cats.slice(0, 3).join(", ") || "home services"} in ${p.area || "Kampala"}`;
@@ -31,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function ProviderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const p = await db.user.findFirst({ where: { id: idFrom(id), role: "provider", status: "active" }, include: { serviceAreas: { include: { location: { select: { name: true } } } } } });
+  const p = await db.user.findFirst({ where: await visible(idFrom(id)), include: { serviceAreas: { include: { location: { select: { name: true } } } } } });
   if (!p) notFound();
   const [svcs, prods, me, stats, reviews] = await Promise.all([
     db.service.findMany({ where: { providerId: p.id, active: true, category: { notIn: CASAVILLA_ONLY } }, orderBy: { category: "asc" } }),
@@ -42,14 +49,19 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
   ]);
   const canBook = me && ["tenant", "landlord", "manager"].includes(me.role);
   const myProps = me?.role === "landlord" ? await db.property.findMany({ where: { landlordId: me.id }, orderBy: { name: "asc" } }) : [];
-  const name = p.businessName || p.name;
+  const live = p.status === "active", name = p.businessName || p.name;
   const areas = p.serviceAreas.length ? p.serviceAreas.map((a) => a.location.name) : [p.area || "Kampala"];
   const prices = svcs.map((s) => s.priceFrom).filter((n): n is number => n != null);
   const wa = waLink(`Hello CasaVilla, I'd like to book ${name}.`);
 
   return (
     <main>
-      <JsonLd data={[
+      {me?.id === p.id && (
+        <div className="bg-gold-50 px-4 py-3 text-center text-sm text-gold-700">
+          {live ? "This is how clients see your page." : "Only you can see this page. Clients will see it once CasaVilla approves your account."} <Link href="/provider/services" className="font-semibold underline">Edit your services</Link>
+        </div>
+      )}
+      {live && <JsonLd data={[
         {
           "@context": "https://schema.org", "@type": "HomeAndConstructionBusiness", "@id": abs(`${providerHref({ id: p.id, name })}#business`), name, url: abs(providerHref({ id: p.id, name })),
           ...(p.bio ? { description: p.bio.slice(0, 500) } : {}), areaServed: areas.map((a) => ({ "@type": "Place", name: a })),
@@ -60,7 +72,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
           hasOfferCatalog: { "@type": "OfferCatalog", name: "Services", itemListElement: svcs.map((s) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: s.title, serviceType: s.category }, ...(s.priceFrom != null ? { price: s.priceFrom, priceCurrency: "UGX" } : {}) })) },
         },
         breadcrumbLd([["Home", "/"], ["Services", "/services"], [name, providerHref({ id: p.id, name })]]),
-      ]} />
+      ]} />}
       {/* Profile header */}
       <section className="bg-brand-950 text-white">
         <div className="mx-auto max-w-5xl px-4 pb-6 pt-4 md:pb-8 md:pt-6">
@@ -69,7 +81,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
             <Avatar name={name} className="h-20 w-20 text-xl ring-4 ring-white/10" />
             <div className="min-w-0">
               <h1 className="text-2xl font-bold md:text-3xl">{name}</h1>
-              <span className="pill mt-1 bg-white/10 text-gold-300"><BadgeCheck className="h-3.5 w-3.5" /> Verified by CasaVilla</span>
+              {live ? <span className="pill mt-1 bg-white/10 text-gold-300"><BadgeCheck className="h-3.5 w-3.5" /> Verified by CasaVilla</span> : <span className="pill mt-1 bg-white/10 text-gold-300">Awaiting approval</span>}
             </div>
           </div>
           <div className="mt-5 grid grid-cols-3 gap-2 text-center">
@@ -103,6 +115,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
         <section id="services" className="mt-7 scroll-mt-20">
           <h2 className="h2">Services</h2>
           <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+            {svcs.length === 0 && <p className="text-sm text-stone-500">No services listed yet.</p>}
             {svcs.map((s) => (
               <div key={s.id} className="card p-4">
                 <div className="flex items-start gap-3">

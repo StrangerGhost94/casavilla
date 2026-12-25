@@ -1,16 +1,22 @@
 import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/db";
 import { audit } from "./audit";
 import { SITE } from "./seo";
 
 /**
- * Important alerts on Telegram, for super admins who connect their own account from Profile. Free.
+ * Important alerts on Telegram, for super admins and approved service providers who connect their own account from
+ * Profile. Free. Each gets only their own: directors the office's, providers their bookings, orders and jobs.
  * Needs one Railway variable: TELEGRAM_BOT_TOKEN, from @BotFather (see docs/MESSAGING.md). Without it nothing shows
  * and nothing is sent. Telegram is another company, so phone numbers and emails are taken out of every message, and
  * nothing can be approved from Telegram: the button opens CasaVilla, where the person signs with their password.
  */
 export const telegramConfigured = () => !!process.env.TELEGRAM_BOT_TOKEN;
+
+/** Who can have Telegram alerts. */
+export const telegramFor = (u: { role: string; superAdmin: boolean; status: string }) => u.status === "active" && (u.role === "provider" || (u.role === "manager" && u.superAdmin));
+const ALLOWED: Prisma.UserWhereInput = { status: "active", OR: [{ role: "provider" }, { role: "manager", superAdmin: true }] };
 
 const CODE_MINUTES = 15;
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -64,7 +70,7 @@ export async function handleMessage(chatId: string, isPrivate: boolean, text: st
   }
   if (cmd === "/start" && code) {
     const l = await db.telegramLink.findUnique({ where: { codeHash: hash(code) }, include: { user: { select: { id: true, name: true, role: true, superAdmin: true, status: true } } } });
-    if (!l || !l.codeExpires || l.codeExpires < new Date() || l.user.role !== "manager" || !l.user.superAdmin || l.user.status !== "active")
+    if (!l || !l.codeExpires || l.codeExpires < new Date() || !telegramFor(l.user))
       return "That link has expired. Open CasaVilla, go to Profile, and tap Connect Telegram again.";
     // One Telegram account belongs to one person, and a code works once.
     const used = await db.$transaction(async (tx) => {
@@ -74,18 +80,18 @@ export async function handleMessage(chatId: string, isPrivate: boolean, text: st
     if (!used.count) return "That link was already used. Tap Connect Telegram in CasaVilla again.";
     await audit(l.userId, "telegram.connected", "user", l.userId);
     await db.notification.create({ data: { userId: l.userId, message: "Telegram is connected. Important alerts will reach you there too. If this wasn't you, disconnect it in Profile.", link: "/profile" } });
-    return `Hello ${l.user.name.split(" ")[0]}, you're connected. Important CasaVilla alerts will arrive here. Send /stop to turn them off.`;
+    return `Hello ${l.user.name.split(" ")[0]}, you're connected. ${l.user.role === "provider" ? "New bookings, orders and job updates" : "Important CasaVilla alerts"} will arrive here. Send /stop to turn them off.`;
   }
-  return "This bot only sends alerts to CasaVilla's directors. To connect, open CasaVilla and go to Profile.";
+  return "This bot only sends CasaVilla alerts. To connect, open CasaVilla and go to Profile.";
 }
 
 export const reply = (chatId: string, text: string) => call("sendMessage", { chat_id: chatId, text });
 
-/** Sends an alert to one person, if they are an active super admin and have connected Telegram. Never throws. */
+/** Sends an alert to one person, if they may have Telegram alerts and have connected. Never throws. */
 export async function sendTelegram(userId: number, message: string, path?: string | null): Promise<boolean> {
   if (!telegramConfigured()) return false;
   try {
-    const l = await db.telegramLink.findFirst({ where: { userId, chatId: { not: null }, user: { role: "manager", superAdmin: true, status: "active" } } });
+    const l = await db.telegramLink.findFirst({ where: { userId, chatId: { not: null }, user: ALLOWED } });
     if (!l?.chatId) return false;
     const body = {
       chat_id: l.chatId, text: maskContacts(message).slice(0, 1000), link_preview_options: { is_disabled: true },
