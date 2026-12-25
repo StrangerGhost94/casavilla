@@ -16,7 +16,7 @@ const load = async () => {
   ]);
   return { rr, hk, billing, format, imp, cards, db };
 };
-const people: number[] = [], mails: string[] = [], leases: number[] = [];
+const people: number[] = [], mails: string[] = [], leases: number[] = [], files: number[] = [];
 const hex = () => randomBytes(5).toString("hex");
 const mk = async (role: "landlord" | "tenant" | "manager", o: object = {}) => {
   const { db } = await load();
@@ -50,6 +50,7 @@ after(async () => {
   await db.charge.deleteMany({ where: { leaseId: { in: leases } } });
   await db.lease.deleteMany({ where: { id: { in: leases } } });
   await db.property.deleteMany({ where: { landlordId: { in: people } } });
+  await db.file.deleteMany({ where: { id: { in: files } } });
   await db.user.updateMany({ where: { id: { in: people } }, data: { status: "suspended" } });
   await db.$disconnect();
 });
@@ -146,9 +147,11 @@ t("a card shows and counts only this home's photos and the shared ones", async (
   const { cards, db } = await load();
   const { unitsAsListings } = await import("../src/lib/queries");
   const { staysIn } = await import("../src/lib/seo-areas");
-  const x = await owing(60), files = await Promise.all([1, 2, 3].map(() => db.file.findFirstOrThrow()));
-  assert.ok(files.length);
-  const f = [901, 902, 903];
+  const x = await owing(60);
+  // Its own three photos: a new database (GitHub's) has no uploaded files.
+  const f: number[] = [];
+  for (const n of ["shared", "A1", "B2"]) f.push((await db.file.create({ data: { name: `${n}.jpg`, mimeType: "image/jpeg", size: 1, data: Buffer.from([0]), isPublic: true } })).id);
+  files.push(...f);
   const other = await db.unit.create({ data: { propertyId: x.property.id, label: "B2", rent: 1, mode: "short", nightlyRate: 1000, listed: true } });
   await db.property.update({ where: { id: x.property.id }, data: { photoId: f[0] } });
   await db.propertyPhoto.createMany({ data: [{ propertyId: x.property.id, fileId: f[0], room: "other", label: "shared", isCover: true }, { propertyId: x.property.id, unitId: x.unit.id, fileId: f[1], room: "other", label: "A1" }, { propertyId: x.property.id, unitId: other.id, fileId: f[2], room: "other", label: "B2" }] });
