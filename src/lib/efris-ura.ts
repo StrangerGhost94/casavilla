@@ -247,7 +247,7 @@ export async function uraIssue(paymentId: number, uncertainBefore: boolean): Pro
       seller: {
         tin: c.tin, legalName: prof.legalName ?? tp.legalName ?? p.lease.landlord.businessName ?? p.lease.landlord.name,
         businessName: prof.businessName ?? tp.businessName ?? p.lease.landlord.businessName ?? p.lease.landlord.name,
-        address: prof.sellerAddress ?? tp.address ?? p.lease.unit.property.location, phone: tp.phone ?? p.lease.landlord.phone, email: tp.email ?? p.lease.landlord.email,
+        address: prof.sellerAddress ?? tp.address ?? p.lease.unit.property.location, phone: tp.phone ?? p.lease.landlord.phone, email: tp.email ?? p.lease.landlord.email!,
         placeOfBusiness: `${p.lease.unit.property.name}, ${p.lease.unit.property.location}`.slice(0, 500),
       },
       deviceNo: c.deviceNo, referenceNo, issuedAt: p.paidAt ?? new Date(), vatRegistered: prof.vatRegistered,

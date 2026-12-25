@@ -28,14 +28,14 @@ async function officeCode(u: User, prev: CodeState, fd: FormData): Promise<CodeS
   const keep = prev?.step === "verify" ? prev : undefined;
   const code = String(fd.get("code") || ""), resend = fd.get("intent") === "resend";
   if (keep && code && !resend) {
-    const ok = await checkCode(u.email, "signin", code);
+    const ok = await checkCode(u.email!, "signin", code);
     return ok.ok ? null : { ...keep, error: ok.error };
   }
-  const sentTo = maskEmail(u.email);
+  const sentTo = maskEmail(u.email!);
   // They went back and signed in again: the code in their inbox still works.
-  const waiting = resend ? null : await codeWaiting(u.email, "signin");
+  const waiting = resend ? null : await codeWaiting(u.email!, "signin");
   if (waiting && codeMode() === "live") return { step: "verify", sentTo, channel: "email", sentAt: waiting.getTime() };
-  const r = await issueCode(u.email, "signin", u.id);
+  const r = await issueCode(u.email!, "signin", u.id);
   if (!r.ok) return { ...keep, error: r.error };
   return { step: "verify", sentTo, channel: r.channel, testCode: r.testCode, sentAt: Date.now() };
 }

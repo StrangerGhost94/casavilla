@@ -17,7 +17,8 @@ import { PropertyList, TenantsTable } from "@/components/Portfolio";
 import { portfolioStats } from "@/lib/portfolio-stats";
 import { landlordCodeFor } from "@/lib/landlord-code";
 import { SITE } from "@/lib/seo";
-import { newLandlordCode, setSuperAdmin, setUserStatus } from "../../actions";
+import { NO_PASSWORD } from "@/lib/tenant-import";
+import { addTenantEmail, newLandlordCode, setSuperAdmin, setUserStatus } from "../../actions";
 
 export const metadata = { title: "Person" };
 
@@ -45,7 +46,7 @@ export default async function Person({ params }: { params: Promise<{ id: string 
     db.property.count({ where: { landlordId: u.id, archivedAt: null } }),
   ]) : null;
   const provider = u.role === "provider";
-  const deleted = u.email.endsWith("@deleted.casavillaproperties.com");
+  const deleted = !!u.email?.endsWith("@deleted.casavillaproperties.com");
   const blockers = me.superAdmin && u.id !== me.id && !deleted ? await deletionBlockers(u, true) : [];
   return (
     <div className="mx-auto max-w-5xl space-y-5">
@@ -54,7 +55,7 @@ export default async function Person({ params }: { params: Promise<{ id: string 
       <div className="card flex flex-wrap items-center gap-2">
         {/* The page title is hidden on phones, so the name goes here. */}
         <span className="w-full text-lg font-semibold text-brand-950 lg:hidden">{u.businessName || u.name}</span>
-        <span className="mr-auto text-sm">{u.phone}{u.phoneVerifiedAt ? <span className="text-brand-700"> · verified</span> : ""} · {u.email}</span>
+        <span className="mr-auto text-sm">{u.phone}{u.phoneVerifiedAt ? <span className="text-brand-700"> · verified</span> : ""} · {u.email ?? "no email yet"}</span>
         <Badge color={u.status === "active" ? "green" : u.status === "pending" ? "gold" : "red"}>{u.status}</Badge>
         <a href={`tel:${u.phone}`} className="btn-outline btn-sm"><Phone className="h-3.5 w-3.5" /> Call</a>
         <a href={`https://wa.me/${local}`} className="btn-outline btn-sm"><MessageCircle className="h-3.5 w-3.5" /> WhatsApp</a>
@@ -118,6 +119,18 @@ export default async function Person({ params }: { params: Promise<{ id: string 
                 <p className="text-xs text-stone-500">{u.superAdmin ? "They will lose the super admin powers." : "They will be able to manage office accounts, approve landlords, change commission and waive charges. Two super admins must both approve this. Yours is the first."}</p>
                 <Signature />
                 <Submit className="btn-outline btn-sm">{u.superAdmin ? "Make ordinary staff" : "Approve (1 of 2)"}</Submit>
+              </form>
+            </details>
+          )}
+          {u.role === "tenant" && u.status === "active" && u.passwordHash === NO_PASSWORD && (
+            <details className="card text-sm" open={!u.email}>
+              <summary className="cursor-pointer font-semibold text-brand-950">{u.email ? "They haven't signed in yet" : "Add their email so they can sign in"}</summary>
+              <form action={addTenantEmail} className="mt-3 space-y-2">
+                <input type="hidden" name="id" value={u.id} />
+                <p className="text-xs text-stone-500">We&apos;ll email them how to choose a password. Whoever opens that email can see their rent and lease, so check it with them first.</p>
+                <input name="email" type="email" required maxLength={120} defaultValue={u.email ?? ""} placeholder="Their email address" aria-label="Their email address" className="input" autoComplete="off" />
+                <Signature reasonHint="e.g. confirmed by phone" />
+                <Submit className="btn-primary btn-sm" doneText="Sent">{u.email ? "Save and send again" : "Save and email them"}</Submit>
               </form>
             </details>
           )}

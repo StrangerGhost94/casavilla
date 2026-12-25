@@ -76,7 +76,7 @@ export async function startPayment(_: { error?: string } | undefined, fd: FormDa
 
   const reference = `CV${Date.now().toString(36).toUpperCase()}${randomBytes(3).toString("hex").toUpperCase()}`;
   await db.payment.create({ data: { chargeId, leaseId: c.leaseId, tenantId: u.id, amount, method: network, phone, reference, status: "pending" } });
-  const res = await initiateCharge({ reference, amount, phone, network, email: u.email, name: u.name });
+  const res = await initiateCharge({ reference, amount, phone, network, email: u.email!, name: u.name });
   if (!res.ok) {
     await db.payment.update({ where: { reference }, data: { status: "failed" } });
     return { error: res.error };

@@ -96,7 +96,7 @@ export async function LinkRequests({ where, manager }: { where: Prisma.TenantLin
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-semibold text-brand-950">{r.tenant.name}</div>
-                <div className="break-words text-sm text-stone-500"><a href={`tel:${r.tenant.phone}`} className="hover:underline">{local(r.tenant.phone)}</a> · {r.tenant.email}</div>
+                <div className="break-words text-sm text-stone-500"><a href={`tel:${r.tenant.phone}`} className="hover:underline">{local(r.tenant.phone)}</a>{r.tenant.email && ` · ${r.tenant.email}`}</div>
                 <p className="mt-1 text-sm text-stone-700">
                   Says they rent from {r.landlord ? (manager ? r.landlord.name : "you") : "their landlord"}{r.unitNote && <> — <b>“{r.unitNote}”</b></>}
                 </p>

@@ -757,7 +757,7 @@ export async function LeaseDetail({ id, viewer, base }: { id: number; viewer: Us
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="h1">{l.tenant.name}</h1>
-          <div className="muted break-words">{l.unit.property.name} · {l.unit.label} · <a href={`tel:${l.tenant.phone}`} className="hover:underline">{l.tenant.phone}</a> · {l.tenant.email}</div>
+          <div className="muted break-words">{l.unit.property.name} · {l.unit.label} · <a href={`tel:${l.tenant.phone}`} className="hover:underline">{l.tenant.phone}</a> · {l.tenant.email ?? <Link href={`/manager/people/${l.tenantId}`} className="link">add an email</Link>}</div>
         </div>
         <Badge>{l.status}</Badge>
       </div>

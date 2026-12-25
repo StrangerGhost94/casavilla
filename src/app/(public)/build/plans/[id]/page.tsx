@@ -137,7 +137,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
               <div className="font-semibold text-brand-950">Buy this plan or build it</div>
               <div className="text-xs text-stone-500">Tell us where and when. CasaVilla calls you back — free, no obligation.</div>
             </div>
-            <BuildRequestForm me={me ? { name: me.name, phone: me.phone, email: me.email } : null} kind={buildKind} planId={p.id} compact />
+            <BuildRequestForm me={me ? { name: me.name, phone: me.phone, email: me.email ?? "" } : null} kind={buildKind} planId={p.id} compact />
             <div className="grid grid-cols-2 gap-2">
               <a href={tel(CONTACT.phones[0])} className="btn-outline"><Phone className="h-4 w-4" /> Call</a>
               <a href={wa} className="btn-outline"><MessageCircle className="h-4 w-4" /> WhatsApp</a>

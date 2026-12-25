@@ -50,7 +50,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
             </Link>
           )}
           <div className="card mt-4">
-            <BuildRequestForm me={me ? { name: me.name, phone: me.phone, email: me.email } : null} kind={kind} planId={plan?.id} saleListingId={plot?.id} where={sp.where?.slice(0, 160) ?? ""} budget={Number(sp.budget) > 0 && Number(sp.budget) < 1e13 ? Math.round(Number(sp.budget)) : undefined} />
+            <BuildRequestForm me={me ? { name: me.name, phone: me.phone, email: me.email ?? "" } : null} kind={kind} planId={plan?.id} saleListingId={plot?.id} where={sp.where?.slice(0, 160) ?? ""} budget={Number(sp.budget) > 0 && Number(sp.budget) < 1e13 ? Math.round(Number(sp.budget)) : undefined} />
           </div>
         </div>
         <aside className="space-y-3 md:col-span-2">

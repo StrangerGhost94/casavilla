@@ -47,7 +47,7 @@ export async function deleteAccountByOffice(fd: FormData) {
   const u = await db.user.findUnique({ where: { id: id(fd) } });
   if (!u) return fail("Person not found");
   if (u.id === me.id) return fail("You can't delete your own account here");
-  if (u.email.endsWith("@deleted.casavillaproperties.com")) return fail("This account is already deleted");
+  if (u.email?.endsWith("@deleted.casavillaproperties.com")) return fail("This account is already deleted");
   const blockers = await deletionBlockers(u, true);
   if (blockers.length) return fail(blockers[0]);
   const reason = await requireSignature(fd, me);

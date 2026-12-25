@@ -33,7 +33,7 @@ export async function superAdminIds(except?: number) {
  * approves. Only the very first super admin may add one alone: if there was ever another, removing them and then
  * appointing a new "second" person would get round the rule, so that needs Eliherd Engineers.
  */
-export async function askForSuperAdmin(me: User, u: { id: number; name: string; email: string }, reason: string, restore = false): Promise<{ done: "asked" | "alone" } | { error: string }> {
+export async function askForSuperAdmin(me: User, u: { id: number; name: string; email: string | null }, reason: string, restore = false): Promise<{ done: "asked" | "alone" } | { error: string }> {
   if ((await superAdminIds(me.id)).filter((x) => x !== u.id).length) {
     const r = await requestApproval(me, { kind: "super_admin", entity: "user", entityId: u.id, summary: `${restore ? "Reactivate super admin" : "Make super admin:"} ${u.name}`, payload: { userId: u.id, restore }, reason });
     return r.ok ? { done: "asked" } : { error: r.error };

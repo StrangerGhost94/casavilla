@@ -1,4 +1,5 @@
 "use server";
+import { inviteTenant, NO_PASSWORD } from "@/lib/tenant-import";
 import { landlordCodeFor, replaceLandlordCode } from "@/lib/landlord-code";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
@@ -109,6 +110,22 @@ export async function setUserStatus(fd: FormData) {
     await db.application.updateMany({ where: { id: { in: apps.map((a) => a.id) } }, data: { status: "rejected" } });
     for (const a of apps) await notify(a.tenantId, "A home you applied for is no longer available.", "/tenant/applications");
   }
+  revalidatePath("/", "layout");
+}
+
+/** The email of a tenant the office added, until they choose a password. After that only they can change their account. */
+export async function addTenantEmail(fd: FormData) {
+  const me = await requireUser("manager");
+  const u = await db.user.findFirst({ where: { id: id(fd), role: "tenant", status: "active", passwordHash: NO_PASSWORD }, select: { id: true, name: true, email: true } });
+  if (!u) return fail("This tenant already signs in with their own password");
+  const email = String(fd.get("email") || "").trim().toLowerCase();
+  if (!isEmail(email) || email.length > 120) return fail("Enter a valid email");
+  const other = await db.user.findUnique({ where: { email }, select: { id: true } });
+  if (other && other.id !== u.id) return fail("Someone already uses that email");
+  const reason = await requireSignature(fd, me);
+  await db.user.updateMany({ where: { id: u.id, passwordHash: NO_PASSWORD }, data: { email } });
+  await inviteTenant(u.id);
+  await audit(me.id, "user.email_added", "user", u.id, `${u.name} · ${email}`, db, { reason, signed: true, before: { email: u.email }, after: { email } });
   revalidatePath("/", "layout");
 }
 

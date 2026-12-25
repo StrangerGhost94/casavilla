@@ -12,6 +12,7 @@ type Action = Item & { superAdmin?: boolean; words?: string };
 const OFFICE: Action[] = [
   { group: "Quick actions", label: "Record a cash or bank payment", sub: "Find the tenant, then record it on their page", href: "/manager/tenants", icon: "wallet", words: "cash bank pay rent receipt" },
   { group: "Quick actions", label: "Add a property", href: "/manager/properties/new", icon: "building", words: "new house apartment units" },
+  { group: "Quick actions", label: "Add tenants from Excel", sub: "Many at once, with their leases", href: "/manager/tenants/import", icon: "users", words: "import upload spreadsheet bulk existing tenant lease" },
   { group: "Quick actions", label: "New listing for sale", href: "/manager/sale/new", icon: "tag", words: "land plot sell" },
   { group: "Quick actions", label: "People awaiting approval", href: "/manager/people?status=pending", icon: "users", words: "approve landlord agent provider" },
   { group: "Quick actions", label: "Approvals (waivers, refunds, reversals)", href: "/manager/approvals", icon: "clipboardCheck", words: "waive refund reverse" },

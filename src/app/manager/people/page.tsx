@@ -62,7 +62,7 @@ export default async function People({ searchParams }: { searchParams: Promise<{
               <tr key={u.id}>
                 <td className="font-medium"><Link href={`/manager/people/${u.id}`} className="hover:underline">{u.businessName || u.name}</Link>{u.businessName && <div className="text-xs font-normal text-stone-500">{u.name}</div>}</td>
                 <td className="capitalize">{roleName(u)}</td>
-                <td>{u.phone}<div className="text-xs text-stone-500">{u.email}</div></td>
+                <td>{u.phone}<div className="text-xs text-stone-500">{u.email ?? "No email yet"}</div></td>
                 <td className="whitespace-nowrap">{fmtDate(u.createdAt)}</td>
                 <td><Badge>{u.status}</Badge></td>
                 <td>{u.id !== me.id && (

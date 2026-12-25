@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { FileSpreadsheet } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { Submit } from "@/components/client";
@@ -9,7 +11,10 @@ export default async function ManagerTenants({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader title="Leases & rent" subtitle="Rent charges are raised automatically each month on the lease's due day."
-        actions={<form action={generateCharges}><Submit className="btn-outline">Refresh rent charges</Submit></form>} />
+        actions={<>
+          <Link href="/manager/tenants/import" className="btn-primary"><FileSpreadsheet className="h-4 w-4" /> Add from Excel</Link>
+          <form action={generateCharges}><Submit className="btn-outline">Refresh rent charges</Submit></form>
+        </>} />
       <TenantsSections where={{}} base="/manager/tenants" show={(await searchParams).show} />
     </>
   );

@@ -25,7 +25,8 @@ enum UserStatus {
 model User {
   id           Int        @id @default(autoincrement())
   name         String
-  email        String     @unique
+  /// Empty only for tenants the office added who have no email yet (they can't sign in until one is added).
+  email        String?    @unique
   phone        String
   passwordHash String     @map("password_hash")
   role         Role
@@ -359,7 +360,7 @@ model Allocation {
   chargeId  Int      @map("charge_id")
   charge    Charge   @relation(fields: [chargeId], references: [id])
   amount    Int
-  source    String   @default("payment") // payment | credit | deposit
+  source    String   @default("payment") // payment | credit | deposit | opening (held before CasaVilla)
   createdAt DateTime @default(now()) @map("created_at")
 
   @@index([chargeId])

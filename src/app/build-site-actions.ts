@@ -44,7 +44,7 @@ export async function payBuildStage(_: BuildPayState, fd: FormData): Promise<Bui
   if (open) return { error: "A payment is already waiting for approval on your phone" };
   const reference = newBuildRef();
   const p = await db.buildPayment.create({ data: { siteId: sum.site.id, stageId: stage.id, payerId: u.id, amount, method: network, phone, reference } });
-  const res = await initiateCharge({ reference, amount, phone, network, email: u.email, name: u.name, returnPath: `/build/pay/${reference}` });
+  const res = await initiateCharge({ reference, amount, phone, network, email: u.email!, name: u.name, returnPath: `/build/pay/${reference}` });
   if (!res.ok) { await failBuildPayment(p.id); return { error: res.error }; }
   redirect(res.redirect || `/build/pay/${reference}`);
 }
