@@ -1,3 +1,4 @@
+import { rotate } from "@/lib/rotate";
 import Link from "next/link";
 import { ArrowDownUp, BadgeCheck, Check, PackageSearch, Search, Store, Truck, X } from "lucide-react";
 import { PRODUCT_CATEGORIES } from "@/db";
@@ -13,7 +14,7 @@ export const metadata = {
   alternates: { canonical: "/shop" },
 };
 
-const sorts = [["", "Newest"], ["low", "Lowest price"], ["high", "Highest price"]] as const;
+const sorts = [["", "Mixed"], ["new", "Newest"], ["low", "Lowest price"], ["high", "Highest price"]] as const;
 
 export default async function Shop({ searchParams }: { searchParams: Promise<{ error?: string; q?: string; seller?: string; sort?: string; stock?: string; sec?: string }> }) {
   const sp = await searchParams;
@@ -21,7 +22,8 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ e
   const sellers = [...new Map(all.map((p) => [p.providerId, p.seller || p.sellerName])).entries()];
   const needle = sp.q?.trim().toLowerCase();
   const seller = Number(sp.seller) || undefined;
-  const items = all
+  // Mixed: a different seller first every few hours.
+  const items = (sp.sort ? all : rotate(all, (p) => ({ id: p.id, group: p.providerId, photos: !!p.photoId, taken: p.stock === 0 })))
     .filter((p) => !seller || p.providerId === seller)
     .filter((p) => !sp.sec || (p.category ?? "Other") === sp.sec)
     .filter((p) => !sp.stock || p.stock > 0)
@@ -33,7 +35,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ e
     const p = new URLSearchParams(Object.entries({ ...keep, ...patch }).filter(([, v]) => v) as [string, string][]);
     return `/shop${p.size ? `?${p}` : ""}`;
   };
-  const sortLabel = sorts.find(([k]) => k === (sp.sort ?? ""))?.[1] ?? "Newest";
+  const sortLabel = sorts.find(([k]) => k === (sp.sort ?? ""))?.[1] ?? "Mixed";
   const filtered = !!(needle || seller || sp.stock || sp.sec);
 
   return (

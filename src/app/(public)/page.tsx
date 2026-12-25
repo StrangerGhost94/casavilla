@@ -5,7 +5,9 @@ import { BadgeCheck, BedDouble, Building2, ChevronRight, HardHat, KeyRound, Layo
 import { db, SERVICE_CATEGORIES, type User } from "@/db";
 import { getUser, homeFor } from "@/lib/auth";
 import { remember } from "@/lib/remember";
-import { stayCards, areaMatch, listedUnits } from "@/lib/queries";
+import { mixSales } from "@/lib/browse";
+import { rotate } from "@/lib/rotate";
+import { stayCards, areaMatch, listedUnits, mixStays } from "@/lib/queries";
 import { CategoryIcon, categoryLabel } from "@/lib/icons";
 import { fmtDate, kampalaToday, ugx, ymd } from "@/lib/format";
 import { Photo } from "@/components/ui";
@@ -87,15 +89,15 @@ async function market(area: string | undefined) {
   const where = area ? await areaMatch(area) : null;
   const forSale = (kinds: string[]) => db.saleListing.findMany({
     where: { status: { in: ["active", "under_offer"] }, kind: { in: kinds }, ...(where ? { OR: where } : {}) },
-    orderBy: [{ status: "asc" }, { publishedAt: "desc" }], take: 10, include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } },
-  });
+    orderBy: [{ status: "asc" }, { publishedAt: "desc" }], take: 100, include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } },
+  }).then((r) => mixSales(r).slice(0, 10)); // a different ten every few hours
   const liveLandlord = { archivedAt: null, landlord: { status: "active" as const } };
   return Promise.all([
-    listedUnits({ limit: 10, q: area, withLet: true }),
+    listedUnits({ limit: 10, q: area, withLet: true, sort: "mix" }),
     db.unit.findMany({
       where: { mode: "short", listed: true, nightlyRate: { not: null }, property: { archivedAt: null, landlord: { status: "active" }, ...(where ? { OR: where } : {}) } },
       include: { ...UNIT_CARD, property: { select: { name: true, location: true, photoId: true, verifiedAt: true, ...PROPERTY_CARD } } }, orderBy: { createdAt: "desc" }, take: 100,
-    }).then((r) => stayCards(r, 10)),
+    }).then((r) => stayCards(r)).then((r) => mixStays(r).slice(0, 10)),
     forSale(["land", "farm"]),
     forSale(["house", "apartment", "commercial"]),
     Promise.all([
@@ -106,7 +108,8 @@ async function market(area: string | undefined) {
       db.user.count({ where: { role: "provider", status: "active" } }),
       db.product.count({ where: { active: true, stock: { gt: 0 }, provider: { status: "active" } } }),
     ]),
-    db.product.findMany({ where: { active: true, stock: { gt: 0 }, provider: { status: "active" } }, orderBy: { id: "desc" }, take: 8, select: { id: true, name: true, price: true, photoId: true } }),
+    db.product.findMany({ where: { active: true, stock: { gt: 0 }, provider: { status: "active" } }, orderBy: { id: "desc" }, take: 100, select: { id: true, name: true, price: true, photoId: true, providerId: true } })
+      .then((r) => rotate(r, (p) => ({ id: p.id, group: p.providerId, photos: !!p.photoId })).slice(0, 8)),
     db.housePlan.findMany({ where: { published: true }, orderBy: [{ sort: "asc" }, { id: "desc" }], take: 6, include: { _count: { select: { photos: true } } } }),
   ]);
 }

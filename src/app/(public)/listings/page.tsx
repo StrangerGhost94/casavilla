@@ -1,3 +1,4 @@
+import { turnNow } from "@/lib/rotate";
 import { BrowseAreas } from "@/components/AreaLinks";
 import { GuideLinks } from "@/components/GuideLinks";
 import Link from "next/link";
@@ -26,13 +27,14 @@ export const metadata = {
 
 const budgets = [300000, 500000, 800000, 1200000, 2000000];
 const short = (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : `${n / 1000}k`);
-const sorts: [ListingSort, string][] = [["new", "Newest"], ["price_asc", "Lowest price"], ["price_desc", "Highest price"]];
+const sorts: [ListingSort, string][] = [["mix", "Mixed"], ["new", "Newest"], ["price_asc", "Lowest price"], ["price_desc", "Highest price"]];
 
 export default async function Listings({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const area = await trailFor(sp.in);
-  const f = await homesFilter(sp);
-  const { near, km, sort } = { near: f.near, km: f.km, sort: f.sort ?? "new" };
+  const turn = String(turnNow());
+  const f = await homesFilter({ ...sp, turn });
+  const { near, km, sort } = { near: f.near, km: f.km, sort: f.sort ?? "mix" };
   // The list also keeps homes let in the last month in place, marked "Let"; the count is of homes still available.
   const [homes, { homes: total, cards: shown }, pulse] = await Promise.all([listedUnits({ ...f, withLet: true, limit: PAGE }), countHomes(f), marketPulse()]);
   const keep = { q: sp.q, beds: sp.beds, max: sp.max, in: sp.in, lat: sp.lat, lng: sp.lng, km: sp.km, furnished: sp.furnished, sc: sp.sc, sort: sp.sort };
@@ -118,7 +120,7 @@ export default async function Listings({ searchParams }: { searchParams: Promise
             <summary className="chip cursor-pointer list-none"><ArrowDownUp className="h-3.5 w-3.5" /> {sorts.find(([k]) => k === sort)![1]}</summary>
             <div className="absolute right-0 z-20 mt-2 w-44 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-float">
               {sorts.map(([k, label]) => (
-                <Link key={k} href={href({ sort: k === "new" ? undefined : k })} className={`flex items-center justify-between px-3 py-2 text-sm hover:bg-stone-50 ${k === sort ? "font-semibold text-brand-800" : "text-stone-700"}`}>{label}{k === sort && <Check className="h-4 w-4" />}</Link>
+                <Link key={k} href={href({ sort: k === "mix" ? undefined : k })} className={`flex items-center justify-between px-3 py-2 text-sm hover:bg-stone-50 ${k === sort ? "font-semibold text-brand-800" : "text-stone-700"}`}>{label}{k === sort && <Check className="h-4 w-4" />}</Link>
               ))}
             </div>
           </details></div>
@@ -134,8 +136,8 @@ export default async function Listings({ searchParams }: { searchParams: Promise
 
         {homes.length > 0 ? (
           <div className="mt-4">
-            <InfiniteList key={JSON.stringify(keep)} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" first={homes.map((h) => <PropertyCard key={h.id} h={h} />)}
-              firstDone={homes.length < PAGE || shown <= PAGE} loadMore={moreHomes.bind(null, keep)} skeleton={<CardBones count={3} />} endText={shown > PAGE ? "That's every home. New ones are listed every week." : ""} />
+            <InfiniteList key={JSON.stringify([keep, turn])} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" first={homes.map((h) => <PropertyCard key={h.id} h={h} />)}
+              firstDone={homes.length < PAGE || shown <= PAGE} loadMore={moreHomes.bind(null, { ...keep, turn })} skeleton={<CardBones count={3} />} endText={shown > PAGE ? "That's every home. New ones are listed every week." : ""} />
           </div>
         ) : (
           <div className="mt-4 rounded-3xl border border-dashed border-stone-300 bg-white/70 px-6 py-10 text-center">

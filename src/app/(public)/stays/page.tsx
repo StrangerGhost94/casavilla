@@ -4,7 +4,7 @@ import { PROPERTY_CARD, UNIT_CARD } from "@/lib/card-photos";
 import { AlertButton } from "@/components/AlertButton";
 import { ArrowDownUp, CalendarDays, Check, MapPin, MessageCircle, Moon, Search, Users } from "lucide-react";
 import { db } from "@/db";
-import { areaMatch, stayCards } from "@/lib/queries";
+import { areaMatch, mixStays, stayCards } from "@/lib/queries";
 import { fmtDate, kampalaToday } from "@/lib/format";
 import { crumbText, insideFilter, trailFor } from "@/lib/geo";
 import { takenUnits, nightsBetween, checkStay } from "@/lib/stays";
@@ -23,7 +23,7 @@ export const metadata = {
 };
 
 const nightly = [100000, 150000, 250000, 400000];
-const sorts = [["", "Lowest price"], ["high", "Highest price"], ["new", "Newest"]] as const;
+const sorts = [["", "Mixed"], ["low", "Lowest price"], ["high", "Highest price"], ["new", "Newest"]] as const;
 const day = (d: string) => fmtDate(new Date(`${d}T12:00:00Z`));
 
 export default async function Stays({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -48,14 +48,15 @@ export default async function Stays({ searchParams }: { searchParams: Promise<Re
   const n = dated ? nightsBetween(sp.checkIn!, sp.checkOut!) : 0;
   const taken = dated ? await takenUnits(units.map((u) => u.id), sp.checkIn!, sp.checkOut!) : new Set<number>();
   const free = units.filter((u) => !dated || (!checkStay(u, sp.checkIn!, sp.checkOut!, guests) && !taken.has(u.id)));
-  const rows = await stayCards(free, 100); // units exactly alike are one card, on one that's free for the dates
+  const cards = await stayCards(free);
+  const rows = (sp.sort ? cards : mixStays(cards)).slice(0, 100); // units exactly alike are one card, on one that's free for the dates
   const keep = { q: sp.q, checkIn: sp.checkIn, checkOut: sp.checkOut, guests: sp.guests, in: sp.in, max: sp.max, sort: sp.sort };
   const href = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams(Object.entries({ ...keep, ...patch }).filter(([, v]) => v) as [string, string][]);
     return `/stays${p.size ? `?${p}` : ""}`;
   };
   const q = (id: number) => `/stays/${id}?${new URLSearchParams(Object.entries({ checkIn: sp.checkIn, checkOut: sp.checkOut, guests: sp.guests }).filter(([, v]) => v) as [string, string][])}`;
-  const sortLabel = sorts.find(([k]) => k === (sp.sort ?? ""))?.[1] ?? "Lowest price";
+  const sortLabel = sorts.find(([k]) => k === (sp.sort ?? ""))?.[1] ?? "Mixed";
   const wa = waLink(`Hello CasaVilla, I'm looking for a short stay${dated ? ` from ${sp.checkIn} to ${sp.checkOut}` : ""} for ${guests} guest${guests === 1 ? "" : "s"}.`);
 
   return (

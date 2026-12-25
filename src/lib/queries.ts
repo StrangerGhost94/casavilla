@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { CASAVILLA_ONLY, db } from "@/db";
 import { cardSlides, OWN_PHOTOS, photoCount, PROPERTY_CARD, UNIT_CARD } from "./card-photos";
 import { groupUnits, homeKey, insidePhotos, stayKey } from "./unit-kind";
+import { rotate } from "./rotate";
 import { remember } from "./remember";
 import { dateOnly, kampalaToday, ymd } from "./format";
 import { ratingsOf, specialsOf } from "./stays";
@@ -33,7 +34,7 @@ async function findAreaMatch(q: string) {
  * places whose name contains the searched words as whole words (so "Kira" never pulls in "Kakira").
  * `near` keeps only homes with a real pin within `km`, nearest first.
  */
-export type ListingSort = "new" | "price_asc" | "price_desc";
+export type ListingSort = "mix" | "new" | "price_asc" | "price_desc";
 
 const listingInclude = {
   property: { include: { landlord: { select: { name: true } }, ...PROPERTY_CARD } },
@@ -79,6 +80,10 @@ export async function stayCards<T extends { id: number; propertyId: number; phot
   return cards.map((u, i) => ({ ...u, same: groups[i].length, ...stars.get(u.id)! }));
 }
 
+/** Short stays in mixed order (lib/rotate.ts). */
+export const mixStays = <T extends { id: number; propertyId: number; listedAt: Date; _count: { photos: number }; property: { photoId: number | null; verifiedAt: Date | null } }>(rows: T[]) =>
+  rotate(rows, (u) => ({ id: u.id, group: u.propertyId, listedAt: u.listedAt, photos: !!u.property.photoId || u._count.photos > 0, verified: !!u.property.verifiedAt }));
+
 /** A unit as a listing card. `same`: how many units exactly like it are on offer, itself included. */
 const toListing = (u: UnitRow, same = 1) => ({
   same,
@@ -99,7 +104,7 @@ export async function unitsAsListings(ids: number[]) {
     .map((u) => ({ ...toListing(u), available: u.listed && u.status === "vacant" && !u.property.archivedAt }));
 }
 
-export type HomesFilter = { withLet?: boolean; q?: string; /** In any of these places. */ anyOf?: string[]; max?: number; beds?: number; limit?: number; skip?: number; in?: string; near?: { lat: number; lng: number; km: number }; furnished?: boolean; selfContained?: boolean; sort?: ListingSort; exclude?: number };
+export type HomesFilter = { /** For sort "mix": which turn (lib/rotate.ts). */ turn?: number; withLet?: boolean; q?: string; /** In any of these places. */ anyOf?: string[]; max?: number; beds?: number; limit?: number; skip?: number; in?: string; near?: { lat: number; lng: number; km: number }; furnished?: boolean; selfContained?: boolean; sort?: ListingSort; exclude?: number };
 
 async function homesWhere(f: HomesFilter): Promise<Prisma.UnitWhereInput> {
   const or: Prisma.PropertyWhereInput[] = [];
@@ -140,7 +145,7 @@ async function homeGroups(f: HomesFilter) {
   const rows = await db.unit.findMany({
     where: await homesWhere(f),
     select: { id: true, propertyId: true, mode: true, bedrooms: true, bathrooms: true, selfContained: true, furnished: true, rent: true, status: true, listedAt: true,
-      property: { select: { lat: true, lng: true } }, leases: listingInclude.leases },
+      property: { select: { lat: true, lng: true, photoId: true, verifiedAt: true } }, leases: listingInclude.leases },
     orderBy: f.sort === "price_asc" ? [{ rent: "asc" }, { id: "desc" }] : f.sort === "price_desc" ? [{ rent: "desc" }, { id: "desc" }] : [{ listedAt: "desc" }, { id: "desc" }],
   });
   const free = new Set(rows.filter((u) => u.status === "vacant").map(homeKey));
@@ -152,10 +157,12 @@ async function homeGroups(f: HomesFilter) {
       // The card links to the oldest unit on offer, so its address stays the same as others come and go.
       id: vacant ? Math.min(...g.map((u) => u.id)) : [...g].sort((a, b) => (soon(a) === soon(b) ? letOn(b) - letOn(a) : soon(a) - soon(b)))[0].id,
       same: vacant ? g.length : 0, newestId: Math.max(...g.map((u) => u.id)), listedAt: new Date(Math.max(...g.map((u) => u.listedAt.getTime()))),
+      group: g[0].propertyId, photos: !!p.photoId, verified: !!p.verifiedAt, taken: !vacant,
       distance: f.near && p.lat != null && p.lng != null ? distanceKm(f.near, { lat: p.lat, lng: p.lng }) : undefined,
     };
   });
-  return f.near ? groups.filter((g) => g.distance! <= f.near!.km).sort((a, b) => a.distance! - b.distance!) : groups;
+  if (f.near) return groups.filter((g) => g.distance! <= f.near!.km).sort((a, b) => a.distance! - b.distance!);
+  return f.sort === "mix" ? rotate(groups, (g) => g, f.turn) : groups;
 }
 
 /** How many homes match (each unit counts), and how many cards they make (for loading the list page by page). */

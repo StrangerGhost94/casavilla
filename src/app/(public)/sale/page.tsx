@@ -1,13 +1,13 @@
+import { turnNow } from "@/lib/rotate";
 import { BrowseAreas } from "@/components/AreaLinks";
 import { GuideLinks } from "@/components/GuideLinks";
 import Link from "next/link";
-import { OWN_PHOTOS } from "@/lib/card-photos";
 import { AlertButton } from "@/components/AlertButton";
 import { ArrowDownUp, Check, FileCheck2, MapPin, MessageCircle, Search, ShieldCheck, X } from "lucide-react";
 import { db } from "@/db";
 import { DiscoverTabs } from "@/components/DiscoverTabs";
 import { SaleCard } from "@/components/SaleCard";
-import { PAGE, saleQuery } from "@/lib/browse";
+import { PAGE, saleCards, saleQuery } from "@/lib/browse";
 import { moreSale } from "@/app/browse-actions";
 import { InfiniteList } from "@/components/Loaders";
 import { CardBones } from "@/components/Skeletons";
@@ -24,14 +24,15 @@ export const metadata = {
   alternates: { canonical: "/sale" },
 };
 
-const sorts = [["", "Newest"], ["low", "Lowest price"], ["high", "Highest price"]] as const;
+const sorts = [["", "Mixed"], ["new", "Newest"], ["low", "Lowest price"], ["high", "Highest price"]] as const;
 
 export default async function ForSale({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const area = await trailFor(sp.in);
-  const { where, orderBy, kind, max, q } = await saleQuery(area.length > 1 ? sp : { ...sp, in: undefined });
+  const turn = String(turnNow());
+  const query = await saleQuery(area.length > 1 ? sp : { ...sp, in: undefined }), { where, kind, max, q } = query;
   const [rows, found, counts] = await Promise.all([
-    db.saleListing.findMany({ where, orderBy, take: PAGE, include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } } }),
+    saleCards(query, { sort: sp.sort, turn }),
     db.saleListing.count({ where }),
     db.saleListing.groupBy({ by: ["kind"], _count: true, where: { status: { in: ["active", "under_offer"] } } }),
   ]);
@@ -41,7 +42,7 @@ export default async function ForSale({ searchParams }: { searchParams: Promise<
     return `/sale${p.size ? `?${p}` : ""}`;
   };
   const total = counts.reduce((s, c) => s + c._count, 0);
-  const sortLabel = sorts.find(([k]) => k === (sp.sort ?? ""))?.[1] ?? "Newest";
+  const sortLabel = sorts.find(([k]) => k === (sp.sort ?? ""))?.[1] ?? "Mixed";
   const active: [string, string][] = [
     ...(q ? [[`“${q}”`, href({ q: undefined })] as [string, string]] : []),
     ...(area.length > 1 ? [[area[area.length - 1].name, href({ in: undefined })] as [string, string]] : []),
@@ -117,8 +118,8 @@ export default async function ForSale({ searchParams }: { searchParams: Promise<
 
         {rows.length > 0 ? (
           <div className="mt-4">
-            <InfiniteList key={JSON.stringify(keep)} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" first={rows.map((l) => <SaleCard key={l.id} l={l} />)}
-              firstDone={rows.length < PAGE || found <= PAGE} loadMore={moreSale.bind(null, keep)} skeleton={<CardBones count={3} />} endText={found > PAGE ? `All ${found} listings shown.` : ""} />
+            <InfiniteList key={JSON.stringify([keep, turn])} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" first={rows.map((l) => <SaleCard key={l.id} l={l} />)}
+              firstDone={rows.length < PAGE || found <= PAGE} loadMore={moreSale.bind(null, { ...keep, turn })} skeleton={<CardBones count={3} />} endText={found > PAGE ? `All ${found} listings shown.` : ""} />
           </div>
         ) : (
           <div className="mt-4 rounded-3xl border border-dashed border-stone-300 bg-white/70 px-6 py-10 text-center">

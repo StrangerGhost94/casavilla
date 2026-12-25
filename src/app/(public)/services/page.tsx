@@ -1,3 +1,4 @@
+import { rotate } from "@/lib/rotate";
 import Link from "next/link";
 import { ArrowDownUp, Check, MapPin, MessageCircle, Wrench, X } from "lucide-react";
 import { BUILD_CATEGORIES, SERVICE_CATEGORIES } from "@/db";
@@ -30,7 +31,9 @@ export default async function Services({ searchParams }: { searchParams: Promise
   // How many providers offer each category (in the chosen area), for the tiles.
   const perCat = new Map([...SERVICE_CATEGORIES, ...BUILD_CATEGORIES].map((c) => [c as string, (everyone ?? all).filter((p) => p.categories.has(c)).length]));
   const needle = q?.trim().toLowerCase();
-  const found = needle ? all.filter((p) => [p.name, p.area, p.bio, ...p.categories].some((s) => s?.toLowerCase().includes(needle))) : all;
+  // Those with the same rating take turns at the top; before, whoever joined first always won.
+  const fair = rotate(all, (p) => ({ id: p.id }));
+  const found = needle ? fair.filter((p) => [p.name, p.area, p.bio, ...p.categories].some((s) => s?.toLowerCase().includes(needle))) : fair;
   const list = [...found].sort(
     sp.sort === "price" ? (a, b) => (a.from ?? Infinity) - (b.from ?? Infinity)
       : sp.sort === "jobs" ? (a, b) => b.jobsDone - a.jobsDone
