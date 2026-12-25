@@ -1,3 +1,4 @@
+import { BrowseAreas } from "@/components/AreaLinks";
 import Link from "next/link";
 import { PROPERTY_CARD, UNIT_CARD } from "@/lib/card-photos";
 import { AlertButton } from "@/components/AlertButton";
@@ -131,6 +132,7 @@ export default async function Stays({ searchParams }: { searchParams: Promise<Re
           </div>
           <a href={wa} className="btn-gold shrink-0"><MessageCircle className="h-4 w-4" /> Ask on WhatsApp</a>
         </div>
+        <BrowseAreas kinds={["short-stays"]} />
       </div>
     </main>
   );

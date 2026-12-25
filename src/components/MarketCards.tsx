@@ -57,7 +57,7 @@ export function ProductCard({ p, signedIn, next = "/shop" }: { p: ProductRow; si
       <div className="flex flex-1 flex-col p-3 sm:p-4">
         <div className="text-base font-bold tracking-tight text-brand-950 sm:text-lg">{ugx(p.price)}</div>
         <div className="mt-0.5 line-clamp-2 text-sm font-semibold text-stone-800 sm:text-base">{p.name}</div>
-        <Link href={`/services/${p.providerId}`} className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] text-stone-500 hover:underline sm:text-xs"><BadgeCheck className="h-3.5 w-3.5 shrink-0 text-brand-600" /> <span className="truncate">{p.seller || p.sellerName}</span></Link>
+        <Link href={providerHref({ id: p.providerId, name: p.seller || p.sellerName })} className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] text-stone-500 hover:underline sm:text-xs"><BadgeCheck className="h-3.5 w-3.5 shrink-0 text-brand-600" /> <span className="truncate">{p.seller || p.sellerName}</span></Link>
         {p.description && <p className="mt-2 line-clamp-2 hidden text-sm text-stone-600 sm:block">{p.description}</p>}
         <div className="mt-auto pt-3 sm:pt-4">
           {p.stock === 0 ? (

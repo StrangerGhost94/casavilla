@@ -11,6 +11,7 @@ import { db } from "@/db";
 import { getUser } from "@/lib/auth";
 import { kampalaToday, ugx } from "@/lib/format";
 import { crumbText, trailFor } from "@/lib/geo";
+import { MoreInArea } from "@/components/AreaLinks";
 import { AroundHere } from "@/components/AroundHere";
 import { bookedNights, ratingsOf, specialsOf } from "@/lib/stays";
 import { addDays, policyOf, ROUGH_METRES, roughSpot } from "@/lib/stay-price";
@@ -124,6 +125,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
             )}
             <LocationCard address={p.location} {...(p.lat != null && p.lng != null ? roughSpot(p.lat, p.lng) : {})} rough={ROUGH_METRES} />
             <AroundHere area={area} skip="stays" />
+            <MoreInArea location={p.location} />
           </div>
         </div>
         <aside id="book" className="min-w-0 scroll-mt-20 px-4 pb-24 md:px-0 lg:pb-6">

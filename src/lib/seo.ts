@@ -10,9 +10,17 @@ export const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(
 /** The id at the start of an address like "12-nice-home". Numbers too big for the database count as "no such page". */
 export const idFrom = (param: string) => { const n = Number.parseInt(param, 10); return n > 0 && n <= 2147483647 ? n : 0; };
 
-/** The first part of an address, e.g. "Ntinda" from "Plot 4, Ntinda, Nakawa Division, Kampala". */
 /** The area name to show / link, e.g. "Ntinda" from "Plot 4, Ntinda, Nakawa Division, Kampala". */
-export const areaOf = (location: string) => location.split(",").map((x) => x.trim().replace(/\s+(road|rd|street|st|avenue|ave|close|lane|drive|hill)\.?$/i, "")).filter((x) => x && !/^plot\b/i.test(x) && !/\d/.test(x))[0] ?? "Kampala";
+export function areaOf(location: string) {
+  const parts = areaParts(location);
+  // A neighbourhood people search for wins; the big districts at the end of every address only count when nothing else does.
+  return parts.find((x) => !WIDE.includes(x) && POPULAR_AREAS.some((a) => slugify(a) === slugify(x))) ?? parts[0] ?? "Kampala";
+}
+const WIDE = ["Kampala", "Wakiso", "Mukono"];
+/** "Kira Ward" → "Kira": official names, the way people say them. */
+export const plainPlace = (name: string) => name.trim().replace(/\s+(ward|parish|division|municipality|municipal council|town council|sub-?county|county|district|city)$/i, "");
+/** The places in an address, smallest first, without plots, numbers and roads. */
+export const areaParts = (location: string) => location.split(",").map((x) => x.trim()).filter((x) => x && !/^plot\b/i.test(x) && !/\d/.test(x) && !/\s(road|rd|street|st|avenue|ave|close|lane|drive)\.?$/i.test(x)).map(plainPlace);
 const place = (location: string) => location.split(",").map((x) => x.trim()).filter((x) => x && !/^plot\b/i.test(x) && !/\d/.test(x)).slice(0, 2).join(" ");
 
 export const rentHref = (h: { id: number; bedrooms: number; type: string; location: string }) => `/listings/${h.id}-${slugify(`${homeTitle(h.bedrooms, h.type)} for rent ${place(h.location)}`)}`;
@@ -39,7 +47,15 @@ export const POPULAR_AREAS = [
 ];
 export const areaSlug = (name: string) => slugify(name);
 export const areaName = (slug: string) => POPULAR_AREAS.find((a) => slugify(a) === slug) ?? slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-export const areaHref = (kind: SeoKind, area: string) => `/${kind}/${areaSlug(area)}`;
+export const areaHref = (kind: SeoKind, area: string, beds?: number) => `/${kind}/${areaSlug(area)}${beds == null ? "" : `/${bedsSlug(beds)}`}`;
+
+/** Home sizes with their own pages: /houses-for-rent/ntinda/2-bedroom. */
+export const bedsSlug = (beds: number) => (beds ? `${beds}-bedroom` : "studio");
+export const bedsFrom = (slug: string) => { const b = [0, 1, 2, 3, 4, 5].find((n) => bedsSlug(n) === slug); return b ?? null; };
+/** Greater Kampala: what people mean by "in Kampala". */
+export const AROUND_KAMPALA = WIDE;
+/** Is there enough on a page for Google? A place nobody searches much needs more than one listing; a size page needs three. */
+export const worthListing = (area: string, cards: number, beds?: number) => cards >= (beds != null ? 3 : POPULAR_AREAS.includes(area) ? 1 : 2);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Structured data

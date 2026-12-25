@@ -1,3 +1,4 @@
+import { GuideLinks } from "@/components/GuideLinks";
 import Link from "next/link";
 import { BadgeCheck, Calculator, ChevronRight, ClipboardCheck, DraftingCompass, FileCheck2, HardHat, Hammer, MessageCircle, Phone, Trees } from "lucide-react";
 import { db } from "@/db";
@@ -161,6 +162,7 @@ export default async function Build() {
             <a href={tel(CONTACT.phones[0])} className="btn rounded-xl bg-white/10 px-4 py-2.5 font-semibold text-white ring-1 ring-white/30 hover:bg-white/20"><Phone className="h-4 w-4" /> Call</a>
           </div>
         </section>
+        <div className="mb-10"><GuideLinks topic="build" /></div>
       </div>
     </main>
   );

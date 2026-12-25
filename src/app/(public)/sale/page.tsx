@@ -1,3 +1,5 @@
+import { BrowseAreas } from "@/components/AreaLinks";
+import { GuideLinks } from "@/components/GuideLinks";
 import Link from "next/link";
 import { OWN_PHOTOS } from "@/lib/card-photos";
 import { AlertButton } from "@/components/AlertButton";
@@ -137,6 +139,8 @@ export default async function ForSale({ searchParams }: { searchParams: Promise<
             <Link href="/list" className="btn border border-white/25 text-white hover:bg-white/10">Sell with us</Link>
           </div>
         </div>
+        <BrowseAreas kinds={["land-for-sale", "houses-for-sale"]} />
+        <GuideLinks topic="buy" />
       </div>
     </main>
   );

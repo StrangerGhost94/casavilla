@@ -11,6 +11,8 @@ import { BadgeCheck, BedDouble, Bath, FileCheck2, HardHat, Landmark, MapPin, Mes
 import { db } from "@/db";
 import { getUser } from "@/lib/auth";
 import { crumbText, trailFor } from "@/lib/geo";
+import { MoreInArea } from "@/components/AreaLinks";
+import { GuideLinks } from "@/components/GuideLinks";
 import { AroundHere } from "@/components/AroundHere";
 import { usdRate } from "@/lib/fx";
 import { fmtDate } from "@/lib/format";
@@ -159,6 +161,8 @@ export default async function SaleListingPage({ params, searchParams }: { params
               </section>
             )}
             <AroundHere area={area} skip="sale" />
+            <MoreInArea location={l.location} />
+            <GuideLinks topic="buy" />
           </div>
         </div>
 

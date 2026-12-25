@@ -99,7 +99,7 @@ export async function unitsAsListings(ids: number[]) {
     .map((u) => ({ ...toListing(u), available: u.listed && u.status === "vacant" && !u.property.archivedAt }));
 }
 
-export type HomesFilter = { withLet?: boolean; q?: string; max?: number; beds?: number; limit?: number; skip?: number; in?: string; near?: { lat: number; lng: number; km: number }; furnished?: boolean; selfContained?: boolean; sort?: ListingSort; exclude?: number };
+export type HomesFilter = { withLet?: boolean; q?: string; /** In any of these places. */ anyOf?: string[]; max?: number; beds?: number; limit?: number; skip?: number; in?: string; near?: { lat: number; lng: number; km: number }; furnished?: boolean; selfContained?: boolean; sort?: ListingSort; exclude?: number };
 
 async function homesWhere(f: HomesFilter): Promise<Prisma.UnitWhereInput> {
   const or: Prisma.PropertyWhereInput[] = [];
@@ -107,6 +107,7 @@ async function homesWhere(f: HomesFilter): Promise<Prisma.UnitWhereInput> {
     or.push({ name: { contains: f.q, mode: "insensitive" } }, { street: { contains: f.q, mode: "insensitive" } });
     or.push(...(await areaMatch(f.q)));
   }
+  for (const a of f.anyOf ?? []) or.push(...(await areaMatch(a)));
   const inside = await insideFilter(f.in);
   return {
       // On offer; and, where asked (the marketplace pages), homes let through the marketplace in the last

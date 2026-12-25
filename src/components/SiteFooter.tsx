@@ -3,31 +3,27 @@ import { ArrowUpRight, Mail, MapPin, MessageCircle, Phone, Smartphone } from "lu
 import { BuildingArt, Logo } from "./ui";
 import { SocialLinks } from "./SocialLinks";
 import { CONTACT, tel } from "@/lib/social";
-import { areaHref, type SeoKind } from "@/lib/seo";
+import { areasFor } from "@/lib/area-map";
+import { areaHref, SEO_KINDS, type SeoKind } from "@/lib/seo";
 import { getUser, homeFor } from "@/lib/auth";
 import type { User } from "@/db";
 
-/** Popular searches: links to the area pages people look for on Google (also how Google finds them). */
-const POPULAR: { kind: SeoKind; title: string; areas: string[] }[] = [
-  { kind: "houses-for-rent", title: "Houses for rent", areas: ["Kampala", "Ntinda", "Kira", "Najjera", "Kololo", "Bukoto", "Muyenga", "Kyanja", "Naalya", "Mukono", "Entebbe"] },
-  { kind: "land-for-sale", title: "Land for sale", areas: ["Wakiso", "Mukono", "Kira", "Gayaza", "Entebbe", "Namugongo", "Seeta", "Kasangati", "Kajjansi"] },
-  { kind: "short-stays", title: "Short stays", areas: ["Kampala", "Entebbe", "Kololo", "Ntinda", "Muyenga", "Munyonyo", "Bugolobi"] },
-  { kind: "houses-for-sale", title: "Houses for sale", areas: ["Kampala", "Kira", "Najjera", "Mukono", "Entebbe", "Wakiso", "Namugongo"] },
-];
+const POPULAR: SeoKind[] = ["houses-for-rent", "land-for-sale", "short-stays", "houses-for-sale"];
 
 const BUILD_LINKS = [
   ["/build", "House construction"], ["/build/plans", "House plans"], ["/build/plans?style=bungalow", "Bungalows"],
   ["/build/plans?style=storeyed", "Storeyed houses"], ["/build/plans?style=apartments", "Apartment blocks"], ["/build/start?kind=renovation", "Renovations"],
 ] as const;
 
-/** One compact row per kind — "Houses for rent: Kampala · Ntinda · Kira…" — same links, a fraction of the space. */
-export function PopularSearches() {
+/** One compact row per kind — "Houses for rent: Kampala · Ntinda · Kira…". Only areas with something on offer, most first. */
+export async function PopularSearches() {
+  const groups = await Promise.all(POPULAR.map(async (kind) => ({ kind, title: SEO_KINDS[kind].short, areas: (await areasFor(kind)).slice(0, 14).map((a) => a.name) })));
   const row = "flex flex-wrap items-baseline gap-x-1 gap-y-1";
   const label = "mr-2 shrink-0 text-[12px] font-semibold uppercase tracking-[0.15em] text-gold-300";
   const link = "transition hover:text-white";
   return (
     <div className="space-y-2.5 text-xs leading-relaxed text-white/55">
-      {POPULAR.map((g) => (
+      {groups.filter((g) => g.areas.length).map((g) => (
         <nav key={g.kind} aria-label={`${g.title} by area`} className={row}>
           <span className={label}>{g.title}</span>
           {g.areas.map((a, i) => <span key={a}>{i > 0 && <span aria-hidden className="mr-1 text-white/25">·</span>}<Link href={areaHref(g.kind, a)} className={link} title={`${g.title} in ${a}`}>{a}</Link></span>)}
@@ -49,9 +45,9 @@ function columns(me: User | null): { title: string; links: [string, string][] }[
       ? [["/landlord", "My dashboard"], ["/landlord/statements", "Statements"], ["/landlord/reports", "Reports"], ["/build/start?kind=apartments", "Build or extend"]]
       : [["/list", "List a property"], ["/sale?kind=land", "Sell land"], ["/build/start?kind=apartments", "Build or extend"], [homeFor(me.role), me.role === "tenant" ? "My home" : "My dashboard"]];
   return [
-    { title: "Explore", links: [["/listings", "Homes for rent"], ["/stays", "Short stays"], ["/sale", "Land & property for sale"], ["/build", "Build with CasaVilla"], ["/services", "Home services"], ["/shop", "Shop"]] },
+    { title: "Explore", links: [["/listings", "Homes for rent"], ["/stays", "Short stays"], ["/sale", "Land & property for sale"], ["/build", "Build with CasaVilla"], ["/services", "Home services"], ["/shop", "Shop"], ["/areas", "Browse by area"]] },
     { title: me ? "Your property" : "For owners", links: owners },
-    { title: "CasaVilla", links: [["/about", "About us"], ["/how-it-works", "How it works"], ["/get-app", "Get the app"], ["/contact", "Contact"], ["/privacy", "Privacy"], ["/terms", "Terms of use"]] },
+    { title: "CasaVilla", links: [["/about", "About us"], ["/how-it-works", "How it works"], ["/guides", "Guides"], ["/get-app", "Get the app"], ["/contact", "Contact"], ["/privacy", "Privacy"], ["/terms", "Terms of use"]] },
   ];
 }
 
@@ -143,7 +139,7 @@ export function MobileFooter() {
         </div>
 
         <nav aria-label="CasaVilla" className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm text-white/75">
-          {[["/about", "About us"], ["/how-it-works", "How it works"], ["/get-app", "Get the app"], ["/list", "List a property"], ["/contact", "Contact"], ["/privacy", "Privacy & terms"]].map(([href, l]) => (
+          {[["/about", "About us"], ["/how-it-works", "How it works"], ["/get-app", "Get the app"], ["/list", "List a property"], ["/areas", "Browse by area"], ["/guides", "Guides"], ["/contact", "Contact"], ["/privacy", "Privacy & terms"]].map(([href, l]) => (
             // Inside the installed app, "Get the app" makes no sense (web-only hides it there).
             <Link key={href} href={href} className={`active:text-white ${href === "/get-app" ? "web-only" : ""}`}>{l}</Link>
           ))}

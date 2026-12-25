@@ -1,3 +1,5 @@
+import { BrowseAreas } from "@/components/AreaLinks";
+import { GuideLinks } from "@/components/GuideLinks";
 import Link from "next/link";
 import { AlertButton } from "@/components/AlertButton";
 import { ArrowDownUp, Check, MapPin, MessageCircle, Search, X } from "lucide-react";
@@ -156,6 +158,8 @@ export default async function Listings({ searchParams }: { searchParams: Promise
           </div>
           <a href={wa} className="btn-gold shrink-0"><MessageCircle className="h-4 w-4" /> Ask on WhatsApp</a>
         </div>
+        <BrowseAreas kinds={["houses-for-rent"]} />
+        <GuideLinks topic="rent" />
       </div>
     </main>
   );

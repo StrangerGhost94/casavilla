@@ -157,7 +157,7 @@ t("a card shows and counts only this home's photos and the shared ones", async (
   await db.propertyPhoto.createMany({ data: [{ propertyId: x.property.id, fileId: f[0], room: "other", label: "shared", isCover: true }, { propertyId: x.property.id, unitId: x.unit.id, fileId: f[1], room: "other", label: "A1" }, { propertyId: x.property.id, unitId: other.id, fileId: f[2], room: "other", label: "B2" }] });
   const [home] = await unitsAsListings([x.unit.id]);
   assert.deepEqual([home.photos, home.slides], [2, [f[0], f[1]]]);
-  const stay = (await staysIn("kampala", 500)).find((s) => s.id === other.id)!;
+  const stay = (await staysIn(x.property.location, 500)).find((s) => s.id === other.id)!;
   assert.deepEqual(cards.cardSlides(stay.property.photoId, stay.photos, stay.property.photos), [f[0], f[2]]);
   assert.equal(cards.photoCount(stay._count, stay.property._count), 2);
 });

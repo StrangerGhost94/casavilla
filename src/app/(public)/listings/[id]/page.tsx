@@ -18,6 +18,7 @@ import { Avatar, Badge, Field } from "@/components/ui";
 import { Submit } from "@/components/client";
 import { applyForUnit } from "@/app/tenant/actions";
 import { crumbText, trailFor } from "@/lib/geo";
+import { MoreInArea } from "@/components/AreaLinks";
 import { AroundHere, LivingHere } from "@/components/AroundHere";
 import { homeNoun, homeTitle, PropertyCard } from "@/components/PropertyCard";
 import { freeFrom, listedUnits } from "@/lib/queries";
@@ -170,12 +171,13 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
                 <h2 className="h2">Other homes here</h2>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {kinds.map(([o, ...more]) => (
-                    <Link key={o.id} href={`/listings/${o.id}`} className="chip py-2">{homeTitle(o.bedrooms, property.type)} · {ugx(o.rent)}{more.length ? ` · ${more.length + 1} available` : ""}</Link>
+                    <Link key={o.id} href={rentHref({ id: o.id, bedrooms: o.bedrooms, type: property.type, location: property.location })} className="chip py-2">{homeTitle(o.bedrooms, property.type)} · {ugx(o.rent)}{more.length ? ` · ${more.length + 1} available` : ""}</Link>
                   ))}
                 </div>
               </section>
             )}
             <AroundHere area={area} />
+            <MoreInArea location={property.location} beds={unit.bedrooms} />
             {similar.length > 0 && (
               <section className="mt-8">
                 <div className="mb-3 flex items-end justify-between">

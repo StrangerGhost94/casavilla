@@ -1,3 +1,4 @@
+import { GuideLinks } from "@/components/GuideLinks";
 import Link from "next/link";
 import { ChevronRight, KeyRound, Trees, Wrench } from "lucide-react";
 import { getUser } from "@/lib/auth";
@@ -47,6 +48,7 @@ export default async function List() {
           <a href={tel(CONTACT.phones[0])} className="btn btn-sm border border-white/30 text-white">Call +256 776 593 482</a>
         </div>
       </div>
+      <GuideLinks topic="let" />
     </main>
   );
 }

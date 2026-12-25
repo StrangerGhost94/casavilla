@@ -17,6 +17,7 @@ import { taxReminders } from "./tax";
 import { refreshUsdRate } from "./fx";
 import { morningSummaries } from "./morning";
 import { closeDeadRequests } from "./closing";
+import { tellSearchEngines } from "./indexnow";
 import { SIGN_INS_KEPT_DAYS } from "./sign-ins";
 import { alertHref, matchesAfter, type AlertKind, type AlertParams } from "./saved";
 
@@ -61,11 +62,12 @@ async function sweep(force: boolean) {
   await step("tax reminder", taxReminders);
   await step("dollar rate", () => refreshUsdRate());
   await step("listing expiry", expireAgentListings);
+  await step("search engines", () => tellSearchEngines());
   await step("closed requests", () => closeDeadRequests());
   // Near the end: a long queue takes a minute or two and shouldn't hold the rest up.
   await step("email", () => sendQueuedEmails(150));
   await step("tidy up", async () => {
-    await db.marker.deleteMany({ where: { OR: [{ key: { startsWith: "sweep:" } }, { key: { startsWith: "morning:" } }, { key: { startsWith: "rentmail-day:" } }], createdAt: { lt: new Date(Date.now() - 7 * 86400000) } } });
+    await db.marker.deleteMany({ where: { OR: [{ key: { startsWith: "sweep:" } }, { key: { startsWith: "morning:" } }, { key: { startsWith: "indexnow-day:" } }, { key: { startsWith: "rentmail-day:" } }], createdAt: { lt: new Date(Date.now() - 7 * 86400000) } } });
     await db.signIn.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - SIGN_INS_KEPT_DAYS * 86400000) } } });
     await db.appError.deleteMany({ where: { lastAt: { lt: new Date(Date.now() - 90 * 86400000) } } });
   });
