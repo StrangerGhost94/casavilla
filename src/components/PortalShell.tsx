@@ -16,6 +16,7 @@ import { InstallPrompt } from "./InstallApp";
 import { NotificationBell } from "./Notifications";
 import { IdleWatch } from "./IdleWatch";
 import { UnreadWatch } from "./Unread";
+import { viewingsToAnswer } from "@/lib/closing";
 import { efrisProblems, missingCount } from "@/lib/efris";
 
 /** Sidebar badges: how many things wait behind each link. Kept to cheap counts, as this runs on every page. */
@@ -28,7 +29,7 @@ async function navCounts(user: User): Promise<Record<string, number>> {
       db.job.count({ where: { providerId: null, status: { notIn: ["done", "cancelled"] } } }),
       missingCount(),
       efrisProblems().then((r) => r.length),
-      db.viewing.count({ where: { status: "requested", at: { gt: new Date() } } }),
+      db.viewing.count({ where: viewingsToAnswer() }),
     ]);
     return { "/manager/people": people, "/manager/applications": apps + links, "/manager/jobs": jobs, "/manager/efris": efris + stuck, "/viewings": viewings };
   }

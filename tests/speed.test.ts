@@ -78,16 +78,17 @@ t("lists asked for in one go say the same as one at a time", async () => {
   const { tenantScore, tenantScores, marketRent, marketRents } = await import("../src/lib/insights");
   const { bookedNights, bookedNightsOf } = await import("../src/lib/stays");
   const { receiptData, receiptsData } = await import("../src/lib/receipts");
-  const tenants = (await db.lease.findMany({ select: { tenantId: true }, take: 8 })).map((l) => l.tenantId);
+  // The oldest records: other tests are busy changing the newest ones.
+  const tenants = (await db.lease.findMany({ select: { tenantId: true }, orderBy: { id: "asc" }, take: 8 })).map((l) => l.tenantId);
   const all = await tenantScores([...tenants, -1]);
   for (const x of tenants) assert.deepEqual(all.get(x), await tenantScore(x));
   assert.ok(all.has(-1), "someone with no history still gets a score");
-  const units = await db.unit.findMany({ include: { property: true }, take: 8 });
+  const units = await db.unit.findMany({ include: { property: true }, orderBy: { id: "asc" }, take: 8 });
   const rents = await marketRents(units.map((u) => ({ where: u.property, bedrooms: u.bedrooms, excludeUnitId: u.id })));
   for (const [i, u] of units.entries()) assert.deepEqual(rents[i], await marketRent(u.property, u.bedrooms, u.id));
   const nights = await bookedNightsOf(units.map((u) => u.id), "2026-01-01", "2027-12-31");
   for (const u of units) assert.deepEqual(nights.get(u.id), await bookedNights(u.id, "2026-01-01", "2027-12-31"));
-  const pays = await db.payment.findMany({ take: 6, include: { tenant: true }, orderBy: { id: "desc" } });
+  const pays = await db.payment.findMany({ take: 6, include: { tenant: true }, orderBy: { id: "asc" } });
   const u = pays[0]?.tenant;
   if (u) {
     const many = await receiptsData(pays.map((p) => p.id), u, true), one = (await Promise.all(pays.map((p) => receiptData(p.id, u, true)))).filter(Boolean);

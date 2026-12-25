@@ -17,7 +17,7 @@ export async function morningText(userId: number): Promise<string> {
     db.payment.aggregate({ _sum: { amount: true }, _count: true, where: { status: "success", paidAt: { gte: dayBefore, lt: start } } }),
     db.charge.findMany({ where: { status: { not: "paid" }, dueDate: { lt: new Date(`${today}T00:00:00Z`) }, lease: { status: "active" } }, select: { amount: true, paid: true, leaseId: true, dueDate: true, lease: { select: { tenant: { select: { name: true } } } } } }),
     db.job.count({ where: { status: { notIn: ["done", "cancelled"] } } }),
-    db.job.count({ where: { status: "open" } }),
+    db.job.count({ where: { providerId: null, status: { notIn: ["done", "cancelled"] } } }),
     db.approvalRequest.count({ where: { status: "pending", requestedById: { not: userId } } }),
     db.user.count({ where: { status: "pending", role: { in: ["landlord", "agent", "provider"] } } }),
   ]);

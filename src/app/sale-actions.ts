@@ -1,4 +1,5 @@
 "use server";
+import { closeDeadRequests, tellGone, waitingOn } from "@/lib/closing";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, type User } from "@/db";
@@ -127,6 +128,7 @@ export async function setSaleStatus(fd: FormData) {
   await db.saleListing.update({ where: { id: l.id }, data: { status, held, ...renew, soldAt: to === "sold" ? new Date() : status === "active" || status === "pending" ? null : l.soldAt } });
   if (status === "pending" && held) await notifyManagers(`Listing back for review: ${l.title}`, `/manager/sale/${l.id}`);
   await audit(u.id, `sale.${status}`, "sale", l.id, l.title);
+  await closeDeadRequests();
   refresh();
 }
 
@@ -152,6 +154,7 @@ export async function reviewSale(fd: FormData) {
     await db.saleListing.update({ where: { id: l.id }, data: { status: "rejected", held: true, reviewNote: note } });
     await notify(l.ownerId, `${l.status === "pending" ? "" : "CasaVilla took your listing down. "}"${l.title}" needs changes: ${note}`, (await isAgentListing(l.ownerId)) ? `/agent/sale/${l.id}` : `/sale/${l.id}`);
   }
+  await closeDeadRequests();
   await audit(u.id, `sale.review.${d}`, "sale", l.id, l.title, db, checklist ? { after: { checklist } } : {});
   refresh();
 }
@@ -217,7 +220,9 @@ export async function deleteSaleListing(fd: FormData) {
   const l = await ownedListing(u, id(fd));
   if (u.role === "agent" && l.held) return fail("CasaVilla is checking this listing, so it can't be deleted. You can withdraw it");
   if (await db.saleEnquiry.count({ where: { listingId: l.id } })) return fail("Buyers have enquired about this listing — withdraw it instead, so their messages are kept");
+  const waiting = await waitingOn({ saleListingId: l.id });
   await db.saleListing.delete({ where: { id: l.id } });
+  await tellGone(waiting, l.title);
   await audit(u.id, "sale.deleted", "sale", l.id, l.title);
   refresh();
   redirect(base(u));
@@ -265,6 +270,7 @@ export async function recordAgentSale(fd: FormData) {
   const commission = Math.round((price * l.owner.salesCommissionPct) / 100);
   await db.saleListing.update({ where: { id: l.id }, data: { status: "sold", soldAt: new Date(), soldPrice: price, soldUsd: usd, saleCommission: commission } });
   await audit(u.id, "sale.sold", "sale", l.id, `${l.title}: sold for ${usd ? `${fullUsd(usd)} (${fullUgx(price)} at today's rate)` : fullUgx(price)}, CasaVilla commission UGX ${commission.toLocaleString()} (${l.owner.salesCommissionPct}%)`);
+  await closeDeadRequests();
   await notify(l.ownerId, `"${l.title}" is recorded as sold. CasaVilla's commission: UGX ${commission.toLocaleString()}.`, `/agent/sale/${l.id}`);
   refresh();
 }

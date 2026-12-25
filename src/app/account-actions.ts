@@ -11,6 +11,7 @@ import { requireSignature } from "@/lib/signature";
 import { deletionBlockers, eraseAccount } from "@/lib/account-deletion";
 import { clearFailures, lockedFor, noteFailure } from "@/lib/throttle";
 import { id } from "@/lib/validate";
+import { closeDeadRequests } from "@/lib/closing";
 
 /** The account holder deletes their own account: password and the word DELETE, then it's done and they're signed out. */
 export async function deleteMyAccount(fd: FormData) {
@@ -23,6 +24,7 @@ export async function deleteMyAccount(fd: FormData) {
   const blockers = await deletionBlockers(me);
   if (blockers.length) return fail(blockers[0]);
   await eraseAccount(me.id, me.id, "self");
+  await closeDeadRequests();
   await endSession();
   redirect("/delete-account?done=1");
 }
@@ -64,6 +66,7 @@ export async function deleteAccountByOffice(fd: FormData) {
   if (blockers.length) return fail(blockers[0]);
   const reason = await requireSignature(fd, me);
   await eraseAccount(u.id, me.id, "office");
+  await closeDeadRequests();
   await audit(me.id, "account.delete_signed", "user", u.id, "Office deletion on request", db, { reason, signed: true });
   revalidatePath("/", "layout");
   redirect(`/manager/people?ok=${encodeURIComponent("Account deleted")}`);

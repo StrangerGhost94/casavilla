@@ -36,12 +36,12 @@ export async function bookViewing(u: User, fd: FormData): Promise<{ id: number }
   if (bad) return { error: bad };
   let hostId: number, what: string;
   if (unitId) {
-    const unit = await db.unit.findUnique({ where: { id: unitId }, select: { label: true, status: true, listed: true, property: { select: { name: true, landlordId: true } } } });
-    if (!unit || !unit.listed || unit.status !== "vacant") return { error: "This home isn't available to view" };
+    const unit = await db.unit.findUnique({ where: { id: unitId }, select: { label: true, status: true, listed: true, property: { select: { name: true, landlordId: true, archivedAt: true, landlord: { select: { status: true } } } } } });
+    if (!unit || !unit.listed || unit.status !== "vacant" || unit.property.archivedAt || unit.property.landlord.status !== "active") return { error: "This home isn't available to view" };
     hostId = unit.property.landlordId; what = `${unit.property.name} · ${unit.label}`;
   } else if (saleListingId) {
-    const l = await db.saleListing.findUnique({ where: { id: saleListingId }, select: { title: true, status: true, ownerId: true } });
-    if (!l || !["active", "under_offer"].includes(l.status)) return { error: "This listing isn't available to view" };
+    const l = await db.saleListing.findUnique({ where: { id: saleListingId }, select: { title: true, status: true, ownerId: true, owner: { select: { status: true } } } });
+    if (!l || !["active", "under_offer"].includes(l.status) || l.owner.status !== "active") return { error: "This listing isn't available to view" };
     hostId = l.ownerId; what = l.title;
   } else return { error: "Choose a home to view" };
   if (hostId === u.id) return { error: "This is your own listing" };

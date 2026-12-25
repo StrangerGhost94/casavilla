@@ -21,6 +21,7 @@ import { placeLine, readPlace } from "@/lib/geo-form";
 import { readVideoUrl } from "@/lib/video-form";
 import { saveAgreementSnapshot } from "@/lib/agreement";
 import { passOnApplications, tellApplicants } from "@/lib/pass-on";
+import { closeDeadRequests, moveToTwin, tellGone, waitingOn } from "@/lib/closing";
 import { layoutKey } from "@/lib/unit-kind";
 import { propertyRemoval, unitRemoval } from "@/lib/removal";
 
@@ -169,7 +170,6 @@ export async function updateUnit(fd: FormData) {
     // Switching between monthly and nightly letting must not strand a tenant or a guest.
     if (details.mode === "short" && unit.status === "occupied") return fail("This unit has a tenant — end the lease before offering it for short stays");
     if (details.mode === "long" && await db.booking.count({ where: { unitId: unit.id, status: { in: ["pending", "confirmed"] }, checkOut: { gt: new Date() } } })) return fail("This unit has upcoming short-stay bookings — finish or cancel them first");
-    if (details.mode === "short") await db.application.updateMany({ where: { unitId: unit.id, status: "pending" }, data: { status: "rejected" } });
   }
   const clash = await db.unit.findFirst({ where: { propertyId: unit.propertyId, id: { not: unit.id }, label: { equals: label, mode: "insensitive" } } });
   if (clash) return fail(`${unit.property.name} already has a unit called "${label}"`);
@@ -178,6 +178,7 @@ export async function updateUnit(fd: FormData) {
     // An occupied unit can never be listed; its lease rent is changed through a renewal, not here.
     data: { label, rent, bedrooms, listed: unit.status === "occupied" || unit.property.archivedAt || (agent && !unit.property.verifiedAt) ? false : fd.get("listed") === "on", ...details },
   });
+  await closeDeadRequests(); // off the market, or now a short stay
   if (rent !== unit.rent) await audit(u.id, "unit.rent_changed", "unit", unit.id, `${unit.label}: ${ugx(unit.rent)} → ${ugx(rent)}`);
   refresh();
 }
@@ -243,6 +244,7 @@ export async function decideApplication(fd: FormData) {
   }
   const { lease, others } = result;
   await tellApplicants(others);
+  await closeDeadRequests();
   await ensureCharges(lease);
   const firstDue = await leaseBalance(lease.id);
   await notify(a.tenantId, `Approved! Your lease for ${where} starts ${fmtDate(startDate)}. Rent ${ugx(rent)}/month${firstDue ? ` — ${ugx(firstDue)} is due now` : ""}.`, "/tenant");
@@ -384,12 +386,13 @@ export async function removeProperty(fd: FormData) {
     await db.$transaction([
       db.property.update({ where: { id: p.id }, data: { archivedAt: new Date() } }),
       db.unit.updateMany({ where: { propertyId: p.id }, data: { listed: false } }),
-      db.application.updateMany({ where: { unit: { propertyId: p.id }, status: "pending" }, data: { status: "rejected" } }),
       db.booking.deleteMany({ where: { unit: { propertyId: p.id }, status: "blocked" } }),
     ]);
     await audit(u.id, "property.archived", "property", p.id, p.name, db, { reason, signed: true });
+    await closeDeadRequests();
   } else {
     const unitIds = (await db.unit.findMany({ where: { propertyId: p.id }, select: { id: true } })).map((x) => x.id);
+    const waiting = await waitingOn({ unitIds });
     await db.$transaction([
       db.document.deleteMany({ where: { propertyId: p.id } }),
       db.booking.deleteMany({ where: { unitId: { in: unitIds } } }),
@@ -397,6 +400,7 @@ export async function removeProperty(fd: FormData) {
       db.property.delete({ where: { id: p.id } }),
     ]);
     await audit(u.id, "property.deleted", "property", p.id, p.name, db, { reason, signed: true });
+    await tellGone(waiting, p.name);
   }
   refresh();
   redirect(`/${u.role}/properties`);
@@ -420,12 +424,16 @@ export async function removeUnit(fd: FormData) {
   if (!plan.ok) return fail(plan.reason);
   // Its photos may stand for every unit like it: they pass to the next one instead of going with it.
   const twin = (await db.unit.findMany({ where: { propertyId: unit.propertyId, id: { not: unit.id } }, orderBy: { id: "asc" } })).find((x) => layoutKey(x) === layoutKey(unit));
+  // People who asked for this unit move to a free one just like it; if there is none, they are told.
+  await db.$transaction((tx) => moveToTwin(tx, unit));
+  const waiting = await waitingOn({ unitIds: [unit.id] });
   await db.$transaction([
     ...(twin ? [db.propertyPhoto.updateMany({ where: { unitId: unit.id }, data: { unitId: twin.id } })] : []),
     db.booking.deleteMany({ where: { unitId: unit.id } }),
     db.expense.updateMany({ where: { unitId: unit.id }, data: { unitId: null } }),
     db.unit.delete({ where: { id: unit.id } }),
   ]);
+  await tellGone(waiting, `${unit.property.name} · ${unit.label}`);
   await audit(u.id, "unit.deleted", "property", unit.propertyId, unit.label);
   refresh();
 }

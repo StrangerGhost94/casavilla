@@ -118,7 +118,7 @@ const CHECKS: { id: string; title: string; why: string; sql: string; fix?: strin
     id: "property-unlocated",
     title: "Properties not yet placed on the location list",
     why: "They only have an old text address, so area search, reports and provider matching can't use them. Open the property and confirm its suggested location.",
-    sql: `SELECT id, name || ' — "' || location || '"' AS label FROM properties WHERE location_id IS NULL`,
+    sql: `SELECT id, name || ' — "' || location || '"' AS label FROM properties WHERE location_id IS NULL AND archived_at IS NULL`,
   },
   {
     id: "job-location-drift",
@@ -159,9 +159,9 @@ const CHECKS: { id: string; title: string; why: string; sql: string; fix?: strin
   },
   {
     id: "email-failed",
-    title: "Emails that could not be delivered",
+    title: "Emails that could not be delivered (last 7 days)",
     why: "Check the email address, or the RESEND_API_KEY / MAIL_FROM settings.",
-    sql: `SELECT id, to_email || ' — ' || COALESCE(error, '') AS label FROM email_outbox WHERE status = 'failed'`,
+    sql: `SELECT id, to_email || ' — ' || COALESCE(error, '') AS label FROM email_outbox WHERE status = 'failed' AND created_at > now() - interval '7 days'`,
   },
   {
     id: "negative-credit",
@@ -187,7 +187,8 @@ const CHECKS: { id: string; title: string; why: string; sql: string; fix?: strin
     id: "sale-review-waiting",
     title: "Listings for sale waiting more than 3 days for review",
     why: "Sellers are waiting. Open Manager → For sale → To review.",
-    sql: `SELECT id, title AS label FROM sale_listings WHERE status = 'pending' AND updated_at < now() - interval '3 days'`,
+    sql: `SELECT id, title AS label FROM sale_listings WHERE status = 'pending' AND updated_at < now() - interval '3 days'
+          AND (held OR (SELECT role FROM users u WHERE u.id = owner_id) <> 'agent')`,
   },
   {
     id: "sale-no-photo",

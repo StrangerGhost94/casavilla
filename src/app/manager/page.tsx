@@ -4,7 +4,8 @@ import { CollectedCard, DashHeader, Fold, MiniStat, TodoList } from "@/component
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { accessReviewThisMonth, unclosedCashDays } from "@/lib/controls";
-import { AGENT_WAITING } from "@/lib/queries";
+import { toVerify as verifyWhere } from "@/lib/queries";
+import { viewingsToAnswer } from "@/lib/closing";
 import { ensureChargesFor } from "@/lib/billing";
 import { fmtDate, ugx } from "@/lib/format";
 import { Avatar } from "@/components/ui";
@@ -30,9 +31,9 @@ export default async function ManagerHome() {
     missingCount(),
     db.buildRequest.count({ where: { status: "new" } }),
     db.saleListing.count({ where: FOR_OFFICE }),
-    db.viewing.count({ where: { status: "requested" } }),
+    db.viewing.count({ where: viewingsToAnswer() }),
     // Listed homes nobody from CasaVilla has visited yet (the "Verified" badge sells them).
-    db.property.count({ where: { archivedAt: null, verifiedAt: null, OR: [{ units: { some: { listed: true, status: "vacant" } } }, AGENT_WAITING] } }),
+    db.property.count({ where: verifyWhere() }),
     failingChecks(),
     db.saleListing.count({ where: { reports: { some: { status: "new" } } } }),
   ]);

@@ -20,6 +20,7 @@ import { checkIds, fixCheck } from "@/lib/integrity";
 import { advanceOrder } from "@/lib/orders";
 import { id, oneOf, reqText } from "@/lib/validate";
 import { saveUpload } from "@/lib/uploads";
+import { closeDeadRequests, flagLeftBehind } from "@/lib/closing";
 
 /** A percentage from a form, or null when it's missing or out of range. */
 function pctOf(fd: FormData, k: string, max: number) {
@@ -108,10 +109,10 @@ export async function setUserStatus(fd: FormData) {
   }
   if (status === "suspended" && u.role === "landlord") {
     await db.unit.updateMany({ where: { property: { landlordId: u.id }, status: "vacant" }, data: { listed: false } });
-    const apps = await db.application.findMany({ where: { status: "pending", unit: { property: { landlordId: u.id } } } });
-    await db.application.updateMany({ where: { id: { in: apps.map((a) => a.id) } }, data: { status: "rejected" } });
-    for (const a of apps) await notify(a.tenantId, "A home you applied for is no longer available.", "/tenant/applications");
   }
+  // Whatever this leaves with nothing to act on (viewings, applications, requests, orders) is closed and the people told.
+  await closeDeadRequests();
+  if (status === "suspended") await flagLeftBehind(u);
   revalidatePath("/", "layout");
 }
 

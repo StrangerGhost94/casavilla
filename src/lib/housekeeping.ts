@@ -16,6 +16,7 @@ import { followCreditNotes, retryEfris } from "./efris";
 import { taxReminders } from "./tax";
 import { refreshUsdRate } from "./fx";
 import { morningSummaries } from "./morning";
+import { closeDeadRequests } from "./closing";
 import { SIGN_INS_KEPT_DAYS } from "./sign-ins";
 import { alertHref, matchesAfter, type AlertKind, type AlertParams } from "./saved";
 
@@ -59,6 +60,7 @@ async function sweep(force: boolean) {
   await step("tax reminder", taxReminders);
   await step("dollar rate", () => refreshUsdRate());
   await step("listing expiry", expireAgentListings);
+  await step("closed requests", () => closeDeadRequests());
   // Near the end: a long queue takes a minute or two and shouldn't hold the rest up.
   await step("email", () => sendQueuedEmails(150));
   await step("tidy up", async () => {
@@ -214,7 +216,7 @@ async function searchAlerts() {
   return n;
 }
 
-/** Confirmed viewings: a reminder to both sides the day before (within 24 hours) and again about 2 hours before. */
+/** Confirmed viewings: a reminder to whoever booked it and to the office (which shows the home, not its owner) the day before (within 24 hours) and again about 2 hours before. */
 async function viewingReminders() {
   const now = Date.now();
   const soon = await db.viewing.findMany({
@@ -222,12 +224,13 @@ async function viewingReminders() {
     include: { unit: { select: { label: true, property: { select: { name: true } } } }, saleListing: { select: { title: true } } },
   });
   let n = 0;
+  const office = soon.length ? await managerIds() : [];
   for (const v of soon) {
     const what = v.unit ? `${v.unit.property.name} · ${v.unit.label}` : v.saleListing?.title ?? "a home";
     const time = v.at.toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Kampala" });
     const stage = v.at.getTime() - now <= 2.5 * 3600_000 ? "2h" : "day";
     const msg = stage === "2h" ? `Viewing soon: ${what} at ${time}.` : `Reminder: viewing of ${what} on ${time}.`;
-    for (const who of [v.requesterId, v.hostId]) if (await notifyOnce(`view-${stage}:${v.id}`, who, msg, "/viewings")) n++;
+    for (const who of new Set([v.requesterId, ...office])) if (await notifyOnce(`view-${stage}:${v.id}`, who, msg, "/viewings")) n++;
   }
   return n;
 }

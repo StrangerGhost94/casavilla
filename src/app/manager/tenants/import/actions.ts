@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { db } from "@/db";
 import { notify } from "@/lib/notify";
+import { closeDeadRequests } from "@/lib/closing";
 import { checkSignature } from "@/lib/signature";
 import { addTenant, checkRows, inviteTenant, rawRows, readSheet, type CheckedRow, type RawRow } from "@/lib/tenant-import";
 
@@ -52,6 +53,7 @@ export async function addFromSheet(_: AddState, fd: FormData): Promise<AddState>
   for (const r of rows) if (r.status === "problem") failed.push({ row: r.row, name: r.name, why: r.problems.join(". ") });
   if (!added.length) return { error: "No tenants were added. Upload the sheet again to see why" };
 
+  await closeDeadRequests(); // viewings of the units just filled
   for (const [landlordId, n] of perLandlord) await notify(landlordId, `CasaVilla added ${n} tenant${n === 1 ? "" : "s"} to your properties.`, "/landlord/tenants");
   await audit(me.id, "tenants.imported", "lease", null, `${added.length} added from Excel${failed.length ? `, ${failed.length} left out` : ""}${emailed ? `, ${emailed} emailed` : ""}`, db, { reason: sign.reason, signed: true });
   // The draft agreements are PDFs, so they are made once the answer is on screen.

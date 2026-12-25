@@ -9,6 +9,7 @@ import { dateOnly, fmtDate, kampalaToday, ugx, ymd } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { audit } from "@/lib/audit";
 import { passOnApplications, tellApplicants } from "@/lib/pass-on";
+import { closeDeadRequests } from "@/lib/closing";
 import { fail } from "@/lib/flash";
 import { date, id, int, isUniqueViolation, text } from "@/lib/validate";
 
@@ -96,6 +97,7 @@ export async function confirmLink(fd: FormData) {
   }
   const { created, others } = lease;
   await tellApplicants(others);
+  await closeDeadRequests();
 
   await ensureCharges(created);
   const where = `${unit.property.name} · ${unit.label}`;

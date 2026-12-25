@@ -214,4 +214,6 @@ export async function shopProducts(providerId?: number) {
 }
 
 /** An agent's short-stay property with units that can't be listed until CasaVilla visits and verifies it. */
+/** Homes to visit and verify: on offer, or an agent's waiting to be, and not from a suspended account. The dashboard and the list both use it. */
+export const toVerify = (): Prisma.PropertyWhereInput => ({ archivedAt: null, verifiedAt: null, landlord: { status: { not: "suspended" } }, OR: [{ units: { some: { listed: true, status: "vacant" } } }, AGENT_WAITING] });
 export const AGENT_WAITING = { landlord: { role: "agent" as const }, units: { some: {} } };

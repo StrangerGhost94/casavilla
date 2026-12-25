@@ -86,13 +86,13 @@ export async function NewPropertyForm({ landlords, landlordId, stays = false }: 
   );
 }
 
-export async function PropertyList({ where, base }: { where: Prisma.PropertyWhereInput; base: string }) {
+export async function PropertyList({ where, base, archived: withArchived = true }: { where: Prisma.PropertyWhereInput; base: string; archived?: boolean }) {
   const [rows, archived] = await Promise.all([
     db.property.findMany({
       where: { ...where, archivedAt: null }, orderBy: { createdAt: "desc" },
       include: { landlord: { select: { name: true } }, units: { select: { status: true, rent: true, mode: true, listed: true } }, _count: { select: { photos: true } } },
     }),
-    db.property.findMany({ where: { ...where, archivedAt: { not: null } }, orderBy: { archivedAt: "desc" }, select: { id: true, name: true, location: true, archivedAt: true } }),
+    withArchived ? db.property.findMany({ where: { ...where, archivedAt: { not: null } }, orderBy: { archivedAt: "desc" }, select: { id: true, name: true, location: true, archivedAt: true } }) : [],
   ]);
   const archivedList = archived.length > 0 && (
     <details className="card mt-6">

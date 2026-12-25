@@ -34,6 +34,7 @@ async function load(fd: FormData) {
 export async function confirmViewing(fd: FormData) {
   const { u, v, role, what } = await load(fd);
   if (!(role === "host" && v.status === "requested") && !(role === "requester" && v.status === "proposed")) return fail("This viewing can't be confirmed now");
+  if (v.at <= new Date()) return fail("That time has passed. Suggest another one");
   await db.viewing.update({ where: { id: v.id }, data: { status: "confirmed" } });
   await audit(u.id, "viewing.confirmed", "viewing", v.id, what);
   const msg = `Viewing confirmed: ${what}, ${fmtDateTime(v.at)}.`;

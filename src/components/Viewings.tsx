@@ -46,13 +46,13 @@ export async function ViewingBox({ unitId, saleListingId, hostId, next }: { unit
           <Link href="/viewings" className="mt-1 inline-block text-xs font-semibold text-brand-700 hover:underline">Manage on Viewings →</Link>
         </div>
       ) : (
-        <OutboxForm kind="viewing" action={requestViewing} title="Viewing request" saved="will be sent to the landlord as soon as you're back online." className="space-y-2">
+        <OutboxForm kind="viewing" action={requestViewing} title="Viewing request" saved="will be sent to CasaVilla as soon as you're back online." className="space-y-2">
           {unitId && <input type="hidden" name="unitId" value={unitId} />}
           {saleListingId && <input type="hidden" name="saleListingId" value={saleListingId} />}
           <TimeFields />
           <input name="note" maxLength={500} className="input" placeholder="Anything they should know? (optional)" />
           <Submit className="btn-outline w-full" pendingText="Sending…" doneText="Requested">Request this time</Submit>
-          <p className="text-center text-[12px] text-stone-400">The landlord confirms or suggests another time. You&apos;ll get a reminder.</p>
+          <p className="text-center text-[12px] text-stone-400">CasaVilla confirms or suggests another time. You&apos;ll get a reminder.</p>
         </OutboxForm>
       )}
     </div>
@@ -99,7 +99,7 @@ export function ViewingRow({ v, as }: { v: Row; as: "host" | "requester" }) {
         </>}
       </div>
       {v.note && <p className="mt-2 rounded-lg bg-stone-50 p-2 text-xs text-stone-600">“{v.note}”</p>}
-      {v.hostNote && <p className="mt-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-800">{as === "host" ? v.host.name : "CasaVilla"}: “{v.hostNote}”</p>}
+      {v.hostNote && <p className="mt-2 rounded-lg bg-sky-50 p-2 text-xs text-sky-800">CasaVilla: “{v.hostNote}”</p>}
       {live && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {((as === "host" && v.status === "requested") || (as === "requester" && v.status === "proposed")) && (
