@@ -32,7 +32,7 @@ async function officeActor(): Promise<number | null> {
   }
 }
 
-/** Makes a value safe and small for the log: no file bytes or password hashes, long text shortened. */
+/** Makes a value safe and small for the log: no file bytes, password hashes or entry details, long text shortened. */
 function clean(v: unknown, depth = 0): unknown {
   if (v == null || typeof v === "boolean" || typeof v === "number") return v;
   if (typeof v === "bigint") return v.toString();
@@ -44,7 +44,7 @@ function clean(v: unknown, depth = 0): unknown {
   if (typeof v === "object") {
     if ("toFixed" in (v as object) && typeof (v as { toString: () => string }).toString === "function" && !(v as object).constructor?.name?.startsWith("Object")) return String(v);
     const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = /password/i.test(k) ? "[hidden]" : clean(x, depth + 1);
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = /password|arrivalInfo/i.test(k) ? "[hidden]" : clean(x, depth + 1);
     return out;
   }
   return String(v);

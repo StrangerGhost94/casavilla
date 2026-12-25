@@ -1,7 +1,9 @@
 import { More } from "@/components/More";
 import { Money } from "@/components/Money";
 import type { Unit } from "@prisma/client";
+import { ugx } from "@/lib/format";
 import { AMENITIES } from "@/lib/rules";
+import { POLICIES, POLICY_KEYS, policyOf } from "@/lib/stay-price";
 
 /**
  * Unit features and how it's let. Asked step by step: rooms first (they drive the photo shot list),
@@ -43,8 +45,21 @@ export function UnitFields({ u, shortOnly = false }: { u?: Partial<Unit>; shortO
             <label><span className="label">Check-in from</span><input name="checkInFrom" type="time" defaultValue={u?.checkInFrom ?? "14:00"} className="input py-2" /></label>
             <label><span className="label">Check-out by</span><input name="checkOutBy" type="time" defaultValue={u?.checkOutBy ?? "10:00"} className="input py-2" /></label>
           </div>
+          <More title="Weekend price & discounts" hint={[u?.weekendRate && `${ugx(u.weekendRate)} Fri & Sat`, u?.weeklyPct && `${u.weeklyPct}% off a week`, u?.monthlyPct && `${u.monthlyPct}% off a month`].filter(Boolean).join(" · ") || "Off: every night is the same price"}>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <label><span className="label">Friday & Saturday nights (UGX)</span><Money name="weekendRate" min={5000} defaultValue={u?.weekendRate ?? ""} className="input py-2" placeholder="Same as other nights" /></label>
+              <label><span className="label">% off 7 nights or more</span><input name="weeklyPct" type="number" min={0} max={80} defaultValue={u?.weeklyPct ?? 0} className="input py-2" /></label>
+              <label><span className="label">% off 28 nights or more</span><input name="monthlyPct" type="number" min={0} max={80} defaultValue={u?.monthlyPct ?? 0} className="input py-2" /></label>
+            </div>
+          </More>
+          <More title="If a guest cancels" hint={`${policyOf(u?.cancelPolicy ?? "standard").name}: ${policyOf(u?.cancelPolicy ?? "standard").text}`}>
+            <div className="space-y-2 text-sm">
+              {POLICY_KEYS.map((k) => <label key={k} className="flex items-start gap-2 rounded-xl border border-stone-200 p-2.5 has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50"><input type="radio" name="cancelPolicy" value={k} defaultChecked={(u?.cancelPolicy ?? "standard") === k} className="mt-0.5 accent-brand-700" /><span><b>{POLICIES[k].name}</b><span className="block text-xs text-stone-600">{POLICIES[k].text}</span></span></label>)}
+              <p className="text-xs text-stone-500">Bookings already made keep the rule they were made under. If CasaVilla cancels, the guest always gets everything back.</p>
+            </div>
+          </More>
           <label className="block"><span className="label">House rules</span><textarea name="houseRules" rows={2} maxLength={2000} defaultValue={u?.houseRules ?? ""} className="input" placeholder="e.g. No parties. No smoking indoors. Quiet after 10pm." /></label>
-          <p className="text-[12px] text-stone-500">Short-stay units appear under Short stays with a booking calendar instead of the monthly listings.</p>
+          <p className="text-[12px] text-stone-500">Short-stay units appear under Short stays with a booking calendar instead of the monthly listings.{!shortOnly && " Christmas prices and arrival details are set on the Short stays page."}</p>
         </div>
       </details>
     </div>

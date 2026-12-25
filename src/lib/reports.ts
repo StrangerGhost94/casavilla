@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/db";
 import { kampalaToday, kampalaStart } from "./format";
 import { daysBetween } from "./format";
+import { keptOf, PAID_STAYS } from "./stays";
 
 /** A reporting period: [from, to) as YYYY-MM-DD dates in Kampala time. */
 export type Period = { from: string; to: string; label: string; preset: string };
@@ -63,7 +64,7 @@ export async function financialReport(period: Period, scope: Scope = {}) {
   const propWhere: Prisma.PropertyWhereInput = { ...(scope.landlordId ? { landlordId: scope.landlordId } : {}), ...(scope.propertyId ? { id: scope.propertyId } : {}) };
   const leaseWhere: Prisma.LeaseWhereInput = { unit: { property: propWhere } };
 
-  const [properties, payments, bookings, expenses, billedCharges, openCharges, depositCharges, landlords] = await Promise.all([
+  const [properties, payments, stays, expenses, billedCharges, openCharges, depositCharges, landlords] = await Promise.all([
     db.property.findMany({
       where: { ...propWhere, OR: [{ archivedAt: null }, { archivedAt: { gte: start } }] }, orderBy: { name: "asc" },
       select: { id: true, name: true, location: true, landlordId: true, landlord: { select: { name: true } }, units: { select: { id: true, status: true, mode: true } } },
@@ -79,8 +80,8 @@ export async function financialReport(period: Period, scope: Scope = {}) {
       },
     }),
     db.booking.findMany({
-      where: { status: { in: ["confirmed", "completed"] }, paidAt: { gte: start, lt: end }, unit: { property: propWhere } },
-      select: { id: true, total: true, paidAt: true, reference: true, receiptNo: true, method: true, guest: { select: { name: true } }, unit: { select: { label: true, propertyId: true, property: { select: { name: true, landlordId: true } } } } },
+      where: { ...PAID_STAYS, paidAt: { gte: start, lt: end }, unit: { property: propWhere } },
+      select: { id: true, total: true, refundDue: true, paidAt: true, reference: true, receiptNo: true, method: true, guest: { select: { name: true } }, unit: { select: { label: true, propertyId: true, property: { select: { name: true, landlordId: true } } } } },
     }),
     db.expense.findMany({
       where: { status: "approved", spentOn: { gte: dFrom, lt: dTo }, ...(scope.landlordId ? { landlordId: scope.landlordId } : {}), ...(scope.propertyId ? { propertyId: scope.propertyId } : {}) },
@@ -98,6 +99,8 @@ export async function financialReport(period: Period, scope: Scope = {}) {
     db.charge.findMany({ where: { kind: "deposit", lease: { ...leaseWhere, status: "active" } }, select: { paid: true } }),
     db.user.findMany({ where: { role: { in: ["landlord", "agent"] }, ...(scope.landlordId ? { id: scope.landlordId } : {}) }, select: { id: true, name: true, businessName: true, commissionPct: true }, orderBy: { name: "asc" } }),
   ]);
+  // What a stay brought in is what was kept: everything, or the part not refunded when it was cancelled.
+  const bookings = stays.map((b) => ({ ...b, total: keptOf(b) })).filter((b) => b.total > 0);
 
   // Money in, by what it paid for, by property and by method.
   const byKind: Record<string, number> = {};

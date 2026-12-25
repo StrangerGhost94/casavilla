@@ -1,3 +1,4 @@
+import { keptOf, PAID_STAYS } from "@/lib/stays";
 import Link from "next/link";
 import { CheckCircle2, Circle, MessageCircle, Plus } from "lucide-react";
 import { db } from "@/db";
@@ -21,8 +22,9 @@ export default async function AgentHome() {
     db.saleListing.count({ where: { ownerId: u.id, status: "pending", mandateFileId: null } }),
     db.property.count({ where: { landlordId: u.id, archivedAt: null } }),
     db.property.count({ where: { landlordId: u.id, archivedAt: null, verifiedAt: null } }),
-    db.booking.aggregate({ where: { unit: { property: { landlordId: u.id } }, status: "confirmed", paidAt: { gte: monthStart } }, _count: true, _sum: { total: true } }),
+    db.booking.findMany({ where: { unit: { property: { landlordId: u.id } }, ...PAID_STAYS, paidAt: { gte: monthStart } }, select: { status: true, total: true, refundDue: true } }),
   ]);
+  const booked = bookings.filter((b) => b.status !== "cancelled").length;
   const n = (s: string) => byStatus.find((x) => x.status === s)?._count ?? 0;
   const docs = [
     { kind: "id", title: "Your national ID (or company registration)", done: !!u.idFileId },
@@ -57,7 +59,7 @@ export default async function AgentHome() {
         <Link href="/agent/sale" className="card"><div className="text-2xl font-bold text-brand-950">{n("active") + n("under_offer")}</div><div className="text-xs text-stone-500">Listings live</div></Link>
         <Link href="/agent/sale" className="card"><div className="text-2xl font-bold text-brand-950">{n("pending")}</div><div className="text-xs text-stone-500">Not live yet</div></Link>
         <Link href="/agent/properties" className="card"><div className="text-2xl font-bold text-brand-950">{props}</div><div className="text-xs text-stone-500">Short-stay properties</div></Link>
-        <Link href="/agent/bookings" className="card"><div className="flex h-8 items-center truncate text-base font-bold text-brand-950 sm:text-xl">{ugx(bookings._sum.total ?? 0)}</div><div className="text-xs text-stone-500">{bookings._count} booking{bookings._count === 1 ? "" : "s"} this month</div></Link>
+        <Link href="/agent/bookings" className="card"><div className="flex h-8 items-center truncate text-base font-bold text-brand-950 sm:text-xl">{ugx(bookings.reduce((s, b) => s + keptOf(b), 0))}</div><div className="text-xs text-stone-500">{booked} booking{booked === 1 ? "" : "s"} this month</div></Link>
       </div>
 
       <TodoList rows={[

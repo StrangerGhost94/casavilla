@@ -13,7 +13,7 @@ import { landlordCodeFor } from "@/lib/landlord-code";
  */
 export const KINDS = {
   waive: "Waive a charge",
-  refund: "Mark a deposit refund paid",
+  refund: "Mark a refund paid",
   reverse: "Reverse a cash or bank payment",
   landlord: "Approve a new landlord",
   super_admin: "Give super admin access",
@@ -22,7 +22,7 @@ export type Kind = keyof typeof KINDS;
 /** Both signatures count as approvals (1 of 2, 2 of 2), so both people must be super admins when it goes through. */
 export const needsTwoDirectors = (kind: string) => kind === "landlord" || kind === "super_admin";
 
-type Payload = { chargeId?: number; amount?: number; leaseId?: number; method?: string; paymentId?: number; landlordId?: number; userId?: number; restore?: boolean; commissionPct?: number; from?: "pending" | "suspended"; checklist?: string[] };
+type Payload = { bookingId?: number; ref?: string; chargeId?: number; amount?: number; leaseId?: number; method?: string; paymentId?: number; landlordId?: number; userId?: number; restore?: boolean; commissionPct?: number; from?: "pending" | "suspended"; checklist?: string[] };
 
 export async function superAdminIds(except?: number) {
   return (await db.user.findMany({ where: { role: "manager", superAdmin: true, status: "active", ...(except ? { id: { not: except } } : {}) }, select: { id: true } })).map((u) => u.id);
@@ -67,6 +67,15 @@ async function carryOut(kind: Kind, p: Payload, approver: User, reason: string) 
     const w = await waiveCharge(c.id, p.amount ?? 0, approver.id, reason, true);
     if (!w) throw new Error("Nothing is left to waive on this charge (it may have been paid)");
     await notify(c.lease.tenantId, `${ugx(w)} was waived on ${c.description}.`, "/tenant/rent");
+    return;
+  }
+  if (kind === "refund" && p.bookingId) {
+    const b = await db.booking.findUnique({ where: { id: p.bookingId } });
+    if (!b || !b.refundDue || b.refundPaidAt) throw new Error("No refund is due on this booking any more");
+    const done = await db.booking.updateMany({ where: { id: b.id, refundDue: p.amount, refundPaidAt: null }, data: { refundPaidAt: new Date(), refundRef: p.ref ?? null } });
+    if (!done.count) throw new Error(`The refund due changed to ${ugx(b.refundDue)} since the request. Ask again`);
+    await notify(b.guestId, `Your refund of ${ugx(b.refundDue)} for booking ${b.reference} has been sent${p.ref ? ` (transaction ${p.ref})` : ""}.`, `/stays/bookings/${b.id}`);
+    await audit(approver.id, "booking.refund_paid", "booking", b.id, `${ugx(b.refundDue)}, transaction ${p.ref ?? "-"}`, db, { reason, signed: true });
     return;
   }
   if (kind === "refund") {

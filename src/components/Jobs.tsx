@@ -1,3 +1,4 @@
+import { StarInput } from "./StarInput";
 import { Money } from "@/components/Money";
 import { BackLink } from "@/components/Back";
 import Link from "next/link";
@@ -119,15 +120,7 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
             <form action={rateJob} className="card space-y-3">
               {hidden}
               <div className="h2">How did {who} do?</div>
-              <div className="flex flex-row-reverse justify-end gap-1 [&>label:has(:checked)~label_svg]:fill-gold-400 [&>label:has(:checked)~label_svg]:text-gold-400">
-                {[5, 4, 3, 2, 1].map((n) => (
-                  <label key={n} className="cursor-pointer">
-                    <input type="radio" name="rating" value={n} required className="peer sr-only" aria-label={`${n} star${n > 1 ? "s" : ""}`} />
-                    <Star className="h-8 w-8 text-stone-300 transition peer-checked:fill-gold-400 peer-checked:text-gold-400" />
-                  </label>
-                ))}
-              </div>
-              <p className="-mt-1 text-[12px] text-stone-400">Tap a star (5 = excellent)</p>
+              <StarInput />
               <input name="review" className="input" placeholder="A few words (optional)" maxLength={500} />
               <Submit className="btn-primary w-full">Submit rating</Submit>
             </form>

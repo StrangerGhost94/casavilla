@@ -8,8 +8,8 @@ export const layoutKey = (u: Layout) => [u.propertyId, u.mode, u.bedrooms, u.bat
 /** Homes to rent whose cards would read the same: same layout, same rent. */
 export const homeKey = (u: Layout & { rent: number }) => `${layoutKey(u)}|${u.rent}`;
 /** Short stays whose cards would read the same. */
-export const stayKey = (u: Layout & { nightlyRate: number | null; cleaningFee: number; maxGuests: number; minNights: number }) =>
-  [layoutKey(u), u.nightlyRate, u.cleaningFee, u.maxGuests, u.minNights].join("|");
+export const stayKey = (u: Layout & { nightlyRate: number | null; weekendRate: number | null; weeklyPct: number; monthlyPct: number; cancelPolicy: string; cleaningFee: number; maxGuests: number; minNights: number; specials?: { from: string; to: string; price: number }[] }) =>
+  [layoutKey(u), u.nightlyRate, u.weekendRate, u.weeklyPct, u.monthlyPct, u.cancelPolicy, u.cleaningFee, u.maxGuests, u.minNights, ...(u.specials ?? []).map((s) => `${s.from}:${s.to}:${s.price}`)].join("|");
 
 /** `homeKey` as a database condition: the units that are the same home as this one (itself included). */
 export const sameHome = (u: Layout & { rent: number }) =>

@@ -7,6 +7,7 @@ import { areaMatch, stayCards } from "@/lib/queries";
 import { fmtDate, kampalaToday } from "@/lib/format";
 import { crumbText, insideFilter, trailFor } from "@/lib/geo";
 import { takenUnits, nightsBetween, checkStay } from "@/lib/stays";
+import { quote } from "@/lib/stay-price";
 import { StayCard } from "@/components/PropertyCard";
 import { LocationPicker } from "@/components/LocationPicker";
 import { DiscoverTabs } from "@/components/DiscoverTabs";
@@ -112,7 +113,7 @@ export default async function Stays({ searchParams }: { searchParams: Promise<Re
 
         {rows.length > 0 ? (
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {rows.map((u) => <StayCard key={u.id} u={u} href={q(u.id)} total={dated ? u.nightlyRate! * n + u.cleaningFee : undefined} />)}
+            {rows.map((u) => <StayCard key={u.id} u={u} href={q(u.id)} total={dated ? quote(u, sp.checkIn!, sp.checkOut!).total : undefined} />)}
           </div>
         ) : (
           <div className="mt-4 rounded-3xl border border-dashed border-stone-300 bg-white/70 px-6 py-10 text-center">

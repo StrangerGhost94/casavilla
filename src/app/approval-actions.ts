@@ -8,7 +8,7 @@ import { requireSignature } from "@/lib/signature";
 import { decide, requestApproval } from "@/lib/approvals";
 import { audit } from "@/lib/audit";
 import { ugx } from "@/lib/format";
-import { id, int, oneOf } from "@/lib/validate";
+import { id, int, oneOf, reqText } from "@/lib/validate";
 
 const done = (to = "/manager/approvals") => { revalidatePath("/", "layout"); redirect(`${to}${to.includes("?") ? "&" : "?"}ok=sent`); };
 
@@ -34,6 +34,18 @@ export async function requestRefund(fd: FormData) {
   const method = await oneOf(fd, "method", ["cash", "bank", "mobile money"] as const, "refund method", "cash");
   const reason = await requireSignature(fd, me);
   const r = await requestApproval(me, { kind: "refund", entity: "lease", entityId: l.id, summary: `Refund ${ugx(l.settlement)} to ${l.tenant.name} (${method})`, payload: { leaseId: l.id, amount: l.settlement, method }, reason });
+  if (!r.ok) return fail(r.error);
+  done();
+}
+
+/** Ask for a cancelled short stay's refund to be marked paid. */
+export async function requestStayRefund(fd: FormData) {
+  const me = await requireUser("manager");
+  const b = await db.booking.findUnique({ where: { id: id(fd) }, include: { guest: { select: { name: true } } } });
+  if (!b || !b.refundDue || b.refundPaidAt) return fail("No refund is due on this booking");
+  const ref = await reqText(fd, "ref", "the transaction ID", { min: 3, max: 60 });
+  const reason = await requireSignature(fd, me);
+  const r = await requestApproval(me, { kind: "refund", entity: "booking", entityId: b.id, summary: `Refund ${ugx(b.refundDue)} to ${b.guest.name} for booking ${b.reference} (transaction ${ref})`, payload: { bookingId: b.id, amount: b.refundDue, ref }, reason });
   if (!r.ok) return fail(r.error);
   done();
 }

@@ -18,7 +18,7 @@ export const KEPT = ["Rent payments, receipts and leases", "Short-stay bookings 
 export async function deletionBlockers(u: Pick<User, "id" | "role">, byOffice = false): Promise<string[]> {
   const out: string[] = [];
   if (u.role === "manager" && !byOffice) out.push("Office accounts are closed by a super admin, from People & approvals.");
-  const [lease, owed, props, listings, jobs, stays, sites] = await Promise.all([
+  const [lease, owed, props, listings, jobs, stays, sites, refunds] = await Promise.all([
     db.lease.count({ where: { tenantId: u.id, status: "active" } }),
     db.charge.findMany({ where: { lease: { tenantId: u.id }, status: { not: "paid" } }, select: { amount: true, paid: true } }),
     db.property.count({ where: { landlordId: u.id, archivedAt: null } }),
@@ -26,6 +26,7 @@ export async function deletionBlockers(u: Pick<User, "id" | "role">, byOffice = 
     db.job.count({ where: { providerId: u.id, status: { in: ["assigned", "quoted", "accepted", "in_progress"] } } }),
     db.booking.count({ where: { guestId: u.id, status: "confirmed", checkOut: { gt: new Date() } } }),
     db.buildSite.count({ where: { clientId: u.id, status: { in: ["active", "on_hold"] } } }),
+    db.booking.count({ where: { guestId: u.id, refundDue: { gt: 0 }, refundPaidAt: null } }),
   ]);
   const balance = owed.reduce((n, c) => n + c.amount - c.paid, 0);
   if (lease) out.push("You have an active lease. Moving out is arranged with the CasaVilla office first.");
@@ -34,6 +35,7 @@ export async function deletionBlockers(u: Pick<User, "id" | "role">, byOffice = 
   if (listings) out.push(byOffice ? "They have live listings for sale. Withdraw them first." : "You have listings for sale. Withdraw them first.");
   if (jobs) out.push(byOffice ? "They have repair jobs in progress. Reassign them first." : "You have repair jobs in progress. Finish them or hand them back to CasaVilla first.");
   if (stays) out.push("There is an upcoming short stay booked. It needs to finish or be cancelled first.");
+  if (refunds) out.push(byOffice ? "They are owed a refund for a short stay. Pay it first." : "CasaVilla still owes you a refund for a short stay. It needs to be paid first.");
   if (sites) out.push("There is a building project in progress with CasaVilla.");
   return out;
 }
@@ -67,6 +69,7 @@ export async function eraseAccount(userId: number, actorId: number | null, by: "
       db.emailOutbox.deleteMany({ where: { toEmail: u.email ?? "" } }),
       db.saleEnquiry.deleteMany({ where: { userId: u.id } }),
       db.listingReport.deleteMany({ where: { userId: u.id } }),
+      db.booking.updateMany({ where: { guestId: u.id, review: { not: null } }, data: { review: null } }), // their words go; the stars stay
       db.application.updateMany({ where: { tenantId: u.id, status: "pending" }, data: { status: "withdrawn" } }),
       db.tenantLink.updateMany({ where: { tenantId: u.id, status: "pending" }, data: { status: "cancelled", decidedAt: new Date() } }),
       db.viewing.updateMany({ where: { requesterId: u.id, status: { in: ["requested", "proposed", "confirmed"] } }, data: { status: "cancelled" } }),

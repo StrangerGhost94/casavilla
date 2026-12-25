@@ -15,7 +15,8 @@ import { requireSignature } from "@/lib/signature";
 import { workableProperty } from "@/lib/access";
 import { requireChecklist } from "@/lib/checklist";
 
-import { date, id, int, isUniqueViolation, oneOf, reqText, text } from "@/lib/validate";
+import { date, id, int, isUniqueViolation, oneOf, reqText, text, optInt } from "@/lib/validate";
+import { POLICY_KEYS } from "@/lib/stay-price";
 import { AMENITIES, CHARGE_KINDS, CHARGE_KIND_LABEL, MAX_ADVANCE_MONTHS } from "@/lib/rules";
 import { PROPERTY_TYPES } from "@/lib/property-types";
 import { placeLine, readPlace } from "@/lib/geo-form";
@@ -120,6 +121,17 @@ async function readUnitGroups(fd: FormData) {
   return out;
 }
 
+/** Weekend price, longer-stay discounts and the cancellation rule. A monthly home has none. */
+async function readStayPrices(fd: FormData, short: boolean) {
+  if (!short) return { weekendRate: null, weeklyPct: 0, monthlyPct: 0, cancelPolicy: "standard" };
+  const pct = { min: 0, max: 80, fallback: 0 };
+  return {
+    weekendRate: await optInt(fd, "weekendRate", "the weekend price", { min: 5000, max: 20_000_000 }),
+    weeklyPct: await int(fd, "weeklyPct", "the weekly discount", pct), monthlyPct: await int(fd, "monthlyPct", "the monthly discount", pct),
+    cancelPolicy: await oneOf(fd, "cancelPolicy", POLICY_KEYS, "cancellation rule", "standard"),
+  };
+}
+
 /** Unit features + short-stay settings, shared by add and edit. */
 async function readUnitDetails(fd: FormData, current?: { mode: string; bathrooms: number }, shortOnly = false) {
   const mode = shortOnly ? "short" : await oneOf(fd, "mode", ["long", "short"] as const, "letting type", (current?.mode as "long" | "short") ?? "long");
@@ -136,6 +148,7 @@ async function readUnitDetails(fd: FormData, current?: { mode: string; bathrooms
     cleaningFee: mode === "short" ? await int(fd, "cleaningFee", "the cleaning fee", { min: 0, max: 5_000_000, fallback: 0 }) : 0,
     minNights: mode === "short" ? await int(fd, "minNights", "minimum nights", { min: 1, max: 90, fallback: 1 }) : 1,
     maxGuests: mode === "short" ? await int(fd, "maxGuests", "maximum guests", { min: 1, max: 30, fallback: 2 }) : 2,
+    ...(await readStayPrices(fd, mode === "short")),
     checkInFrom: time("checkInFrom", "14:00"), checkOutBy: time("checkOutBy", "10:00"),
     houseRules: mode === "short" ? await text(fd, "houseRules", "the house rules", { optional: true, max: 2000 }) : null,
   };

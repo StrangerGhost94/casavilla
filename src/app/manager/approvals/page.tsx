@@ -100,7 +100,7 @@ export default async function Approvals() {
       <section>
         <SectionTitle title="Your requests" />
         <div className="card divide-y divide-stone-100 p-0">
-          {mine.length === 0 && <div className="muted p-4">You haven&apos;t asked for anything. Ask from a new landlord&apos;s or staff member&apos;s page (approve), a tenant&apos;s charges (waive), a finished lease (refund) or a receipt (reverse).</div>}
+          {mine.length === 0 && <div className="muted p-4">You haven&apos;t asked for anything. Ask from a new landlord&apos;s or staff member&apos;s page (approve), a tenant&apos;s charges (waive), a finished lease or a cancelled short stay (refund) or a receipt (reverse).</div>}
           {mine.map((r) => (
             <Row key={r.id} r={r}>
               {r.status === "pending" && (

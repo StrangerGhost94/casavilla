@@ -1,3 +1,4 @@
+import { Stars } from "./Stars";
 import Link from "next/link";
 import { Bath, BadgeCheck, BedDouble, Camera, MapPin, Play, Sofa, Sparkles, Users } from "lucide-react";
 import { fmtDate, ugx } from "@/lib/format";
@@ -117,7 +118,7 @@ export function PropertyCard({ h, wide = false, className = "" }: { h: Listing; 
 }
 
 export type Stay = {
-  id: number; label: string; nightlyRate: number | null; bedrooms: number; maxGuests: number; minNights?: number; same?: number; photos?: { fileId: number }[]; _count?: { photos: number };
+  id: number; label: string; nightlyRate: number | null; bedrooms: number; maxGuests: number; minNights?: number; same?: number; rating?: number | null; reviews?: number; photos?: { fileId: number }[]; _count?: { photos: number };
   property: { name: string; location: string; photoId: number | null; verifiedAt?: Date | null; videoUrl?: string | null; _count?: { photos: number }; photos?: { fileId: number }[] };
 };
 
@@ -129,6 +130,7 @@ export function StayCard({ u, href = stayHref(u), total, className = "" }: { u: 
       <div className="mt-1 truncate text-sm font-semibold text-stone-800">{u.property.name}{(u.same ?? 1) > 1 ? "" : ` · ${u.label}`}</div>
       <Where text={u.property.location} />
       <Facts>
+        {u.rating ? <Stars rating={u.rating} count={u.reviews ?? 0} /> : null}
         <span className="flex items-center gap-1.5"><BedDouble className="h-4 w-4 text-stone-400" /> {u.bedrooms} bed</span>
         <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-stone-400" /> up to {u.maxGuests}</span>
         {(u.minNights ?? 1) > 1 && <span>min {u.minNights} nights</span>}

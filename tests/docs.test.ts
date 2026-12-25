@@ -32,7 +32,7 @@ test("the shot list follows bedrooms and bathrooms", () => {
 test("stay pricing and rules", async () => {
   const { quote, checkStay, nightsBetween } = await import("../src/lib/stays");
   assert.equal(nightsBetween("2030-01-01", "2030-01-04"), 3);
-  assert.deepEqual(quote({ nightlyRate: 120000, cleaningFee: 30000 }, "2030-01-01", "2030-01-04"), { nights: 3, nightly: 120000, cleaningFee: 30000, total: 390000 });
+  assert.deepEqual(quote({ nightlyRate: 120000, cleaningFee: 30000 }, "2030-01-01", "2030-01-04"), { nights: 3, prices: [120000, 120000, 120000], nightsTotal: 360000, pct: 0, discount: 0, cleaningFee: 30000, total: 390000 });
   const u = { minNights: 2, maxGuests: 2 };
   const day = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   assert.match(checkStay(u, day(30), day(31), 1)!, /at least 2 nights/);

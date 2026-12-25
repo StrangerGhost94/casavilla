@@ -128,7 +128,7 @@ model User {
   payouts            Payout[]              @relation("PayoutLandlord")
   taxRemittances     TaxRemittance[]       @relation("TaxLandlord")
   taxRecorded        TaxRemittance[]       @relation("TaxRecordedBy")
-  buildingNotices BuildingNotice[]
+  buildingNotices    BuildingNotice[]
 
   @@index([role, status])
   @@index([phone])
@@ -237,6 +237,15 @@ model Unit {
   checkInFrom   String          @default("14:00") @map("check_in_from")
   checkOutBy    String          @default("10:00") @map("check_out_by")
   houseRules    String?         @map("house_rules")
+  /// Friday and Saturday nights; empty = the usual price.
+  weekendRate   Int?            @map("weekend_rate")
+  /// Percent off the nights for 7+ and 28+ nights.
+  weeklyPct     Int             @default(0) @map("weekly_pct")
+  monthlyPct    Int             @default(0) @map("monthly_pct")
+  /// standard | flexible | moderate | strict (src/lib/stay-price.ts)
+  cancelPolicy  String          @default("standard") @map("cancel_policy")
+  stayRates     StayRate[]
+  arrival       StayArrival?
   photos        PropertyPhoto[]
   bookings      Booking[]
   applications  Application[]
@@ -278,43 +287,43 @@ model Application {
 }
 
 model Lease {
-  id           Int          @id @default(autoincrement())
-  unitId       Int          @map("unit_id")
-  unit         Unit         @relation(fields: [unitId], references: [id])
-  tenantId     Int          @map("tenant_id")
-  tenant       User         @relation("LeaseTenant", fields: [tenantId], references: [id])
-  landlordId   Int          @map("landlord_id")
-  landlord     User         @relation("LeaseLandlord", fields: [landlordId], references: [id])
-  startDate    DateTime     @map("start_date") @db.Date
-  endDate      DateTime     @map("end_date") @db.Date
-  rent         Int
-  deposit      Int          @default(0)
-  dueDay       Int          @default(5) @map("due_day")
-  status       String       @default("active") // active | ended
+  id             Int          @id @default(autoincrement())
+  unitId         Int          @map("unit_id")
+  unit           Unit         @relation(fields: [unitId], references: [id])
+  tenantId       Int          @map("tenant_id")
+  tenant         User         @relation("LeaseTenant", fields: [tenantId], references: [id])
+  landlordId     Int          @map("landlord_id")
+  landlord       User         @relation("LeaseLandlord", fields: [landlordId], references: [id])
+  startDate      DateTime     @map("start_date") @db.Date
+  endDate        DateTime     @map("end_date") @db.Date
+  rent           Int
+  deposit        Int          @default(0)
+  dueDay         Int          @default(5) @map("due_day")
+  status         String       @default("active") // active | ended
   /// Money paid beyond what was owed; applied automatically to the next charges.
-  credit       Int          @default(0)
+  credit         Int          @default(0)
   /// Optional late fee (% of the month's rent) added once a rent charge is 7+ days overdue. 0 = off.
-  lateFeePct   Int          @default(0) @map("late_fee_pct")
-  endedAt      DateTime?    @map("ended_at") @db.Date
+  lateFeePct     Int          @default(0) @map("late_fee_pct")
+  endedAt        DateTime?    @map("ended_at") @db.Date
   /// Move-out settlement: positive = refund owed to the tenant, negative = tenant still owes.
-  settlement   Int?
+  settlement     Int?
   /// A rent change agreed at renewal and when it takes effect (the Act needs 60 days' notice, at most yearly).
-  nextRent     Int?         @map("next_rent")
-  nextRentFrom DateTime?    @map("next_rent_from") @db.Date
+  nextRent       Int?         @map("next_rent")
+  nextRentFrom   DateTime?    @map("next_rent_from") @db.Date
   /// Extra clauses agreed between landlord and tenant, printed in the tenancy agreement.
-  specialTerms String?      @map("special_terms")
+  specialTerms   String?      @map("special_terms")
   /// The day the tenant is moving out. Asked by them (or recorded by the office), certain once `leavingOkAt` is set.
-  leavingOn      DateTime? @map("leaving_on") @db.Date
-  leavingAskedAt DateTime? @map("leaving_asked_at")
-  leavingOkAt    DateTime? @map("leaving_ok_at")
+  leavingOn      DateTime?    @map("leaving_on") @db.Date
+  leavingAskedAt DateTime?    @map("leaving_asked_at")
+  leavingOkAt    DateTime?    @map("leaving_ok_at")
   /// Shown on the marketplace as "Free from …" while they are still living there.
-  leavingShown   Boolean   @default(false) @map("leaving_shown")
-  createdAt    DateTime     @default(now()) @map("created_at")
-  charges      Charge[]
-  payments     Payment[]
-  documents    Document[]
-  links        TenantLink[]
-  inspections  Inspection[]
+  leavingShown   Boolean      @default(false) @map("leaving_shown")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  charges        Charge[]
+  payments       Payment[]
+  documents      Document[]
+  links          TenantLink[]
+  inspections    Inspection[]
 
   @@index([tenantId])
   @@index([landlordId])
@@ -832,29 +841,71 @@ model PropertyPhoto {
 }
 
 /// A short stay in a short-stay unit. Dates are nights [checkIn, checkOut). Overlaps are refused by the database.
+/// A nightly price for special dates (Christmas, a big event). Both days are nights at this price.
+model StayRate {
+  id        Int      @id @default(autoincrement())
+  unitId    Int      @map("unit_id")
+  unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  from      DateTime @map("from_day") @db.Date
+  to        DateTime @map("to_day") @db.Date
+  price     Int
+  label     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([unitId, to])
+  @@map("stay_rates")
+}
+
+/// How a booked guest gets in: gate, keys, Wi-Fi. Only ever read for the office and the booked guest.
+model StayArrival {
+  unitId      Int      @id @map("unit_id")
+  unit        Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  arrivalInfo String   @map("arrival_info")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("stay_arrivals")
+}
+
 model Booking {
-  id          Int       @id @default(autoincrement())
-  unitId      Int       @map("unit_id")
-  unit        Unit      @relation(fields: [unitId], references: [id])
-  guestId     Int       @map("guest_id")
-  guest       User      @relation("BookingGuest", fields: [guestId], references: [id])
-  checkIn     DateTime  @map("check_in") @db.Date
-  checkOut    DateTime  @map("check_out") @db.Date
-  nights      Int
-  guests      Int       @default(1)
-  nightly     Int
-  cleaningFee Int       @default(0) @map("cleaning_fee")
-  total       Int
+  id           Int       @id @default(autoincrement())
+  unitId       Int       @map("unit_id")
+  unit         Unit      @relation(fields: [unitId], references: [id])
+  guestId      Int       @map("guest_id")
+  guest        User      @relation("BookingGuest", fields: [guestId], references: [id])
+  checkIn      DateTime  @map("check_in") @db.Date
+  checkOut     DateTime  @map("check_out") @db.Date
+  nights       Int
+  guests       Int       @default(1)
+  nightly      Int
+  cleaningFee  Int       @default(0) @map("cleaning_fee")
+  total        Int
   /// pending (held while paying) | confirmed | cancelled | completed | expired | blocked (host's own dates)
-  status      String    @default("pending")
-  reference   String    @unique
-  method      String?
-  phone       String?
-  receiptNo   String?   @map("receipt_no")
-  paidAt      DateTime? @map("paid_at")
-  note        String?
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+  status       String    @default("pending")
+  reference    String    @unique
+  method       String?
+  phone        String?
+  receiptNo    String?   @map("receipt_no")
+  paidAt       DateTime? @map("paid_at")
+  note         String?
+  /// Each night's price when it was booked. Empty on older bookings: every night was `nightly`.
+  nightPrices  Int[]     @default([]) @map("night_prices")
+  nightsTotal  Int?      @map("nights_total")
+  discount     Int       @default(0)
+  /// The home's cancellation rule when it was booked.
+  cancelPolicy String    @default("standard") @map("cancel_policy")
+  cancelledAt  DateTime? @map("cancelled_at")
+  /// What the guest is owed. What CasaVilla kept is total - refundDue.
+  refundDue    Int       @default(0) @map("refund_due")
+  refundPaidAt DateTime? @map("refund_paid_at")
+  refundRef    String?   @map("refund_ref")
+  /// 1-5 stars from the guest after the stay.
+  rating       Int?
+  review       String?
+  reviewedAt   DateTime? @map("reviewed_at")
+  /// The office hid the words (not the stars).
+  reviewHidden Boolean   @default(false) @map("review_hidden")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at")
 
   @@index([unitId, checkIn])
   @@index([guestId])

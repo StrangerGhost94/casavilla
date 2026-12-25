@@ -10,7 +10,7 @@ export default async function AgentBookings() {
   const u = await requireUser("agent");
   const today = new Date(new Date().toISOString().slice(0, 10));
   const rows = await db.booking.findMany({
-    where: { unit: { property: { landlordId: u.id } }, status: { in: ["confirmed", "blocked", "cancelled"] } },
+    where: { unit: { property: { landlordId: u.id } }, status: { in: ["confirmed", "completed", "blocked", "cancelled"] }, NOT: { status: "cancelled", total: 0 } },
     orderBy: { checkIn: "desc" }, take: 200,
     include: { guest: { select: { name: true } }, unit: { select: { label: true, property: { select: { name: true } } } } },
   });
@@ -25,7 +25,7 @@ export default async function AgentBookings() {
             <span className="block font-medium text-stone-800">{b.unit.property.name} · {b.unit.label}</span>
             <span className="block text-xs text-stone-500">{fmtDate(b.checkIn)} → {fmtDate(b.checkOut)} · {b.nights} night{b.nights === 1 ? "" : "s"}{b.status === "blocked" ? " · blocked by you" : ` · ${b.guests} guest${b.guests === 1 ? "" : "s"} · ${b.guest.name.split(" ")[0]}`}</span>
           </span>
-          <span className="shrink-0 text-right">{b.status !== "blocked" && <b className="block">{ugx(b.total)}</b>}<Badge color={b.status === "confirmed" ? "green" : "gray"}>{b.status}</Badge></span>
+          <span className="shrink-0 text-right">{b.status !== "blocked" && <b className="block">{ugx(b.total)}</b>}<Badge color={["confirmed", "completed"].includes(b.status) ? "green" : "gray"}>{b.status}</Badge></span>
         </div>
       ))}
     </div>

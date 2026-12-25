@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { accessReviewThisMonth, unclosedCashDays } from "@/lib/controls";
 import { noPhotos, toVerify as verifyWhere } from "@/lib/queries";
+import { refundsToPay } from "@/lib/stays";
 import { leavingToConfirm, leavingToSettle } from "@/lib/leaving";
 import { viewingsToAnswer } from "@/lib/closing";
 import { ensureChargesFor } from "@/lib/billing";
@@ -24,7 +25,7 @@ export default async function ManagerHome() {
   const me = await requireUser("manager");
   await ensureChargesFor("all");
   const s = await portfolioStats();
-  const [pending, pendingApps, unassigned, recentRaw, efrisMissing, newBuild, saleReview, viewingAsks, toVerify, dataIssues, reported, leavingAsks, leftUnsettled, photoless] = await Promise.all([
+  const [pending, pendingApps, unassigned, recentRaw, efrisMissing, newBuild, saleReview, viewingAsks, toVerify, dataIssues, reported, leavingAsks, leftUnsettled, photoless, refunds] = await Promise.all([
     db.user.count({ where: { status: "pending" } }),
     db.application.count({ where: { status: "pending" } }).then(async (n) => n + await db.tenantLink.count({ where: { status: "pending" } })),
     db.job.count({ where: { providerId: null, status: { notIn: ["done", "cancelled"] } } }),
@@ -40,6 +41,7 @@ export default async function ManagerHome() {
     db.lease.count({ where: leavingToConfirm() }),
     db.lease.count({ where: leavingToSettle() }),
     db.property.count({ where: noPhotos() }),
+    refundsToPay(),
   ]);
   // Super admins' own duties: decisions others are waiting on, cash to sign off, the monthly access review.
   const [toApprove, cashToClose, reviewDone] = me.superAdmin
@@ -65,6 +67,7 @@ export default async function ManagerHome() {
         <TodoList rows={[
           { href: "/manager/approvals", count: toApprove, label: "Requests waiting for your approval", tone: "red", group: "Money" },
           { href: "/manager/cash", count: cashToClose, label: "Days of cash to count & close", tone: "red", group: "Money" },
+          { href: "/manager/stays#refunds", count: refunds, label: "Short-stay refunds to pay", tone: "red", group: "Money" },
           { href: "/manager/tenants", count: s.lateTenants, label: "Tenants behind on rent", tone: "red", group: "Money" },
           { href: "/manager/tenants?show=leaving", count: leftUnsettled, label: "Moved out? End the lease & settle", tone: "red", group: "Money" },
           { href: "/manager/efris", count: efrisMissing, label: "Payments waiting for an EFRIS receipt", tone: "gold", group: "Money" },

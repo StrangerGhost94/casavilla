@@ -6,6 +6,7 @@ import { cardSlides, OWN_PHOTOS, photoCount, PROPERTY_CARD, UNIT_CARD } from "./
 import { groupUnits, homeKey, insidePhotos, stayKey } from "./unit-kind";
 import { remember } from "./remember";
 import { dateOnly, kampalaToday, ymd } from "./format";
+import { ratingsOf, specialsOf } from "./stays";
 import { distanceKm, insideFilter, searchKey, searchPlaces } from "./geo";
 
 /**
@@ -69,10 +70,13 @@ async function withKindPhotos<T extends { id: number; propertyId: number; photos
   });
 }
 
-/** Short stays, one per kind (the oldest of each, so its address stays the same), with how many there are and their photos. */
+/** Short stays, one per kind (the oldest of each, so its address stays the same), with how many there are, their photos, special prices and stars. */
 export async function stayCards<T extends { id: number; propertyId: number; photos: { fileId: number }[]; _count: { photos: number } } & Parameters<typeof stayKey>[0]>(rows: T[], limit = rows.length) {
-  const groups = groupUnits(rows, stayKey).slice(0, limit);
-  return (await withKindPhotos(groups.map((g) => g.reduce((a, b) => (b.id < a.id ? b : a))))).map((u, i) => ({ ...u, same: groups[i].length }));
+  const specials = await specialsOf(rows.map((r) => r.id));
+  const groups = groupUnits(rows.map((r) => ({ ...r, specials: specials.get(r.id)! })), stayKey).slice(0, limit);
+  const shown = groups.map((g) => g.reduce((a, b) => (b.id < a.id ? b : a)));
+  const [cards, stars] = await Promise.all([withKindPhotos(shown), ratingsOf(shown)]);
+  return cards.map((u, i) => ({ ...u, same: groups[i].length, ...stars.get(u.id)! }));
 }
 
 /** A unit as a listing card. `same`: how many units exactly like it are on offer, itself included. */

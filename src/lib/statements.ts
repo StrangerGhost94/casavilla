@@ -4,6 +4,7 @@ import { RENTAL_TAX } from "./rules";
 import { fmtDate, kampalaToday, ugx, kampalaStart } from "./format";
 import { PdfWriter, embedLogo } from "./pdf";
 import { brandFor } from "./brand";
+import { keptOf, PAID_STAYS } from "./stays";
 
 const monthRange = (month: string) => {
   const [y, m] = month.split("-").map(Number);
@@ -34,8 +35,8 @@ async function received(landlordId: number, start: Date, end: Date, propertyId?:
     select: { amount: true, lease: { select: { unit: { select: { propertyId: true } } } }, allocations: { select: { amount: true } } },
   });
   const stays = await db.booking.findMany({
-    where: { status: { in: ["confirmed", "completed"] }, paidAt: { gte: start, lt: end }, unit: { property: { landlordId, ...(propertyId ? { id: propertyId } : {}) } } },
-    select: { total: true, unit: { select: { propertyId: true } } },
+    where: { ...PAID_STAYS, paidAt: { gte: start, lt: end }, unit: { property: { landlordId, ...(propertyId ? { id: propertyId } : {}) } } },
+    select: { total: true, refundDue: true, unit: { select: { propertyId: true } } },
   });
   const byKind: Record<string, number> = {};
   const byProperty = new Map<number, number>();
@@ -45,7 +46,7 @@ async function received(landlordId: number, start: Date, end: Date, propertyId?:
     const extra = p.amount - p.allocations.reduce((s, a) => s + a.amount, 0);
     if (extra > 0) { byKind.credit = (byKind.credit ?? 0) + extra; addP(p.lease.unit.propertyId, extra); }
   }
-  for (const b of stays) { byKind.short_stay = (byKind.short_stay ?? 0) + b.total; addP(b.unit.propertyId, b.total); }
+  for (const b of stays) { byKind.short_stay = (byKind.short_stay ?? 0) + keptOf(b); addP(b.unit.propertyId, keptOf(b)); }
   const total = Object.values(byKind).reduce((s, n) => s + n, 0);
   return { byKind, byProperty, total };
 }
