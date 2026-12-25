@@ -1,7 +1,6 @@
 // CasaVilla's social media accounts — the footer shows one icon per entry, in this order.
 //
-// PLACEHOLDERS: Facebook and YouTube point at each network's home page until CasaVilla's
-// own pages exist. To go live, replace `url` with the profile link and delete `placeholder: true`, e.g.
+// PLACEHOLDER: Facebook points at its home page until CasaVilla's own page exists. To go live, replace `url` with the profile link and delete `placeholder: true`, e.g.
 //   facebook: { url: "https://www.facebook.com/casavillaug" },
 export type Network = "whatsapp" | "facebook" | "instagram" | "tiktok" | "x" | "youtube";
 
@@ -11,7 +10,7 @@ export const SOCIAL: Record<Network, { url: string; placeholder?: true }> = {
   instagram: { url: "https://www.instagram.com/casavillaproperties" },
   tiktok: { url: "https://www.tiktok.com/@casavilla.properties" },
   x: { url: "https://x.com/CasaVillaug" },
-  youtube: { url: "https://www.youtube.com/", placeholder: true },
+  youtube: { url: "https://www.youtube.com/@casavillaproperties" },
 };
 
 export const CONTACT = {
