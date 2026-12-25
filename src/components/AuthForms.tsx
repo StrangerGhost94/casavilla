@@ -38,11 +38,12 @@ const keepFields = (action: (fd: FormData) => void) => (e: React.FormEvent<HTMLF
 };
 
 /** Google's own colours and wording, as its rules for this button ask. A plain link: it leaves for Google's page. */
-function GoogleButton({ next }: { next?: string }) {
+function GoogleButton({ next, role, code }: { next?: string; role?: string; code?: string }) {
+  const q = new URLSearchParams({ ...(next ? { next } : {}), ...(role ? { role } : {}), ...(code ? { code } : {}) }).toString();
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a href={`/api/auth/google${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="flex min-h-[3rem] w-full items-center justify-center gap-3 rounded-2xl border border-[#747775] bg-white px-4 text-[15px] font-medium text-[#1f1f1f] transition hover:bg-stone-50">
+      <a href={`/api/auth/google${q ? `?${q}` : ""}`} className="flex min-h-[3rem] w-full items-center justify-center gap-3 rounded-2xl border border-[#747775] bg-white px-4 text-[15px] font-medium text-[#1f1f1f] transition hover:bg-stone-50">
         <svg viewBox="0 0 48 48" className="h-5 w-5 shrink-0" aria-hidden>
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
           <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
@@ -100,6 +101,8 @@ export function RegisterForm({ role: initial, next, messaging = false, landlordC
   useNudge(pending);
   const [role, setRole] = useState<string>(roles.some((r) => r.id === initial) ? initial! : "tenant");
   const [editing, setEditing] = useState(false);
+  // Chosen before going to Google: shown as one line, still easy to change.
+  const [picking, setPicking] = useState(!person || !roles.some((r) => r.id === initial));
   const verifying = state?.step === "verify" && !editing;
   useEffect(() => { if (state?.step === "verify") setEditing(false); }, [state]);
   return (
@@ -107,11 +110,11 @@ export function RegisterForm({ role: initial, next, messaging = false, landlordC
       <input type="hidden" name="next" value={next || ""} />
       <input type="hidden" name="role" value={role} />
       {person && <input type="hidden" name="google" value="1" />}
-      {google && !person && !verifying && <GoogleButton next={next} />}
       {/* The details stay in the form (just hidden) while the code is checked, so nothing has to be typed twice. */}
       <div className={verifying ? "hidden" : "space-y-3.5"}>
         <div className="space-y-2.5">
-          {roles.map((r) => {
+          {!picking && <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-stone-500">Signing up as <button type="button" onClick={() => setPicking(true)} className="rounded-lg px-2 py-1 text-sm normal-case tracking-normal text-brand-700 hover:underline">Change</button></div>}
+          {roles.filter((r) => picking || r.id === role).map((r) => {
             const on = role === r.id;
             return (
               <button type="button" key={r.id} onClick={() => setRole(r.id)} aria-pressed={on}
@@ -126,6 +129,8 @@ export function RegisterForm({ role: initial, next, messaging = false, landlordC
             );
           })}
         </div>
+        {/* After the choice, so Google brings them back as who they said they are. */}
+        {google && !person && <div className="space-y-3.5 pt-2"><GoogleButton next={next} role={role} code={role === "tenant" ? landlordCode : undefined} /></div>}
         <div className="pt-2 text-xs font-semibold uppercase tracking-wide text-stone-500">Your details</div>
         <IconInput icon={User}><input name="name" required className="input pl-11" placeholder="Full name" autoComplete="name" defaultValue={person?.name} /></IconInput>
         {role === "agent" && <IconInput icon={Building}><input name="businessName" className="input pl-11" placeholder="Agency name (optional)" /></IconInput>}

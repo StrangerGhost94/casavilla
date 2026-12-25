@@ -26,8 +26,8 @@ export default async function Register({ searchParams }: { searchParams: Promise
         <Link href="/" className="rounded-full px-3 py-1.5 text-sm font-semibold text-stone-500 hover:bg-stone-100">Skip</Link>
       </div>
       <h1 className="mt-4 text-[1.6rem] font-bold leading-tight text-brand-950">{person ? "Almost done" : "Create your account"}</h1>
-      <p className="muted mb-5 mt-1">Choose how you&apos;ll use CasaVilla, then add your details.</p>
-      <RegisterForm google={googleOn()} person={person ? { name: person.name, email: person.email } : undefined} role={code ? "tenant" : role} next={next} messaging={messagingConfigured()} landlordCode={code?.replace(/[^A-Za-z0-9-]/g, "").slice(0, 12)} />
+      <p className="muted mb-5 mt-1">{person ? "Just a few details left." : "Choose how you'll use CasaVilla, then sign up."}</p>
+      <RegisterForm google={googleOn()} person={person ? { name: person.name, email: person.email } : undefined} role={code ? role || "tenant" : role} next={next} messaging={messagingConfigured()} landlordCode={code?.replace(/[^A-Za-z0-9-]/g, "").slice(0, 12)} />
     </main>
   );
 }

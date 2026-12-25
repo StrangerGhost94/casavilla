@@ -47,6 +47,15 @@ test("the trip and sign-up cookies can't stand in for each other or for a sessio
   for (const c of [cookie, person]) assert.equal(await verifySession(c), null);
 });
 
+test("the choice made before Google comes back with them, and nothing made up gets through", async () => {
+  const { startTrip, readTrip, signupChoice } = await import("../src/lib/google");
+  const back = async (role?: string, code?: string) => { const x = await readTrip((await startTrip("", signupChoice(role, code))).cookie); return [x?.role, x?.code]; };
+  assert.deepEqual(await back("agent"), ["agent", ""]);
+  assert.deepEqual(await back("tenant", "CV-7K2M9P"), ["tenant", "CV-7K2M9P"]);
+  assert.deepEqual(await back("manager", "x&role=manager"), ["", "xrolemanager"]);
+  assert.deepEqual(await back(), ["", ""]);
+});
+
 t("Google opens the right account, and never an office, suspended or doubtful one", async () => {
   const { db } = await import("../src/db");
   const { matchGoogle } = await import("../src/lib/google-account");

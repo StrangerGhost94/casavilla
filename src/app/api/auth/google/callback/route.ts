@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
     const m = await matchGoogle(person);
     if ("error" in m) return stop(m.error);
     if ("isNew" in m) {
-      const res = go(withNext("/register?google=1"));
+      const res = go(withNext(`/register?google=1${trip.role ? `&role=${trip.role}` : ""}${trip.code ? `&code=${trip.code}` : ""}`));
       res.cookies.set(NEW_COOKIE, await sealPerson(person), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 1800 });
       return res;
     }

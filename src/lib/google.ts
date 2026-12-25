@@ -27,10 +27,16 @@ async function open(use: string, token?: string): Promise<Record<string, unknown
   try { return (await jwtVerify(token, key(), { algorithms: ["HS256"], audience: `google-${use}` })).payload; } catch { return null; }
 }
 
-export type Trip = { state: string; nonce: string; verifier: string; next: string };
-export async function startTrip(next: string): Promise<{ url: string; cookie: string }> {
+/** What someone chose on the sign-up form before leaving for Google: who they are, and their landlord's code if they came with one. */
+export type SignupChoice = { role: string; code: string };
+export const signupChoice = (role?: string | null, code?: string | null): SignupChoice => ({
+  role: ["tenant", "landlord", "provider", "agent"].includes(role ?? "") ? role! : "", code: (code ?? "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 12),
+});
+
+export type Trip = { state: string; nonce: string; verifier: string; next: string } & SignupChoice;
+export async function startTrip(next: string, choice: SignupChoice = { role: "", code: "" }): Promise<{ url: string; cookie: string }> {
   const rnd = () => randomBytes(32).toString("base64url");
-  const trip: Trip = { state: rnd(), nonce: rnd(), verifier: rnd(), next };
+  const trip: Trip = { state: rnd(), nonce: rnd(), verifier: rnd(), next, ...choice };
   const q = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID!, redirect_uri: googleReturnUrl(), response_type: "code", scope: "openid email profile",
     state: trip.state, nonce: trip.nonce, code_challenge: createHash("sha256").update(trip.verifier).digest("base64url"), code_challenge_method: "S256",
@@ -40,7 +46,7 @@ export async function startTrip(next: string): Promise<{ url: string; cookie: st
 }
 export async function readTrip(token?: string): Promise<Trip | null> {
   const p = await open("trip", token);
-  return p ? { state: String(p.state), nonce: String(p.nonce), verifier: String(p.verifier), next: String(p.next ?? "") } : null;
+  return p ? { state: String(p.state), nonce: String(p.nonce), verifier: String(p.verifier), next: String(p.next ?? ""), ...signupChoice(String(p.role ?? ""), String(p.code ?? "")) } : null;
 }
 
 export type GooglePerson = { sub: string; email: string; name: string };
