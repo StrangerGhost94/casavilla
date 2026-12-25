@@ -81,15 +81,15 @@ const Legal = () => <p className="text-center text-xs text-stone-500">By continu
 const EMAIL_KEY = "cv-email";
 const takeEmail = () => { try { const e = sessionStorage.getItem(EMAIL_KEY); sessionStorage.removeItem(EMAIL_KEY); return e; } catch { return null; } };
 
-export function LoginForm({ next, google = false, problem, connectEmail, last }: { next?: string; google?: boolean; problem?: string; connectEmail?: string; last?: string }) {
+export function LoginForm({ next, google = false, problem, connectEmail, last, notice }: { notice?: string; next?: string; google?: boolean; problem?: string; connectEmail?: string; last?: string }) {
   const [state, action, pending] = useActionState(login, undefined);
   useNudge(pending);
   const form = useRef<HTMLFormElement>(null);
   const [back, setBack] = useState(false);
   // Without Google there is only one way in, so its form is simply there.
-  const [byEmail, setByEmail] = useState(!google || !!connectEmail);
-  // The password stays in the form (just hidden) while an office code is checked. If the page was reloaded in between
-  // it's gone, so ask for it again; the code already sent still works.
+  const [byEmail, setByEmail] = useState(!google || !!connectEmail || !!notice);
+  // The password stays in the form (just hidden) while the authenticator code is checked. If the page was reloaded in
+  // between it's gone, so ask for it again.
   useEffect(() => { if (state?.step === "verify") setBack(!(form.current?.elements.namedItem("password") as HTMLInputElement | null)?.value); }, [state]);
   const box = (name: string) => form.current?.elements.namedItem(name) as HTMLInputElement | null;
   useEffect(() => {
@@ -106,6 +106,7 @@ export function LoginForm({ next, google = false, problem, connectEmail, last }:
       <input type="hidden" name="next" value={next || ""} />
       {connectEmail && <input type="hidden" name="connect" value="1" />}
       {problem && !state && <div role="alert" className={`rounded-xl p-3 text-sm ${connectEmail ? "bg-brand-50 text-brand-900" : "bg-maroon-50 text-maroon-600"}`}>{problem}</div>}
+      {notice && !state && <div role="status" className="rounded-xl bg-brand-50 p-3 text-sm text-brand-900">{notice}</div>}
       {!byEmail && (
         <div className="space-y-4">
           <GoogleButton next={next} last={last === "google"} />
@@ -122,7 +123,7 @@ export function LoginForm({ next, google = false, problem, connectEmail, last }:
         <Link href="/forgot" className="font-semibold text-brand-700 hover:underline">Forgot password?</Link>
       </div>
       </div>
-      {verifying && <CodeStep state={state} pending={pending} onBack={() => setBack(true)} backLabel="Back" confirmLabel="Sign in" />}
+      {verifying && <AppCodeStep pending={pending} onBack={() => setBack(true)} />}
       {state?.error && <div role="alert" className="rounded-xl bg-maroon-50 p-3 text-sm text-maroon-600">{state.error}</div>}
       {!verifying && byEmail && <button className="btn-primary btn-lg w-full" disabled={pending}>{pending ? "Signing in…" : connectEmail ? "Sign in and connect Google" : "Sign in"}</button>}
       {!verifying && byEmail && google && !connectEmail && <button type="button" onClick={() => setByEmail(false)} className="w-full py-1 text-center text-sm font-semibold text-stone-500 hover:text-stone-700">Other ways to sign in</button>}
@@ -222,6 +223,33 @@ export function RegisterForm({ role: initial, next, messaging = false, landlordC
       {!verifying && <Legal />}
       <p className="pt-1 text-center text-sm text-stone-500">{person ? "Already have a CasaVilla account?" : "Already registered?"} <Link href={signIn} className="font-semibold text-brand-700 hover:underline">Sign in</Link></p>
     </form>
+  );
+}
+
+/** The code from an office account's authenticator app, or one of its backup codes. */
+function AppCodeStep({ pending, onBack }: { pending: boolean; onBack: () => void }) {
+  const [backup, setBackup] = useState(false);
+  return (
+    <div className="space-y-3.5">
+      <div className="flex items-start gap-3 rounded-2xl border border-brand-100 bg-brand-50/70 p-3.5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white"><ShieldCheck className="h-5 w-5" /></span>
+        <div className="text-sm text-brand-950">
+          <div className="font-semibold">{backup ? "Use a backup code" : "Open your authenticator app"}</div>
+          <div className="text-stone-600">{backup ? "One of the codes you saved when you set up the app. Each works once." : "Type the 6-digit code it shows for CasaVilla."}</div>
+        </div>
+      </div>
+      <IconInput icon={ShieldCheck}>
+        {backup
+          ? <input key="b" name="code" required autoComplete="off" autoCapitalize="characters" autoFocus maxLength={20} aria-label="Backup code" className="input pl-11 font-mono" placeholder="XXXX-XXXX-XXXX" />
+          : <input key="a" name="code" required inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} autoFocus aria-label="Code from the app" className="input pl-11 font-mono text-lg tracking-[0.4em]" placeholder="••••••"
+              onInput={(e) => { const el = e.currentTarget; el.value = el.value.replace(/\D/g, "").slice(0, 6); if (el.value.length === 6) el.form?.requestSubmit(); }} />}
+      </IconInput>
+      <button className="btn-primary btn-lg w-full" disabled={pending}>{pending ? "Checking…" : "Sign in"}</button>
+      <div className="flex items-center justify-between text-xs">
+        <button type="button" onClick={onBack} className="font-semibold text-stone-500 hover:text-stone-700">← Back</button>
+        <button type="button" onClick={() => setBackup(!backup)} className="font-semibold text-brand-700">{backup ? "Use the app instead" : "Lost your phone? Use a backup code"}</button>
+      </div>
+    </div>
   );
 }
 

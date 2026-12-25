@@ -30,13 +30,12 @@ VAPID_SUBJECT=mailto:info.casavilla026@gmail.com
 Without them the Turn on button is hidden and nothing is sent.
 
 
-## Office sign-in code (free, by email)
+## Signing in to office accounts
 
-Office accounts type a 6-digit code from their email each time they sign in. It is on whenever email is live
-(`RESEND_API_KEY` and `MAIL_FROM`). People who are already signed in stay signed in.
-
-If email ever stops arriving and nobody can get in, set `OFFICE_SIGNIN_CODE=off` in Railway and redeploy. A password
-alone then works; remove the variable as soon as email is back. System health shows whether the code is on.
+A password opens an office account; no code is emailed. The account signs itself out after 10 minutes without use
+(`IDLE_MINUTES` in `src/lib/idle-minutes.ts`). Anyone in the office can add an authenticator app in Profile. It is optional.
+If they lose the phone and the backup codes, a super admin turns it off on their page under People. The secrets are
+encrypted with `AUTH_SECRET`: if that ever changes, backup codes still work but the apps must be set up again.
 
 ## Telegram alerts for super admins and service providers (free)
 

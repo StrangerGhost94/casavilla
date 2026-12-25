@@ -12,12 +12,6 @@ export const mailConfigured = () => !!process.env.RESEND_API_KEY && !!process.en
 /** Codes by email: live = Resend is set up; test = shown on screen (development only, OTP_TEST_MODE=1); off = no codes. */
 export const codeMode = (): "live" | "test" | "off" => mailConfigured() ? "live" : process.env.OTP_TEST_MODE === "1" && process.env.NODE_ENV !== "production" ? "test" : "off";
 
-/**
- * Office accounts confirm each sign-in with a code sent to their email, so a stolen password isn't enough. On whenever
- * email works. OFFICE_SIGNIN_CODE=off (a Railway variable) is the way in if email ever stops arriving.
- */
-export const officeCodeOn = () => codeMode() !== "off" && process.env.OFFICE_SIGNIN_CODE !== "off";
-
 /** One email through Resend. Throws with Resend's reason when it isn't accepted. */
 async function resend(o: { to: string; subject: string; html: string; attachments?: { filename: string; content: string }[] }) {
   const res = await fetch("https://api.resend.com/emails", { signal: AbortSignal.timeout(20000),

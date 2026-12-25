@@ -16,6 +16,8 @@ import { CollectedCard, MiniStat } from "@/components/Dashboard";
 import { PropertyList, TenantsTable } from "@/components/Portfolio";
 import { portfolioStats } from "@/lib/portfolio-stats";
 import { landlordCodeFor } from "@/lib/landlord-code";
+import { authenticatorOn } from "@/lib/totp";
+import { resetAuthenticator } from "@/app/authenticator-actions";
 import { SITE } from "@/lib/seo";
 import { NO_PASSWORD } from "@/lib/tenant-import";
 import { addTenantEmail, newLandlordCode, setSuperAdmin, setUserStatus } from "../../actions";
@@ -45,6 +47,7 @@ export default async function Person({ params }: { params: Promise<{ id: string 
     db.saleListing.groupBy({ by: ["status"], where: { ownerId: u.id }, _count: true }),
     db.property.count({ where: { landlordId: u.id, archivedAt: null } }),
   ]) : null;
+  const appOn = me.superAdmin && u.role === "manager" && (await authenticatorOn(u.id));
   const provider = u.role === "provider";
   const deleted = !!u.email?.endsWith("@deleted.casavillaproperties.com");
   const blockers = me.superAdmin && u.id !== me.id && !deleted ? await deletionBlockers(u, true) : [];
@@ -126,6 +129,17 @@ export default async function Person({ params }: { params: Promise<{ id: string 
                 <p className="text-xs text-stone-500">{u.superAdmin ? "They will lose the super admin powers." : "They will be able to manage office accounts, approve landlords, change commission and waive charges. Two super admins must both approve this. Yours is the first."}</p>
                 <Signature />
                 <Submit className="btn-outline btn-sm">{u.superAdmin ? "Make ordinary staff" : "Approve (1 of 2)"}</Submit>
+              </form>
+            </details>
+          )}
+          {appOn && (
+            <details className="card text-sm">
+              <summary className="cursor-pointer font-semibold text-brand-950">Turn off their authenticator app</summary>
+              <form action={resetAuthenticator} className="mt-3 space-y-2">
+                <input type="hidden" name="id" value={u.id} />
+                <p className="text-xs text-stone-500">For when they have lost their phone and their backup codes. Check it is really them first: afterwards their password alone opens the account.</p>
+                <Signature reasonHint="e.g. lost phone, spoke to them in person" />
+                <Submit className="btn-outline btn-sm">Turn off</Submit>
               </form>
             </details>
           )}

@@ -10,17 +10,18 @@ import { endOtherSessions, homeFor, startSession } from "@/lib/auth";
 import { afterSignIn } from "@/lib/open-notification";
 import { clientIp } from "@/lib/client-ip";
 import { normalizePhone, isEmail, isUgPhone } from "@/lib/format";
-import { notifyManagers } from "@/lib/notify";
+import { notify, notifyManagers } from "@/lib/notify";
 import { CONNECT_COOKIE, LAST_COOKIE, lastCookie, NEW_COOKIE, readPerson } from "@/lib/google";
 import { connectGoogle } from "@/lib/google-account";
 import { emailKey } from "@/lib/email-key";
 import { userByEmail } from "@/lib/user-email";
 import { isUniqueViolation } from "@/lib/validate";
 import { audit } from "@/lib/audit";
-import { noteSignIn } from "@/lib/sign-ins";
+import { authenticatorOn, checkAuthenticator } from "@/lib/totp";
+import { noteSignIn, type SignInMethod } from "@/lib/sign-ins";
 import { requestLink } from "@/lib/links";
-import { codeMode, officeCodeOn } from "@/lib/mail";
-import { checkCode, codeWaiting, issueCode, maskEmail, maskPhone, phoneTicket, readTicket } from "@/lib/otp";
+import { codeMode } from "@/lib/mail";
+import { checkCode, issueCode, maskEmail, maskPhone, phoneTicket, readTicket } from "@/lib/otp";
 import { allow, clearFailures, lockedFor, noteFailure } from "@/lib/throttle";
 
 /** Sign-up and reset forms move to a "verify" step once a code has been sent. */
@@ -42,24 +43,23 @@ async function finishConnecting(u: User, how: string) {
 }
 
 /**
- * Office accounts can see everyone's money and records, so after the password they also type a code from their email.
- * The password is checked again with the code. Returns what to show next, or null once the code is right.
+ * An office account with an authenticator app also types its code. The password is checked again with the code.
+ * Returns what to show next, or how they proved it.
  */
-async function officeCode(u: User, prev: CodeState, fd: FormData): Promise<CodeState | null> {
-  const keep = prev?.step === "verify" ? prev : undefined;
-  const code = String(fd.get("code") || ""), resend = fd.get("intent") === "resend";
-  if (keep && code && !resend) {
-    const ok = await checkCode(u.email!, "signin", code);
-    if (!ok.ok) await noteSignIn({ userId: u.id, event: "wrong_code" });
-    return ok.ok ? null : { ...keep, error: ok.error };
+async function appCode(u: User, prev: CodeState, fd: FormData): Promise<CodeState | "authenticator" | "backup"> {
+  const ask = { step: "verify", channel: "app" } as const, code = String(fd.get("code") || "").trim(), key = `totp:${u.id}`;
+  if (prev?.step !== "verify" || !code) return ask;
+  const wait = lockedFor(key, 5);
+  if (wait) return { ...ask, error: `Too many wrong codes. Try again in ${wait} minute${wait === 1 ? "" : "s"}.` };
+  const how = await checkAuthenticator(u.id, code);
+  if (!how) {
+    noteFailure(key);
+    await noteSignIn({ userId: u.id, event: "wrong_code" });
+    return { ...ask, error: "That code didn't work. Wait for the next one and try again." };
   }
-  const sentTo = maskEmail(u.email!);
-  // They went back and signed in again: the code in their inbox still works.
-  const waiting = resend ? null : await codeWaiting(u.email!, "signin");
-  if (waiting && codeMode() === "live") return { step: "verify", sentTo, channel: "email", sentAt: waiting.getTime() };
-  const r = await issueCode(u.email!, "signin", u.id);
-  if (!r.ok) return { ...keep, error: r.error };
-  return { step: "verify", sentTo, channel: r.channel, testCode: r.testCode, sentAt: Date.now() };
+  clearFailures(key);
+  if (how === "backup") await notify(u.id, "A backup code was used to sign in to your account. If it wasn't you, change your password now.", "/profile?open=password");
+  return how;
 }
 
 export async function login(prev: CodeState, fd: FormData): Promise<CodeState> {
@@ -95,13 +95,15 @@ export async function login(prev: CodeState, fd: FormData): Promise<CodeState> {
   if (u.status === "suspended" || u.role === "caretaker") await noteSignIn({ userId: u.id, event: "refused", method: "password" });
   if (u.status === "suspended") return { error: "This account is suspended. Contact CasaVilla." };
   if (u.role === "caretaker") return { error: "Caretaker accounts are no longer used. Contact the CasaVilla office." };
-  if (u.role === "manager" && officeCodeOn()) {
-    const next = await officeCode(u, prev, fd);
-    if (next) return next;
+  let how: SignInMethod = "password";
+  if (u.role === "manager" && (await authenticatorOn(u.id))) {
+    const r = await appCode(u, prev, fd);
+    if (typeof r !== "string") return r;
+    how = r;
   }
   // Only from the form that says so.
   if (fd.get("connect") === "1") await finishConnecting(u, "signed in with their password");
-  await startSession(u, fd.get("remember") === "on", "password");
+  await startSession(u, fd.get("remember") === "on", how);
   (await cookies()).set(LAST_COOKIE, "email", lastCookie);
   // Tenants land on the marketplace (their rent and lease are one tap away at the top).
   redirect((await afterSignIn(fd.get("next"), u.id)) || (u.role === "tenant" ? "/" : homeFor(u.role)));
@@ -221,6 +223,8 @@ export async function resetPassword(prev: CodeState, fd: FormData): Promise<Code
   clearFailures(email);
   await finishConnecting(u, "confirmed their email with a code");
   (await cookies()).set(LAST_COOKIE, "email", lastCookie);
+  // An emailed code doesn't stand in for the authenticator app.
+  if (u.role === "manager" && (await authenticatorOn(u.id))) redirect("/login?reset=1");
   await startSession(u, true, "reset");
   redirect(homeFor(u.role));
 }

@@ -1,4 +1,4 @@
-import { BadgeCheck, BellRing, Send, Clock, KeyRound, MonitorSmartphone, LogIn, LogOut, MapPin, MessageCircle, Trash2 } from "lucide-react";
+import { BadgeCheck, BellRing, Send, Clock, KeyRound, MonitorSmartphone, LogIn, LogOut, MapPin, MessageCircle, ShieldCheck, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { grouped, menuFor, roleLabel } from "@/lib/nav";
@@ -12,6 +12,9 @@ import { ThemeChoice } from "@/components/ThemeChoice";
 import { pushPublicKey } from "@/lib/push";
 import { GoogleButton, PhoneCheck } from "@/components/AuthForms";
 import { disconnectGoogle } from "@/app/account-actions";
+import { turnOffAuthenticator } from "@/app/authenticator-actions";
+import { AuthenticatorSetup } from "@/components/Authenticator";
+import { authenticatorOn } from "@/lib/totp";
 import { googleOn } from "@/lib/google";
 import { messagingConfigured, otpMode } from "@/lib/messaging";
 import { PortalShell } from "@/components/PortalShell";
@@ -31,6 +34,7 @@ export default async function Profile() {
   const items = menuFor(u).slice(1);
   const canTelegram = telegramFor(u) && telegramConfigured();
   const telegramOn = canTelegram && !!(await db.telegramLink.findUnique({ where: { userId: u.id }, select: { chatId: true } }))?.chatId;
+  const appOn = u.role === "manager" && (await authenticatorOn(u.id));
   const myPlace = await trailFor(u.locationId);
   return (
     <PortalShell user={u}>
@@ -132,6 +136,18 @@ export default async function Profile() {
             <Submit className="btn-primary btn-sm">Change password</Submit>
           </form>
         </SettingRow>
+        {u.role === "manager" && (
+          <SettingRow id="authenticator" icon={<ShieldCheck className="h-[18px] w-[18px]" />} title="Authenticator app" detail={appOn ? "On" : "Off (optional)"}>
+            {appOn ? (
+              <form action={turnOffAuthenticator} className="space-y-2 border-t border-stone-100 px-4 pb-4 pt-3">
+                <p className="text-sm text-stone-600">You type a code from the app each time you sign in. New phone? Turn it off here, then set it up again.</p>
+                <input name="password" type="password" autoComplete="current-password" required placeholder="Your CasaVilla password" aria-label="Your CasaVilla password" className="input" />
+                <input name="code" required autoComplete="one-time-code" maxLength={20} placeholder="Code from the app, or a backup code" aria-label="Code from the app, or a backup code" className="input" />
+                <Submit className="btn-outline btn-sm text-maroon-600">Turn it off</Submit>
+              </form>
+            ) : <AuthenticatorSetup />}
+          </SettingRow>
+        )}
         {googleOn() && u.role !== "manager" && (
           <SettingRow id="google" icon={<LogIn className="h-[18px] w-[18px]" />} title="Sign in with Google" detail={u.googleId ? "Connected" : "Not connected"}>
             <div className="space-y-3 border-t border-stone-100 px-4 pb-4 pt-3">

@@ -16,7 +16,7 @@ export const metadata = { title: "Access review" };
 export default async function AccessReview() {
   await requireSuperAdmin();
   const [staff, done, last] = await Promise.all([
-    db.user.findMany({ where: { role: "manager" }, orderBy: [{ status: "asc" }, { superAdmin: "desc" }, { name: "asc" }] }),
+    db.user.findMany({ where: { role: "manager" }, include: { authenticator: { select: { onAt: true } } }, orderBy: [{ status: "asc" }, { superAdmin: "desc" }, { name: "asc" }] }),
     accessReviewThisMonth(),
     db.auditLog.findFirst({ where: { action: "access.reviewed" }, orderBy: { seq: "desc" } }),
   ]);
@@ -34,7 +34,7 @@ export default async function AccessReview() {
                 <td data-label="Level">{u.superAdmin ? "Super admin" : "Office staff"}</td>
                 <td data-label="Status"><Badge>{u.status}</Badge></td>
                 <td data-label="Last sign-in" className={u.status === "active" && stale(u.lastLoginAt) ? "font-semibold text-maroon-600" : ""}>{u.lastLoginAt ? fmtDateTime(u.lastLoginAt) : "Not since this was added"}</td>
-                <td data-label="Set up" className="text-xs">{u.mustChangePassword ? "Temporary password" : u.rulesAcceptedAt ? `Rules accepted ${fmtDate(u.rulesAcceptedAt)}` : "Rules not accepted yet"}</td>
+                <td data-label="Set up" className="text-xs">{u.mustChangePassword ? "Temporary password" : u.rulesAcceptedAt ? `Rules accepted ${fmtDate(u.rulesAcceptedAt)}` : "Rules not accepted yet"}<div className="text-stone-500">Authenticator app {u.authenticator?.onAt ? "on" : "off"}</div></td>
                 <td data-label=""><Link href={`/manager/people/${u.id}`} className="btn-ghost btn-sm">Open</Link></td>
               </tr>
             ))}

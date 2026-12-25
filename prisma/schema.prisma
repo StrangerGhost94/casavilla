@@ -67,6 +67,7 @@ model User {
   viewingsHosted     Viewing[]             @relation("ViewingHost")
   audits             AuditLog[]
   signIns            SignIn[]
+  authenticator      Authenticator?
   linkRequests       TenantLink[]          @relation("LinkTenant")
   linkInvites        TenantLink[]          @relation("LinkLandlord")
   serviceAreas       ProviderArea[]
@@ -594,6 +595,23 @@ model TenantLink {
 }
 
 /// Who did what, for accountability and dispute resolution.
+/// An authenticator app on an office account. Its own table so it is never written to the audit trail or sent with a user.
+model Authenticator {
+  userId    Int       @id @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Encrypted (lib/totp.ts).
+  secret    String
+  /// Empty while it is being set up.
+  onAt      DateTime? @map("on_at")
+  /// The 30-second step of the last code used, so no code works twice.
+  lastStep  Int       @default(0) @map("last_step")
+  /// Unused backup codes, hashed.
+  backup    String[]  @default([])
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@map("authenticators")
+}
+
 /// The sign-in trail. Apart from the audit trail because it holds network addresses: cleared after a year.
 model SignIn {
   id        Int      @id @default(autoincrement())

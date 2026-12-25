@@ -12,7 +12,7 @@ const norm = (t: string) => (isEmail(t) ? t.trim().toLowerCase() : normalizePhon
 /** "grace@example.com" → "g•••@example.com". */
 export const maskEmail = (e: string) => e.trim().toLowerCase().replace(/^(.).*(@.*)$/, "$1•••$2");
 
-export type Purpose = "signup" | "reset" | "signin";
+export type Purpose = "signup" | "reset";
 const TTL_MIN = 10, MAX_TRIES = 5, COOLDOWN_S = 45, PER_10MIN = 3, PER_DAY = 10;
 const secret = authSecret;
 const hash = (phone: string, purpose: Purpose, code: string) => createHmac("sha256", secret()).update(`${phone}|${purpose}|${code}`).digest("hex");
@@ -39,7 +39,7 @@ export async function issueCode(rawPhone: string, purpose: Purpose, userId?: num
   const row = await db.phoneCode.create({ data: { phone, purpose, codeHash: hash(phone, purpose, code), expiresAt: new Date(now + TTL_MIN * 60000) } });
   if (isEmail(phone)) {
     if (codeMode() === "test") return { ok: true, channel: "email", testCode: code };
-    const r = await sendEmailNow({ to: phone, subject: `${code} is your CasaVilla code`, html: emailHtml({ title: "Your CasaVilla code", lines: [`Your code is ${code}`, ...(purpose === "signin" ? ["Someone signed in to CasaVilla with your password. If it wasn't you, don't share this code, and change your password now."] : []), "It expires in 10 minutes. Never share it with anyone, even CasaVilla staff.", "If you didn't ask for this code, you can ignore this email."] }) });
+    const r = await sendEmailNow({ to: phone, subject: `${code} is your CasaVilla code`, html: emailHtml({ title: "Your CasaVilla code", lines: [`Your code is ${code}`, "It expires in 10 minutes. Never share it with anyone, even CasaVilla staff.", "If you didn't ask for this code, you can ignore this email."] }) });
     // A code that never left doesn't count towards the limits, so they can try again straight away.
     if (!r.ok) { await db.phoneCode.deleteMany({ where: { id: row.id } }); console.error("code email failed", r.error); return { ok: false, error: "We couldn't send the code just now. Check the email address and try again in a minute." }; }
     return { ok: true, channel: "email" };
@@ -47,12 +47,6 @@ export async function issueCode(rawPhone: string, purpose: Purpose, userId?: num
   const sent = await sendCode(phone, code, userId);
   if (!sent.ok) return { ok: false, error: "We couldn't send the code just now. Check the number and try again in a minute." };
   return { ok: true, channel: sent.channel, ...(otpMode() === "test" ? { testCode: code } : {}) };
-}
-
-/** Is there a code already in their inbox that still works? */
-export async function codeWaiting(to: string, purpose: Purpose): Promise<Date | null> {
-  const c = await db.phoneCode.findFirst({ where: { phone: norm(to), purpose, consumedAt: null, expiresAt: { gt: new Date() }, attempts: { lt: MAX_TRIES } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
-  return c?.createdAt ?? null;
 }
 
 /** Checks a code and uses it up. Five wrong tries and the code stops working. */

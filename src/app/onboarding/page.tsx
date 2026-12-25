@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getUser, homeFor } from "@/lib/auth";
 import { OFFICE_RULES } from "@/lib/office-rules";
+import { IdleWatch } from "@/components/IdleWatch";
 import { Logo } from "@/components/ui";
 import { Submit } from "@/components/client";
 import { completeOnboarding } from "@/app/control-actions";
@@ -15,6 +16,7 @@ export default async function Onboarding() {
   if (u.role !== "manager" || (!u.mustChangePassword && u.rulesAcceptedAt)) redirect(homeFor(u.role));
   return (
     <main className="md:py-12">
+      <IdleWatch />
       <div className="mx-auto max-w-md px-6 pb-10 pt-[calc(env(safe-area-inset-top)+2rem)] md:rounded-3xl md:bg-white md:px-8 md:pt-8 md:shadow-float">
         <Logo size="md" />
         <h1 className="mt-6 text-[1.6rem] font-bold text-brand-950">Welcome, {u.name.split(" ")[0]}</h1>

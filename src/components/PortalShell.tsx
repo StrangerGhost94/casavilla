@@ -13,6 +13,7 @@ import { Avatar, Logo } from "./ui";
 import { BottomNav, MobileTitle, NavLinks } from "./NavLinks";
 import { InstallPrompt } from "./InstallApp";
 import { NotificationBell } from "./Notifications";
+import { IdleWatch } from "./IdleWatch";
 import { UnreadWatch } from "./Unread";
 import { efrisProblems, missingCount } from "@/lib/efris";
 
@@ -98,6 +99,7 @@ export async function PortalShell({ user, children }: { user: User; children: Re
       </div>
       <BottomNav tabs={tabs[user.role as ActiveRole]} />
       {(office || user.role === "tenant" || user.role === "landlord") && <CommandPalette role={user.role as "manager" | "tenant" | "landlord"} superAdmin={user.superAdmin} />}
+      {office && <IdleWatch />}
       <UnreadWatch userId={user.id} />
       <InstallPrompt />
       <PullToRefresh />

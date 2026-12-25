@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isIdle, SEEN_COOKIE } from "@/lib/idle";
 import { SESSION_COOKIE, verifySession } from "@/lib/session";
 
 const areas = ["tenant", "landlord", "provider", "manager", "agent"] as const;
@@ -10,13 +11,19 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(`https://${host.slice(4)}${req.nextUrl.pathname}${req.nextUrl.search}`, 308);
   }
   const area = req.nextUrl.pathname.split("/")[1];
+  const s = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
+  // An office account nobody has used for a while: signed out, and back to the same page after signing in.
+  if (s && (await isIdle(s, req.cookies.get(SEEN_COOKIE)?.value))) {
+    const res = area === "manager" ? NextResponse.redirect(new URL(`/login?idle=1&next=${encodeURIComponent(req.nextUrl.pathname + req.nextUrl.search)}`, req.url)) : NextResponse.next();
+    res.cookies.delete(SESSION_COOKIE);
+    return res;
+  }
   if (!(areas as readonly string[]).includes(area)) {
     // Public pages: tell the service worker not to keep a public copy when someone is signed in.
     const res = NextResponse.next();
     if (req.cookies.get(SESSION_COOKIE)) res.headers.set("x-cv-signed-in", "1");
     return res;
   }
-  const s = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!s) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(req.nextUrl.pathname)}`, req.url));
   if (s.role !== area) return NextResponse.redirect(new URL(`/${s.role}`, req.url));
   // Signed-in screens: the service worker keeps a tenant's or landlord's own screens for offline use, and wipes

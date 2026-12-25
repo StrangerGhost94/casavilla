@@ -3,12 +3,15 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, type Role, type User } from "@/db";
 import { noteSignIn, type SignInMethod } from "./sign-ins";
+import { isIdle, SEEN_COOKIE } from "./idle";
 import { SESSION_COOKIE, signSession, verifySession } from "./session";
 
 export async function getUser(): Promise<User | null> {
   const store = await cookies();
   const s = await verifySession(store.get(SESSION_COOKIE)?.value);
   if (!s) return null;
+  // Office accounts left unused are signed out (the page does it on time; this holds even if the app was closed).
+  if (await isIdle(s, store.get(SEEN_COOKIE)?.value)) return null;
   const u = await db.user.findUnique({ where: { id: s.uid } });
   // Caretaker accounts were retired: the CasaVilla office does the on-site work, so they can no longer sign in.
   if (!u || u.status === "suspended" || u.role === "caretaker") return null;

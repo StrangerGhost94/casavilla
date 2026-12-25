@@ -11,7 +11,7 @@ export const systemScope = new AsyncLocalStorage<true>();
 
 const WRITES = new Set(["create", "update", "upsert", "delete", "createMany", "createManyAndReturn", "updateMany", "updateManyAndReturn", "deleteMany"]);
 // Logs, caches and outboxes: their changes aren't decisions anyone makes.
-const SKIP = new Set(["AuditLog", "SignIn", "Notification", "PushSubscription", "TelegramLink", "FileVariant", "Marker", "MessageOutbox", "EmailOutbox", "PhoneCode", "Location", "LocationAlias", "LocationDataset", "AppError", "FxRate"]);
+const SKIP = new Set(["AuditLog", "SignIn", "Authenticator", "Notification", "PushSubscription", "TelegramLink", "FileVariant", "Marker", "MessageOutbox", "EmailOutbox", "PhoneCode", "Location", "LocationAlias", "LocationDataset", "AppError", "FxRate"]);
 const IGNORE_FIELDS = new Set(["updatedAt", "createdAt", "lastLoginAt", "sessionsValidFrom"]);
 const ENTITY: Record<string, string> = { SaleListing: "sale" };
 

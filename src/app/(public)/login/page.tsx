@@ -3,6 +3,7 @@ import { LoginForm } from "@/components/AuthForms";
 import { Logo } from "@/components/ui";
 import { redirect } from "next/navigation";
 import { getUser, homeFor } from "@/lib/auth";
+import { IDLE_MINUTES } from "@/lib/idle-minutes";
 import { cookies } from "next/headers";
 import { CONNECT_COOKIE, GOOGLE_ERRORS, googleOn, LAST_COOKIE, readPerson } from "@/lib/google";
 import { afterSignIn } from "@/lib/open-notification";
@@ -12,8 +13,8 @@ const BLUR = "data:image/webp;base64,UklGRugAAABXRUJQVlA4INwAAADwBgCdASoUACQAPu1
 
 export const metadata = { title: "Sign in", robots: { index: false, follow: true } };
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; google?: string }> }) {
-  const { next, google } = await searchParams;
+export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; google?: string; idle?: string; reset?: string }> }) {
+  const { next, google, idle, reset } = await searchParams;
   // Already signed in (e.g. the installed app kept them signed in): go where they were heading.
   const me = await getUser();
   if (me) redirect((await afterSignIn(next, me.id)) || homeFor(me.role));
@@ -35,7 +36,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         </div>
         <div className="relative -mt-8 rounded-t-[2rem] bg-cream px-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-8 md:bg-white md:px-8">
           <h1 className="mb-5 text-[1.6rem] font-bold text-brand-950">Sign in</h1>
-          <LoginForm next={next} google={googleOn()} problem={google && Object.hasOwn(GOOGLE_ERRORS, google) ? GOOGLE_ERRORS[google === "connect" && !connect ? "failed" : google] : undefined} connectEmail={connect?.email} last={jar.get(LAST_COOKIE)?.value} />
+          <LoginForm notice={idle ? `You were signed out because the app wasn't used for ${IDLE_MINUTES} minutes. Sign in to carry on.` : reset ? "Your password is changed. Sign in with the new one." : undefined} next={next} google={googleOn()} problem={google && Object.hasOwn(GOOGLE_ERRORS, google) ? GOOGLE_ERRORS[google === "connect" && !connect ? "failed" : google] : undefined} connectEmail={connect?.email} last={jar.get(LAST_COOKIE)?.value} />
         </div>
       </div>
     </main>

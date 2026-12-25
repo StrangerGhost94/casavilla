@@ -7,7 +7,8 @@ import { runChecks } from "@/lib/integrity";
 import { METRICS, vitalsSummary } from "@/lib/vitals";
 import { recentErrors } from "@/lib/app-errors";
 import { provider } from "@/lib/momo";
-import { mailConfigured, officeCodeOn } from "@/lib/mail";
+import { IDLE_MINUTES } from "@/lib/idle-minutes";
+import { mailConfigured } from "@/lib/mail";
 import { reminderCap, remindersSentToday } from "@/lib/rent-reminders";
 import { PageHeader, SectionTitle } from "@/components/ui";
 import { ConfirmSubmit, Submit } from "@/components/client";
@@ -30,6 +31,7 @@ export default async function SystemHealth() {
   ]);
   const ds = await db.locationDataset.findFirst();
   const problems = checks.filter((c) => c.count > 0);
+  const [office, withApp] = await Promise.all([db.user.count({ where: { role: "manager", status: "active" } }), db.authenticator.count({ where: { onAt: { not: null }, user: { status: "active" } } })]);
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="System health" subtitle="Automatic checks that every balance, unit and job agrees with its records." />
@@ -76,8 +78,8 @@ export default async function SystemHealth() {
         {[
           { ok: provider === "flutterwave", title: "Mobile Money", good: "Live: real money through Flutterwave.", bad: "TEST MODE: no money moves and anyone signed in can approve their own payment. Set PAYMENT_PROVIDER=flutterwave before real tenants use it." },
           { ok: mailConfigured(), title: "Email (codes and receipts)", good: "Live: sign-up and password codes and receipts are sent by email.", bad: "Off: no codes or receipts are emailed, email addresses aren't checked at sign-up and “Forgot password” can't work. Set RESEND_API_KEY and MAIL_FROM." },
-          { ok: mailConfigured(), title: "Rent reminders by email", good: `On: ${emailed} of up to ${reminderCap()} sent today. They stop there so sign-in codes and receipts still go out.`, bad: "Off until email is live. Reminders show in the app only." },
-          { ok: officeCodeOn(), title: "Office sign-in code", good: "On: office accounts type a code from their email each time they sign in.", bad: "Off: a password alone opens an office account. It turns on when email is live and OFFICE_SIGNIN_CODE isn't set to off." },
+          { ok: mailConfigured(), title: "Rent reminders by email", good: `On: ${emailed} of up to ${reminderCap()} sent today. They stop there so sign-up codes and receipts still go out.`, bad: "Off until email is live. Reminders show in the app only." },
+          { ok: true, title: "Office sign-in", good: `Office accounts sign out by themselves after ${IDLE_MINUTES} minutes unused. ${withApp} of ${office} also use an authenticator app (optional, in Profile).`, bad: "" },
           { ok: !!process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 32, title: "Sign-in secret", good: "Set.", bad: "AUTH_SECRET is missing or short. Set a long random value." },
           { ok: !!process.env.FLW_WEBHOOK_HASH || provider !== "flutterwave", title: "Payment confirmations", good: "Protected by the webhook secret.", bad: "FLW_WEBHOOK_HASH is missing, so Flutterwave can't confirm payments." },
         ].map((c) => (

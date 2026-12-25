@@ -5,6 +5,7 @@ import { tabs } from "@/lib/nav";
 import { Avatar, Logo } from "./ui";
 import { BottomNav } from "./NavLinks";
 import { HeaderBack } from "./Back";
+import { IdleWatch } from "./IdleWatch";
 import { NotificationBell } from "./Notifications";
 
 export async function PublicHeader() {
@@ -41,6 +42,7 @@ export async function PublicHeader() {
           </div>
         </div>
       </header>
+      {u?.role === "manager" && <IdleWatch />}
       <BottomNav tabs={tabs[u && u.role !== "caretaker" ? u.role : "guest"]} />
     </>
   );

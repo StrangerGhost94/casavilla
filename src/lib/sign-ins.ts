@@ -5,18 +5,19 @@ import { db } from "@/db";
 import { clientIp } from "./client-ip";
 import { kampalaStart } from "./format";
 import { maskEmail, maskPhone } from "./otp";
+import { IDLE_MINUTES } from "./idle-minutes";
 import { deviceName } from "./device";
 
 export type SignInEvent = "in" | "out" | "wrong_password" | "wrong_code" | "locked" | "refused";
-export type SignInMethod = "password" | "google" | "signup" | "reset";
+export type SignInMethod = "password" | "google" | "signup" | "reset" | "authenticator" | "backup" | "idle";
 /** Cleared after this long (the privacy policy says so too). */
 export const SIGN_INS_KEPT_DAYS = 365;
 
 export const EVENT_LABEL: Record<SignInEvent, string> = {
-  in: "Signed in", out: "Signed out", wrong_password: "Wrong password", wrong_code: "Wrong office code", locked: "Wrong password, now locked for 15 minutes", refused: "Refused",
+  in: "Signed in", out: "Signed out", wrong_password: "Wrong password", wrong_code: "Wrong authenticator code", locked: "Wrong password, now locked for 15 minutes", refused: "Refused",
 };
 export const METHOD_LABEL: Record<string, string> = {
-  password: "with password", google: "with Google", signup: "for the first time (new account)", reset: "after a new password by email code", before: "before this record began",
+  password: "with password", google: "with Google", signup: "for the first time (new account)", reset: "after a new password by email code", authenticator: "with password and authenticator app", backup: "with password and a backup code", idle: `automatically, after ${IDLE_MINUTES} minutes unused`, before: "before this record began",
 };
 export const FAILED: SignInEvent[] = ["wrong_password", "wrong_code", "locked", "refused"];
 
