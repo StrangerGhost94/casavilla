@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OWN_PHOTOS } from "@/lib/card-photos";
 import { AlertButton } from "@/components/AlertButton";
 import { ArrowDownUp, Check, FileCheck2, MapPin, MessageCircle, Search, ShieldCheck, X } from "lucide-react";
 import { db } from "@/db";
@@ -28,7 +29,7 @@ export default async function ForSale({ searchParams }: { searchParams: Promise<
   const area = await trailFor(sp.in);
   const { where, orderBy, kind, max, q } = await saleQuery(area.length > 1 ? sp : { ...sp, in: undefined });
   const [rows, found, counts] = await Promise.all([
-    db.saleListing.findMany({ where, orderBy, take: PAGE, include: { _count: { select: { photos: true } } } }),
+    db.saleListing.findMany({ where, orderBy, take: PAGE, include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } } }),
     db.saleListing.count({ where }),
     db.saleListing.groupBy({ by: ["kind"], _count: true, where: { status: { in: ["active", "under_offer"] } } }),
   ]);

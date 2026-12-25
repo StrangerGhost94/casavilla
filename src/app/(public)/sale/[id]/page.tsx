@@ -1,4 +1,5 @@
 import { OFFICE } from "@/lib/social";
+import { OWN_PHOTOS } from "@/lib/card-photos";
 import type { Metadata } from "next";
 import { abs, areaHref, areaOf, breadcrumbLd, idFrom, listingLd, saleHref } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
@@ -56,7 +57,7 @@ export default async function SaleListingPage({ params, searchParams }: { params
   const area = [...trail].reverse().find((c) => ["subcounty", "county", "district"].includes(c.level));
   const similar = await db.saleListing.findMany({
     where: { id: { not: l.id }, status: { in: ["active", "under_offer"] }, kind: l.kind, ...(area ? { place: { path: { contains: `/${area.id}/` } } } : {}) },
-    orderBy: { publishedAt: "desc" }, take: 3, include: { _count: { select: { photos: true } } },
+    orderBy: { publishedAt: "desc" }, take: 3, include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } },
   });
   const facts: [React.ReactNode, string, string][] = [
     [<Ruler key="r" className="h-5 w-5 text-brand-700" />, "Size", size || "—"],

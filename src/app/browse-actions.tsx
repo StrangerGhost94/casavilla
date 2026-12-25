@@ -1,5 +1,6 @@
 "use server";
 import { db } from "@/db";
+import { OWN_PHOTOS } from "@/lib/card-photos";
 import { listedUnits } from "@/lib/queries";
 import { homesFilter, PAGE, saleQuery } from "@/lib/browse";
 import { PropertyCard } from "@/components/PropertyCard";
@@ -20,6 +21,6 @@ export async function moreHomes(sp: SP, page: number) {
 export async function moreSale(sp: SP, page: number) {
   const { where, orderBy } = await saleQuery(clean(sp));
   const p = Math.max(1, Math.min(50, Math.floor(page)));
-  const rows = await db.saleListing.findMany({ where, orderBy, skip: p * PAGE, take: PAGE, include: { _count: { select: { photos: true } } } });
+  const rows = await db.saleListing.findMany({ where, orderBy, skip: p * PAGE, take: PAGE, include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } } });
   return { items: rows.map((l) => <SaleCard key={l.id} l={l} />), done: rows.length < PAGE };
 }

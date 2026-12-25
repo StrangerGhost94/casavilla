@@ -70,7 +70,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
-          <PhotoMosaic photos={p.photos.map((ph, i) => ({ id: ph.id, fileId: ph.fileId, label: `${p.title} — drawing ${i + 1}` }))} alt={p.title}
+          <PhotoMosaic still photos={p.photos.map((ph, i) => ({ id: ph.id, fileId: ph.fileId, label: `${p.title} — drawing ${i + 1}` }))} alt={p.title}
             overlay={<PhotoButtons back="/build/plans" backLabel="Back to house plans" share={shareLink(`${p.title} — house plan by CasaVilla`, path)} />} />
           <div className="relative -mt-6 rounded-t-3xl bg-cream px-4 pt-5 md:mt-0 md:bg-transparent md:px-0">
             <nav aria-label="Breadcrumb" className="text-xs text-stone-500"><Link href="/build" className="hover:underline">Build</Link> › <Link href="/build/plans" className="hover:underline">House plans</Link></nav>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OWN_PHOTOS, SHARED_PHOTOS } from "@/lib/card-photos";
 import { BadgeCheck, BedDouble, Building2, ChevronRight, HardHat, KeyRound, LayoutDashboard, ShoppingBag, Trees, Wallet, Wrench } from "lucide-react";
 import { db, SERVICE_CATEGORIES, type User } from "@/db";
 import { getUser, homeFor } from "@/lib/auth";
@@ -85,14 +86,14 @@ async function market(area: string | undefined) {
   const where = area ? await areaMatch(area) : null;
   const forSale = (kinds: string[]) => db.saleListing.findMany({
     where: { status: { in: ["active", "under_offer"] }, kind: { in: kinds }, ...(where ? { OR: where } : {}) },
-    orderBy: [{ status: "asc" }, { publishedAt: "desc" }], take: 10, include: { _count: { select: { photos: true } } },
+    orderBy: [{ status: "asc" }, { publishedAt: "desc" }], take: 10, include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } },
   });
   const liveLandlord = { archivedAt: null, landlord: { status: "active" as const } };
   return Promise.all([
     listedUnits({ limit: 10, q: area, withLet: true }),
     db.unit.findMany({
       where: { mode: "short", listed: true, nightlyRate: { not: null }, property: { archivedAt: null, landlord: { status: "active" }, ...(where ? { OR: where } : {}) } },
-      include: { property: { select: { name: true, location: true, photoId: true, verifiedAt: true } } }, orderBy: { createdAt: "desc" }, take: 10,
+      include: { photos: OWN_PHOTOS, property: { select: { name: true, location: true, photoId: true, verifiedAt: true, photos: SHARED_PHOTOS } } }, orderBy: { createdAt: "desc" }, take: 10,
     }),
     forSale(["land", "farm"]),
     forSale(["house", "apartment", "commercial"]),

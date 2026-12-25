@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { PhotoStrip } from "./MovingPhotos";
 import { PhotoAlbum, PhotoZoom } from "./PhotoViewer";
 import { fileSrcSet, fileUrl } from "@/lib/file-url";
 import { Photo } from "./ui";
@@ -50,11 +51,13 @@ export async function ListingPhotos({ propertyId, unitId, coverId, alt, overlay 
 
 /**
  * A listing's hero: on phones a full-width swipe strip with a photo counter, on wider screens a mosaic
- * (one big photo and up to four small). Every photo opens full screen. No photos: the placeholder.
+ * (one big photo and up to four small). The big photo moves on by itself, on wide screens through the ones the
+ * mosaic has no room for; `still` keeps drawings in place. Every photo opens full screen. No photos: the placeholder.
  */
-export function PhotoMosaic({ photos: list, alt, overlay }: { photos: MosaicPhoto[]; alt: string; overlay?: React.ReactNode }) {
+export function PhotoMosaic({ photos: list, alt, overlay, still = false }: { photos: MosaicPhoto[]; alt: string; overlay?: React.ReactNode; still?: boolean }) {
   if (!list.length) return <div className="relative"><Photo id={null} alt={alt} className="h-72 w-full md:h-96 md:rounded-3xl" />{overlay}</div>;
   const shown = list.length >= 5 ? 5 : list.length >= 3 ? 3 : 1;
+  const big = list.map((p, i) => ({ p, i })).filter(({ i }) => i === 0 || i >= shown);
   const img = (p: MosaicPhoto, sizes: string, eager: boolean) => (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={fileUrl(p.fileId, 1024)} srcSet={fileSrcSet(p.fileId, [320, 640, 1024, 1600])} sizes={sizes} alt={p.label} loading={eager ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover transition duration-300 hover:scale-[1.02]" />
@@ -63,22 +66,29 @@ export function PhotoMosaic({ photos: list, alt, overlay }: { photos: MosaicPhot
     <PhotoAlbum photos={list.map((p) => ({ src: fileUrl(p.fileId, 1600), alt: p.label }))}>
     <div className="relative">
       {/* Phones: swipe */}
-      <div className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:hidden">
+      <PhotoStrip count={list.length} still={still} className="md:hidden">
         {list.map((p, i) => (
           <PhotoZoom key={p.id || i} index={i} src={fileUrl(p.fileId, 1600)} alt={p.label} className="relative h-72 w-full shrink-0 snap-center overflow-hidden bg-stone-200">
             {img(p, "100vw", i === 0)}
             {list.length > 1 && <span className="absolute bottom-9 right-3 rounded-full bg-black/55 px-2 py-0.5 text-[12px] font-semibold text-white">{i + 1} / {list.length}</span>}
           </PhotoZoom>
         ))}
-      </div>
+      </PhotoStrip>
       {/* Wider screens: mosaic */}
       <div className={`hidden gap-2 overflow-hidden rounded-3xl md:grid ${shown === 5 ? "h-[26rem] grid-cols-4 grid-rows-2" : shown === 3 ? "h-[24rem] grid-cols-3 grid-rows-2" : "h-96 grid-cols-1"}`}>
-        {list.slice(0, shown).map((p, i) => (
-          <PhotoZoom key={p.id || i} index={i} src={fileUrl(p.fileId, 1600)} alt={p.label} className={`relative overflow-hidden bg-stone-200 ${i === 0 && shown > 1 ? "col-span-2 row-span-2" : ""}`}>
-            {img(p, i === 0 ? "(min-width: 1024px) 50vw, 66vw" : "25vw", true)}
+        <PhotoStrip count={big.length} still={still} className={`min-w-0 ${shown > 1 ? "col-span-2 row-span-2" : ""}`}>
+          {big.map(({ p, i }) => (
+            <PhotoZoom key={p.id || i} index={i} src={fileUrl(p.fileId, 1600)} alt={p.label} className="relative h-full w-full shrink-0 snap-center overflow-hidden bg-stone-200">
+              {img(p, "(min-width: 1024px) 50vw, 66vw", i === 0)}
+            </PhotoZoom>
+          ))}
+        </PhotoStrip>
+        {list.slice(1, shown).map((p, n) => { const i = n + 1; return (
+          <PhotoZoom key={p.id || i} index={i} src={fileUrl(p.fileId, 1600)} alt={p.label} className="relative overflow-hidden bg-stone-200">
+            {img(p, "25vw", true)}
             {i === shown - 1 && list.length > shown && <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-sm font-semibold text-white">+{list.length - shown} more</span>}
           </PhotoZoom>
-        ))}
+        ); })}
       </div>
       {overlay}
     </div>

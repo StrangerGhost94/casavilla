@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
+import { OWN_PHOTOS } from "@/lib/card-photos";
 import { db } from "@/db";
 import { areaMatch, listedUnits } from "./queries";
 import { SEO_KINDS, type SeoKind } from "./seo";
@@ -14,7 +15,7 @@ export async function staysIn(area: string, limit = 60) {
   const where = area.toLowerCase() === "kampala" ? {} : { OR: await areaMatch(area) };
   return db.unit.findMany({
     where: { mode: "short", listed: true, nightlyRate: { not: null }, property: { archivedAt: null, landlord: { status: "active" }, ...where } },
-    include: { property: { include: { _count: { select: { photos: true } } } } }, orderBy: { nightlyRate: "asc" }, take: limit,
+    include: { property: { include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } } } }, orderBy: { nightlyRate: "asc" }, take: limit,
   });
 }
 
@@ -23,7 +24,7 @@ export async function salesIn(area: string, saleKind: string | null, limit = 60)
   const kinds = saleKind === "land" ? ["land", "farm"] : saleKind === "house" ? ["house", "apartment"] : undefined;
   return db.saleListing.findMany({
     where: { status: { in: ["active", "under_offer"] }, ...(kinds ? { kind: { in: kinds } } : {}), ...where },
-    include: { _count: { select: { photos: true } } }, orderBy: [{ status: "asc" }, { publishedAt: "desc" }], take: limit,
+    include: { photos: OWN_PHOTOS, _count: { select: { photos: true } } }, orderBy: [{ status: "asc" }, { publishedAt: "desc" }], take: limit,
   });
 }
 
