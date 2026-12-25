@@ -43,7 +43,7 @@ export function UnitFields({ u, shortOnly = false }: { u?: Partial<Unit>; shortO
             <label><span className="label">Check-out by</span><input name="checkOutBy" type="time" defaultValue={u?.checkOutBy ?? "10:00"} className="input py-2" /></label>
           </div>
           <label className="block"><span className="label">House rules</span><textarea name="houseRules" rows={2} maxLength={2000} defaultValue={u?.houseRules ?? ""} className="input" placeholder="e.g. No parties. No smoking indoors. Quiet after 10pm." /></label>
-          <p className="text-[11px] text-stone-500">Short-stay units appear under Short stays with a booking calendar instead of the monthly listings.</p>
+          <p className="text-[12px] text-stone-500">Short-stay units appear under Short stays with a booking calendar instead of the monthly listings.</p>
         </div>
       </details>
     </div>

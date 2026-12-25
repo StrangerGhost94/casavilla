@@ -59,13 +59,13 @@ export function ProductCard({ p, signedIn, next = "/shop" }: { p: ProductRow; si
     <div className="card group flex flex-col overflow-hidden p-0 transition hover:shadow-float">
       <div className="relative aspect-[4/3] overflow-hidden">
         <Photo item id={p.photoId} alt={p.name} className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-[1.04]" sizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw" />
-        {p.stock === 0 ? <span className="pill absolute left-2 top-2 bg-stone-900/80 text-[10px] text-white sm:left-3 sm:top-3">Sold out</span>
-          : low ? <span className="pill absolute left-2 top-2 bg-gold-400 text-[10px] text-brand-950 sm:left-3 sm:top-3">Only {p.stock} left</span> : null}
+        {p.stock === 0 ? <span className="pill absolute left-2 top-2 bg-stone-900/80 text-[11px] text-white sm:left-3 sm:top-3">Sold out</span>
+          : low ? <span className="pill absolute left-2 top-2 bg-gold-400 text-[11px] text-brand-950 sm:left-3 sm:top-3">Only {p.stock} left</span> : null}
       </div>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
         <div className="text-base font-bold tracking-tight text-brand-950 sm:text-lg">{ugx(p.price)}</div>
         <div className="mt-0.5 line-clamp-2 text-sm font-semibold text-stone-800 sm:text-base">{p.name}</div>
-        <Link href={`/services/${p.providerId}`} className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-stone-500 hover:underline sm:text-xs"><BadgeCheck className="h-3.5 w-3.5 shrink-0 text-brand-600" /> <span className="truncate">{p.seller || p.sellerName}</span></Link>
+        <Link href={`/services/${p.providerId}`} className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] text-stone-500 hover:underline sm:text-xs"><BadgeCheck className="h-3.5 w-3.5 shrink-0 text-brand-600" /> <span className="truncate">{p.seller || p.sellerName}</span></Link>
         {p.description && <p className="mt-2 line-clamp-2 hidden text-sm text-stone-600 sm:block">{p.description}</p>}
         <div className="mt-auto pt-3 sm:pt-4">
           {p.stock === 0 ? (
@@ -78,7 +78,7 @@ export function ProductCard({ p, signedIn, next = "/shop" }: { p: ProductRow; si
                 <div className="flex items-center gap-2">
                   <label className="text-xs font-semibold text-stone-500" htmlFor={`q${p.id}`}>Qty</label>
                   <input id={`q${p.id}`} type="number" name="quantity" min={1} max={p.stock} defaultValue={1} className="input w-16 px-2 py-2" />
-                  <span className="hidden text-[11px] text-stone-400 sm:inline">{p.stock} in stock</span>
+                  <span className="hidden text-[12px] text-stone-400 sm:inline">{p.stock} in stock</span>
                 </div>
                 <input name="deliveryNote" className="input py-2" placeholder="Where to deliver, and when" />
                 <Submit className="btn-primary btn-sm w-full">Place order</Submit>
@@ -87,7 +87,7 @@ export function ProductCard({ p, signedIn, next = "/shop" }: { p: ProductRow; si
           ) : (
             <Link href={`/login?next=${encodeURIComponent(next)}`} className="btn-outline btn-sm w-full">Sign in to order</Link>
           )}
-          <div className="mt-2 hidden items-center justify-center gap-1 text-[11px] text-stone-400 sm:flex"><Truck className="h-3 w-3" /> Pay the seller on delivery</div>
+          <div className="mt-2 hidden items-center justify-center gap-1 text-[12px] text-stone-400 sm:flex"><Truck className="h-3 w-3" /> Pay the seller on delivery</div>
         </div>
       </div>
     </div>
@@ -100,8 +100,8 @@ export function CategoryTile({ c, n, on, href }: { c: string; n?: number; on: bo
     <Link href={href} aria-current={on ? "page" : undefined}
       className={`flex flex-col items-center gap-1.5 rounded-2xl border px-1 py-3 text-center shadow-card transition hover:-translate-y-0.5 ${on ? "border-brand-800 bg-brand-800 text-white" : "border-stone-200/70 bg-white hover:border-brand-200"}`}>
       <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${on ? "bg-white/10 text-gold-300" : "bg-brand-50 text-brand-700"}`}><CategoryIcon category={c} /></span>
-      <span className={`text-[11px] font-semibold leading-tight ${on ? "text-white" : "text-stone-700"}`}>{categoryLabel[c] ?? c}</span>
-      <span className={`text-[10px] ${on ? "text-white/70" : "text-stone-400"}`}>{n === undefined ? "—" : n || "Ask us"}</span>
+      <span className={`text-[12px] font-semibold leading-tight ${on ? "text-white" : "text-stone-700"}`}>{categoryLabel[c] ?? c}</span>
+      <span className={`text-[11px] ${on ? "text-white/70" : "text-stone-400"}`}>{n === undefined ? "—" : n || "Ask us"}</span>
     </Link>
   );
 }

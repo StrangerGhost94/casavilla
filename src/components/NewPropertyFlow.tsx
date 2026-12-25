@@ -111,7 +111,7 @@ export function UnitGroups() {
             <label className="min-w-0"><span className="label">Baths</span><input name="g_baths" type="number" min={0} max={20} value={g.baths} onChange={(e) => set(g.key, { baths: Number(e.target.value) })} className="input" /></label>
             <label className="min-w-0"><span className="label">Rent / month (UGX)</span><input name="g_rent" type="number" min={1000} inputMode="numeric" value={g.rent} onChange={(e) => set(g.key, { rent: e.target.value })} required className="input" placeholder="e.g. 800000" /></label>
           </div>
-          {g.label.trim() && g.count > 0 && <p className="mt-2 text-[11px] text-stone-500">Creates {g.count === 1 ? "" : `${g.count} units: `}<b>{names(g)}</b>{g.beds === 0 ? "" : ` · ${g.beds} bed`}</p>}
+          {g.label.trim() && g.count > 0 && <p className="mt-2 text-[12px] text-stone-500">Creates {g.count === 1 ? "" : `${g.count} units: `}<b>{names(g)}</b>{g.beds === 0 ? "" : ` · ${g.beds} bed`}</p>}
         </div>
       ))}
       {dupes && <p className="text-xs font-semibold text-maroon-600">Give each unit type a different name.</p>}
@@ -119,7 +119,7 @@ export function UnitGroups() {
         <Plus className="h-4 w-4" /> Another kind of unit
       </button>
       <label className="flex items-center gap-2 text-sm text-stone-600"><input type="checkbox" name="listed" defaultChecked className="h-4 w-4 accent-brand-700" /> List vacant units publicly</label>
-      <p className="text-[11px] text-stone-500">{total} unit{total === 1 ? "" : "s"} in total. Features, short-stay pricing and photos come next — you can change any unit later.</p>
+      <p className="text-[12px] text-stone-500">{total} unit{total === 1 ? "" : "s"} in total. Features, short-stay pricing and photos come next — you can change any unit later.</p>
       {dupes && <input required value="" onChange={() => {}} className="sr-only" tabIndex={-1} aria-hidden onInvalid={(e) => e.currentTarget.setCustomValidity("Give each unit type a different name")} />}
     </div>
   );

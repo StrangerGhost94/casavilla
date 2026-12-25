@@ -85,13 +85,13 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
               <div className="rounded-2xl border border-stone-200/70 bg-white p-4">
                 <div className="text-xs text-stone-500">Price of the plans</div>
                 <div className="text-2xl font-bold text-brand-900">{p.price ? fullUgx(p.price) : "Free with a CasaVilla build"}</div>
-                <div className="text-[11px] text-stone-500">Architectural drawings{p.price ? " · adjustments on request" : ""}</div>
+                <div className="text-[12px] text-stone-500">Architectural drawings{p.price ? " · adjustments on request" : ""}</div>
               </div>
               {cost && (
                 <div className="rounded-2xl border border-gold-200 bg-gold-50/60 p-4">
                   <div className="text-xs text-stone-600">Estimated cost to build</div>
                   <div className="text-2xl font-bold text-brand-900">{cost}</div>
-                  <div className="text-[11px] text-stone-500">Depends on the site and finishes — fixed in your quote</div>
+                  <div className="text-[12px] text-stone-500">Depends on the site and finishes — fixed in your quote</div>
                 </div>
               )}
             </div>
@@ -100,7 +100,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
               {facts.map(([I, k, v]) => (
                 <div key={k} className="flex items-center gap-3 rounded-2xl border border-stone-200/70 bg-white p-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><I className="h-4 w-4" /></span>
-                  <div className="min-w-0"><div className="text-[11px] text-stone-500">{k}</div><div className="text-sm font-semibold text-stone-800">{v}</div></div>
+                  <div className="min-w-0"><div className="text-[12px] text-stone-500">{k}</div><div className="text-sm font-semibold text-stone-800">{v}</div></div>
                 </div>
               ))}
             </div>

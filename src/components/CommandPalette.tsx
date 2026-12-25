@@ -129,7 +129,7 @@ export function CommandPalette({ role, superAdmin }: { role: "manager" | "tenant
             lastGroup = it.group;
             return (
               <div key={`${it.href}-${i}`}>
-                {head && <div className="px-4 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400">{head}</div>}
+                {head && <div className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-400">{head}</div>}
                 <button type="button" onMouseEnter={() => setSel(i)} onClick={() => go(it)}
                   className={`flex w-full items-center gap-3 px-4 py-2 text-left text-sm ${i === sel ? "bg-brand-50" : ""}`}>
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-600"><NavIcon name={it.icon ?? iconFor(it.group)} className="h-4 w-4" /></span>
@@ -140,7 +140,7 @@ export function CommandPalette({ role, superAdmin }: { role: "manager" | "tenant
             );
           })}
         </div>
-        <div className="hidden justify-between border-t border-stone-100 px-4 py-2 text-[11px] text-stone-400 sm:flex"><span>↑ ↓ to move · Enter to open · Esc to close</span><span>Ctrl K to open from anywhere</span></div>
+        <div className="hidden justify-between border-t border-stone-100 px-4 py-2 text-[12px] text-stone-400 sm:flex"><span>↑ ↓ to move · Enter to open · Esc to close</span><span>Ctrl K to open from anywhere</span></div>
       </div>
     </div>
   );

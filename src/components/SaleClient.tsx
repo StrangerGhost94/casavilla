@@ -59,7 +59,7 @@ export function SaleEnquiryForm({ listingId, me, title }: { listingId: number; m
         placeholder={viewing ? "Anything we should know? (optional)" : "e.g. Is the price negotiable? Is there a title search report?"} />
       {state?.error && <div role="alert" className="rounded-xl bg-maroon-50 p-2.5 text-sm text-maroon-600">{state.error}</div>}
       <button className="btn-primary w-full" disabled={pending}>{pending ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending…</> : viewing ? "Request a viewing" : "Send question"}</button>
-      {me && <p className="text-center text-[11px] text-stone-500">We&apos;ll call you on {me.phone}.</p>}
+      {me && <p className="text-center text-[12px] text-stone-500">We&apos;ll call you on {me.phone}.</p>}
       <span className="sr-only">{title}</span>
     </form>
   );

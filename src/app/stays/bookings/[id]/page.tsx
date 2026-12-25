@@ -46,7 +46,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             <form action={cancelStay} className="border-t border-stone-100 pt-3">
               <input type="hidden" name="id" value={b.id} />
               <ConfirmSubmit message={isGuest ? (b.status === "pending" || free ? "Cancel this booking? You'll get a full refund." : "Cancel? It's less than 2 days to check-in, so the first night is kept.") : "Cancel this guest's booking? They'll be refunded in full."} className="btn-ghost btn-sm w-full text-maroon-600">Cancel booking</ConfirmSubmit>
-              {isGuest && b.status === "confirmed" && <p className="mt-1 text-center text-[11px] text-stone-500">{free ? "Free cancellation until 2 days before check-in." : "Within 2 days of check-in the first night isn't refunded."}</p>}
+              {isGuest && b.status === "confirmed" && <p className="mt-1 text-center text-[12px] text-stone-500">{free ? "Free cancellation until 2 days before check-in." : "Within 2 days of check-in the first night isn't refunded."}</p>}
             </form>
           )}
         </div>

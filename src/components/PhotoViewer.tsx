@@ -16,11 +16,20 @@ export function PhotoZoom({ src, alt, index, className, children }: { src: strin
   const [open, setOpen] = useState(false);
   const album = useContext(Album);
   const inAlbum = album && index !== undefined;
+  // The open photo is a step of its own, so the phone's Back closes it instead of leaving the page.
+  useEffect(() => {
+    if (!open) return;
+    const back = () => setOpen(false);
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, [open]);
+  const show = () => { window.history.pushState(null, ""); setOpen(true); };
+  const hide = () => { setOpen(false); window.history.back(); };
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={className} aria-label={`View ${alt}`}>{children}</button>
+      <button type="button" onClick={show} className={className} aria-label={`View ${alt}`}>{children}</button>
       {/* On the page itself, not in place: a parent that moves (pull to refresh) would carry a fixed layer with it. */}
-      {open && createPortal(<Viewer photos={inAlbum ? album : [{ src, alt }]} start={inAlbum ? index : 0} close={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<Viewer photos={inAlbum ? album : [{ src, alt }]} start={inAlbum ? index : 0} close={hide} />, document.body)}
     </>
   );
 }

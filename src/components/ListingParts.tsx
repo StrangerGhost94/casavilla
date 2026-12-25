@@ -42,7 +42,7 @@ export function FactTiles({ facts }: { facts: [LucideIcon, string, string][] }) 
         <div key={l} className="flex flex-col items-center gap-1 rounded-2xl border border-stone-200/70 bg-white px-2 py-3 text-center">
           <Icon className="h-5 w-5 text-brand-700" />
           <span className="text-sm font-semibold text-brand-950">{v}</span>
-          <span className="text-[10px] text-stone-500">{l}</span>
+          <span className="text-[11px] text-stone-500">{l}</span>
         </div>
       ))}
     </div>
@@ -69,7 +69,7 @@ export function ActionBar({ price, per, sub, children }: { price: string; per?: 
       <div className="mx-auto flex max-w-md items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="truncate text-base font-bold text-brand-950">{price}{per && <span className="text-xs font-normal text-stone-500"> {per}</span>}</div>
-          <div className="truncate text-[11px] text-stone-500">{sub}</div>
+          <div className="truncate text-[12px] text-stone-500">{sub}</div>
         </div>
         {children}
       </div>
@@ -91,7 +91,7 @@ export function LocationCard({ address, landmark, lat, lng }: { address: string;
           <div className="min-w-0 flex-1">
             <div className="break-words text-sm font-medium text-stone-800">{address}</div>
             {landmark && <div className="break-words text-xs text-stone-500">{landmark}</div>}
-            {!pinned && <div className="text-[11px] text-stone-400">Approximate area. The exact spot is shared when you arrange a viewing.</div>}
+            {!pinned && <div className="text-[12px] text-stone-400">Approximate area. The exact spot is shared when you arrange a viewing.</div>}
           </div>
         </div>
         <div className="grid grid-cols-2 border-t border-stone-100 text-sm font-semibold">

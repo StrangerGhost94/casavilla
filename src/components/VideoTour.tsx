@@ -25,7 +25,7 @@ export function VideoTour({ url, title }: { url: string; title: string }) {
             {poster && <img src={poster} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-90 transition group-hover:opacity-100" />}
             {!poster && <span className="absolute inset-0 bg-gradient-to-br from-brand-800 to-brand-950" />}
             <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white/95 text-brand-900 shadow-float transition group-hover:scale-105"><Play className="ml-1 h-7 w-7 fill-current" /></span>
-            <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">{v.kind === "youtube" ? "YouTube" : "TikTok"} · tap to play</span>
+            <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-semibold text-white">{v.kind === "youtube" ? "YouTube" : "TikTok"} · tap to play</span>
           </button>
         )}
       </div>

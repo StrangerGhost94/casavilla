@@ -83,7 +83,7 @@ export function SalePhotos({ listingId, photos, highlight = false, doneHref, rev
             <div key={p.id} className="relative overflow-hidden rounded-xl ring-1 ring-stone-200">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={fileUrl(p.fileId, 320)} alt="" loading="lazy" className="h-24 w-full object-cover" />
-              {p.isCover && <span className="absolute left-1 top-1 rounded-full bg-gold-400 px-1.5 text-[9px] font-bold text-brand-950">COVER</span>}
+              {p.isCover && <span className="absolute left-1 top-1 rounded-full bg-gold-400 px-1.5 text-[11px] font-bold text-brand-950">COVER</span>}
               <div className="absolute bottom-1 right-1 flex gap-1">
                 {!p.isCover && (
                   <form action={act.cover}><input type="hidden" name="id" value={p.id} /><button aria-label="Make cover" className="rounded-full bg-white/90 p-1 text-gold-600 shadow"><Star className="h-3.5 w-3.5" /></button></form>
@@ -94,11 +94,11 @@ export function SalePhotos({ listingId, photos, highlight = false, doneHref, rev
           ))}
         </div>
       )}
-      <p className="text-[11px] text-stone-500">{words?.tips ?? "Tips: shoot in daylight; show the access road, the boundaries or beacons, and the view. For houses, the front, sitting room, kitchen and each bedroom."}</p>
+      <p className="text-[12px] text-stone-500">{words?.tips ?? "Tips: shoot in daylight; show the access road, the boundaries or beacons, and the view. For houses, the front, sitting room, kitchen and each bedroom."}</p>
       {highlight && photos.length > 0 && doneHref && !busy && (
         <Link href={doneHref} className="btn-primary w-full"><Check className="h-4 w-4" /> Done</Link>
       )}
-      {highlight && reviewNote && <p className="text-center text-[11px] text-stone-500">CasaVilla reviews your listing and you&apos;ll be notified as soon as it&apos;s live.</p>}
+      {highlight && reviewNote && <p className="text-center text-[12px] text-stone-500">CasaVilla reviews your listing and you&apos;ll be notified as soon as it&apos;s live.</p>}
     </div>
   );
 }

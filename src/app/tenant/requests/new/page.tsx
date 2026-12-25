@@ -21,7 +21,7 @@ export default async function NewRequest() {
           {SERVICE_CATEGORIES.map((c, i) => (
             <label key={c} className="cursor-pointer">
               <input type="radio" name="category" value={c} defaultChecked={i === 1} className="peer sr-only" required />
-              <span className="flex h-full flex-col items-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-1 py-3 text-center text-[11px] font-medium text-stone-600 transition peer-checked:border-brand-800 peer-checked:bg-brand-800 peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-brand-100">
+              <span className="flex h-full flex-col items-center gap-1.5 rounded-2xl border border-stone-200 bg-white px-1 py-3 text-center text-[12px] font-medium text-stone-600 transition peer-checked:border-brand-800 peer-checked:bg-brand-800 peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-brand-100">
                 <CategoryIcon category={c} className="h-5 w-5" />
                 {c}
               </span>

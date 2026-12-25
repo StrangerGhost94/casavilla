@@ -223,7 +223,7 @@ export async function InspectionList({ viewer }: { viewer: User }) {
         </select>
         <select name="kind" aria-label="Kind of inspection" className="input" defaultValue="routine"><option value="routine">Routine check</option></select>
         <Submit className="btn-primary">Start</Submit>
-        <p className="text-[11px] text-stone-500 sm:col-span-3">Move-in and move-out reports are started from the tenant&apos;s tenancy page.</p>
+        <p className="text-[12px] text-stone-500 sm:col-span-3">Move-in and move-out reports are started from the tenant&apos;s tenancy page.</p>
       </form>
       {list.length ? (
         <div className="card divide-y divide-stone-100 p-0">

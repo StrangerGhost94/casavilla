@@ -79,7 +79,7 @@ export function OfflineApp({ categories }: { categories: readonly string[] }) {
       <main className="mx-auto max-w-2xl px-4 py-4">
         {d.kind === "tenant" ? <TenantViews d={d} view={view} goTo={goTo} categories={categories} outbox={outbox} /> : <LandlordViews d={d} view={view} goTo={goTo} />}
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-stone-200 bg-white px-2 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-2 text-[11px] text-stone-500">
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-stone-200 bg-white px-2 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-2 text-[12px] text-stone-500">
         {(d.kind === "tenant"
           ? [["home", "Home", Home], ["rent", "Rent", Wallet], ["repairs", "Repairs", Wrench], ["lease", "Lease", FileText]]
           : [["home", "Home", Home], ["tenants", "Tenants", Users], ["statement", "Statement", Receipt], ["properties", "Properties", Building2]]
@@ -121,7 +121,7 @@ function Contact({ office }: { office: { name: string; phone: string } }) {
   const phone = office.phone.replace(/\D/g, "");
   return (
     <Card className="flex items-center gap-3 p-4">
-      <div className="min-w-0 flex-1"><div className="text-[11px] text-stone-500">Your property manager</div><div className="truncate font-semibold text-brand-950">{office.name}</div></div>
+      <div className="min-w-0 flex-1"><div className="text-[12px] text-stone-500">Your property manager</div><div className="truncate font-semibold text-brand-950">{office.name}</div></div>
       {/* A phone call works without data. */}
       <a href={`tel:+${phone}`} className="btn-outline btn-sm px-2.5" aria-label="Call CasaVilla"><Phone className="h-4 w-4" /></a>
       <a href={`https://wa.me/${phone}`} className="btn-outline btn-sm px-2.5" aria-label="WhatsApp CasaVilla"><MessageCircle className="h-4 w-4" /></a>
@@ -183,7 +183,7 @@ function TenantViews({ d, view, goTo, categories, outbox }: { d: TenantSnapshot;
         </Card>
         <Title>Charges</Title>
         <Card className="divide-y divide-stone-100 p-0">
-          {d.charges.map((c) => <Row key={c.id} left={c.label} sub={`Due ${fmtDate(c.due)}`} right={<div className="text-right"><div className="text-sm font-semibold text-stone-800">{ugx(c.amount)}</div><div className={`text-[11px] font-semibold ${c.status === "paid" ? "text-brand-700" : "text-maroon-600"}`}>{c.status === "paid" ? "Paid" : c.paid > 0 ? `Part paid ${ugx(c.paid)}` : "Unpaid"}</div></div>} />)}
+          {d.charges.map((c) => <Row key={c.id} left={c.label} sub={`Due ${fmtDate(c.due)}`} right={<div className="text-right"><div className="text-sm font-semibold text-stone-800">{ugx(c.amount)}</div><div className={`text-[12px] font-semibold ${c.status === "paid" ? "text-brand-700" : "text-maroon-600"}`}>{c.status === "paid" ? "Paid" : c.paid > 0 ? `Part paid ${ugx(c.paid)}` : "Unpaid"}</div></div>} />)}
         </Card>
       </>
     );
@@ -238,7 +238,7 @@ function ReceiptPaper({ r, onBack }: { r: Extract<TenantSnapshot, { receipts: un
             {r.credit > 0 && <tr className="border-t border-stone-100"><td className="py-2">Paid ahead (credit)</td><td className="py-2 text-right font-semibold">{ugx(r.credit)}</td></tr>}
           </tbody>
         </table>
-        <p className="mt-4 text-center text-[11px] text-stone-500">Saved copy. The full receipt and PDF open when you&apos;re back online.</p>
+        <p className="mt-4 text-center text-[12px] text-stone-500">Saved copy. The full receipt and PDF open when you&apos;re back online.</p>
       </div>
     </>
   );
@@ -289,7 +289,7 @@ function LandlordViews({ d, view, goTo }: { d: LandlordSnapshot; view: View; goT
     return (
       <Card className="divide-y divide-stone-100 p-0">
         {d.tenants.length === 0 && <div className="muted p-4">No current tenants.</div>}
-        {d.tenants.map((t) => <Row key={t.id} left={t.name} sub={`${t.property} · ${t.unit} · ${ugx(t.rent)}/mo`} right={<div className="text-right"><div className={`text-sm font-semibold ${t.overdue > 0 ? "text-maroon-600" : t.owed > 0 ? "text-stone-800" : "text-brand-700"}`}>{ugx(t.owed)}</div><div className="text-[11px] text-stone-500">{t.overdue > 0 ? "Overdue" : t.owed > 0 ? "Due" : "Paid up"}</div></div>} />)}
+        {d.tenants.map((t) => <Row key={t.id} left={t.name} sub={`${t.property} · ${t.unit} · ${ugx(t.rent)}/mo`} right={<div className="text-right"><div className={`text-sm font-semibold ${t.overdue > 0 ? "text-maroon-600" : t.owed > 0 ? "text-stone-800" : "text-brand-700"}`}>{ugx(t.owed)}</div><div className="text-[12px] text-stone-500">{t.overdue > 0 ? "Overdue" : t.owed > 0 ? "Due" : "Paid up"}</div></div>} />)}
       </Card>
     );
   if (view === "statement") {

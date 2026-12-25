@@ -45,16 +45,16 @@ export function PinPicker({ initial, locationId, onPin }: { initial?: Pin; locat
         <div className="flex items-center justify-between gap-2 rounded-xl bg-brand-50/70 px-3 py-2 text-sm">
           <span className="min-w-0">
             <span className="font-semibold text-brand-900">{pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}</span>
-            <span className="block text-[11px] text-stone-500">{pin.source === "gps" ? `From GPS${pin.acc ? ` · ±${pin.acc} m` : ""}` : "Pinned on the map"}</span>
+            <span className="block text-[12px] text-stone-500">{pin.source === "gps" ? `From GPS${pin.acc ? ` · ±${pin.acc} m` : ""}` : "Pinned on the map"}</span>
           </span>
           <button type="button" onClick={() => setPin(null)} className="rounded-full p-1.5 text-stone-400 hover:bg-white hover:text-maroon-600" aria-label="Remove position"><Trash2 className="h-4 w-4" /></button>
         </div>
-      ) : <p className="text-[11px] text-stone-500">Add one so tenants and providers can find the property and “near me” search works.</p>}
+      ) : <p className="text-[12px] text-stone-500">Add one so tenants and providers can find the property and “near me” search works.</p>}
       <div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={gps} disabled={busy} className="btn-outline btn-sm py-2">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crosshair className="h-4 w-4" />} I&apos;m at the property</button>
         <button type="button" onClick={() => setShowMap((s) => !s)} className="btn-outline btn-sm py-2"><MapIcon className="h-4 w-4" /> {showMap ? "Hide map" : "Pick on map"}</button>
       </div>
-      {msg && <p className="text-[11px] text-gold-700">{msg}</p>}
+      {msg && <p className="text-[12px] text-gold-700">{msg}</p>}
       {showMap && <MapPick pin={pin} locationId={locationId} onPick={(lat, lng) => { setPin({ lat, lng, acc: null, source: "map" }); setMsg(null); }} />}
     </div>
   );
@@ -95,7 +95,7 @@ function MapPick({ pin, locationId, onPick }: { pin: Pin; locationId?: string | 
   return (
     <div>
       <div ref={el} className="h-64 w-full overflow-hidden rounded-xl border border-stone-200 bg-stone-100" />
-      <p className="mt-1 text-[11px] text-stone-500">Tap the exact spot of the building. Zoom in for accuracy.</p>
+      <p className="mt-1 text-[12px] text-stone-500">Tap the exact spot of the building. Zoom in for accuracy.</p>
     </div>
   );
 }

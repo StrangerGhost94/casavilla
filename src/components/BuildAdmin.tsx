@@ -67,7 +67,7 @@ export async function RequestList({ tab = "open" }: { tab?: string }) {
                 <div className="truncate text-xs text-stone-500">
                   {[r.location, r.budget ? `budget ${shortUgx(r.budget)}` : null, r.plan ? `plan: ${r.plan.title}` : null, r.saleListing ? `plot: ${r.saleListing.title}` : null].filter(Boolean).join(" · ") || r.phone}
                 </div>
-                <div className="text-[11px] text-stone-400">{fmtDateTime(r.createdAt)}</div>
+                <div className="text-[12px] text-stone-400">{fmtDateTime(r.createdAt)}</div>
               </div>
               {pill(r.status)}
             </Link>
@@ -134,7 +134,7 @@ export async function RequestDetail({ id }: { id: number }) {
         </div>
         <Field label="Notes for the team"><textarea name="staffNote" rows={4} maxLength={3000} defaultValue={r.staffNote ?? ""} className="input" placeholder="Called on…, site visit booked for…, soil is…" /></Field>
         <Submit className="btn-primary btn-sm">Save</Submit>
-        <p className="text-[11px] text-stone-500">Last updated {fmtDateTime(r.updatedAt)}</p>
+        <p className="text-[12px] text-stone-500">Last updated {fmtDateTime(r.updatedAt)}</p>
       </form>
     </div>
   );
@@ -157,7 +157,7 @@ export async function PlanList() {
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium text-stone-900">{p.title}</div>
                 <div className="truncate text-xs text-stone-500">{PLAN_STYLES[p.style as PlanStyle]?.label} · {planFacts(p) || "—"} · {shortUgx(p.price)}</div>
-                <div className="text-[11px] text-stone-500">{p._count.photos ? `${p._count.photos} picture${p._count.photos === 1 ? "" : "s"}` : <span className="font-semibold text-gold-700">No pictures yet</span>}{p._count.requests ? ` · ${p._count.requests} request${p._count.requests === 1 ? "" : "s"}` : ""}</div>
+                <div className="text-[12px] text-stone-500">{p._count.photos ? `${p._count.photos} picture${p._count.photos === 1 ? "" : "s"}` : <span className="font-semibold text-gold-700">No pictures yet</span>}{p._count.requests ? ` · ${p._count.requests} request${p._count.requests === 1 ? "" : "s"}` : ""}</div>
               </div>
               <Badge color={p.published ? "green" : "gray"}>{p.published ? "Published" : "Draft"}</Badge>
             </Link>

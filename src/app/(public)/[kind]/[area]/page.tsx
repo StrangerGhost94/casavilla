@@ -89,7 +89,7 @@ export default async function AreaPage({ params }: { params: Promise<Params> }) 
           <div className="mt-4 flex flex-wrap gap-2">
             {d.facts.byBeds.map((b) => (
               <div key={b.beds} className="rounded-2xl border border-stone-200/70 bg-white px-4 py-2.5 shadow-card">
-                <div className="text-[11px] text-stone-500">{b.beds === 0 ? "Studio" : `${b.beds}${b.beds === 4 ? "+" : ""} bedroom${b.beds === 1 ? "" : "s"}`} · {b.count} listed</div>
+                <div className="text-[12px] text-stone-500">{b.beds === 0 ? "Studio" : `${b.beds}${b.beds === 4 ? "+" : ""} bedroom${b.beds === 1 ? "" : "s"}`} · {b.count} listed</div>
                 <div className="text-sm font-bold text-brand-950">about {ugx(b.typical)}<span className="text-xs font-normal text-stone-500"> / month</span></div>
               </div>
             ))}

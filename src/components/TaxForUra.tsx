@@ -37,7 +37,7 @@ export async function TaxForUra() {
               <details key={p.landlordId} className="group">
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-stone-50">
                   <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-stone-800">{p.name}</span><span className="block text-xs text-stone-500">{p.tin ? `TIN ${p.tin}` : "No TIN on file — add it under EFRIS receipts"}</span></span>
-                  <span className="text-right"><span className="block text-sm font-bold text-brand-950">{ugx(p.toPay)}</span><span className="text-[11px] text-stone-500">to pay</span></span>
+                  <span className="text-right"><span className="block text-sm font-bold text-brand-950">{ugx(p.toPay)}</span><span className="text-[12px] text-stone-500">to pay</span></span>
                   <ChevronDown className="h-4 w-4 shrink-0 text-stone-400 transition group-open:rotate-180" />
                 </summary>
                 <div className="space-y-3 border-t border-stone-100 bg-stone-50/60 px-4 py-4 text-sm">
@@ -82,7 +82,7 @@ export async function TaxForUra() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold text-stone-800">{h.landlord.name} · {TAX_LABEL[h.kind as TaxKind]}</div>
                   <div className="truncate font-mono text-xs text-stone-500">PRN {h.prn}</div>
-                  <div className="text-[11px] text-stone-400">{fmtDate(h.paidOn)}{h.note ? ` · ${h.note}` : ""}{h.recordedBy ? ` · by ${h.recordedBy.name}` : ""}</div>
+                  <div className="text-[12px] text-stone-400">{fmtDate(h.paidOn)}{h.note ? ` · ${h.note}` : ""}{h.recordedBy ? ` · by ${h.recordedBy.name}` : ""}</div>
                 </div>
                 <span className="text-sm font-semibold text-stone-800">{ugx(h.amount)}</span>
               </div>

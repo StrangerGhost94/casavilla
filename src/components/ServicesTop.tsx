@@ -39,7 +39,7 @@ export function ServicesTop({ q, keep = {}, category, counts, href = (patch) => 
           <Link href="/build" className="group relative flex items-center gap-4 overflow-hidden rounded-3xl bg-brand-900 p-5 text-white md:col-span-2">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold-400 text-brand-950"><HardHat className="h-6 w-6" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.15em] text-gold-300">Building or renovating?</span>
+              <span className="block text-[12px] font-semibold uppercase tracking-[0.15em] text-gold-300">Building or renovating?</span>
               <span className="block text-lg font-bold">Build with CasaVilla</span>
               <span className="block text-sm text-white/75">House plans, approvals and construction — designed and built by CasaVilla.</span>
             </span>
@@ -49,7 +49,7 @@ export function ServicesTop({ q, keep = {}, category, counts, href = (patch) => 
             <div className="text-sm font-bold text-brand-950">Fit-out</div>
             <div className="grid grid-cols-2 gap-2">
               {BUILD_CATEGORIES.map((c) => <CategoryTile key={c} c={c} n={count(c)} on={category === c} href={href({ category: category === c ? undefined : c })} />)}
-              <Link href="/shop?sec=Building%20materials" className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-stone-300 px-1 py-3 text-center text-[11px] font-semibold text-stone-600 hover:border-brand-300">Building materials<span className="text-[10px] font-normal text-stone-400">in the shop</span></Link>
+              <Link href="/shop?sec=Building%20materials" className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-stone-300 px-1 py-3 text-center text-[12px] font-semibold text-stone-600 hover:border-brand-300">Building materials<span className="text-[11px] font-normal text-stone-400">in the shop</span></Link>
             </div>
           </div>
         </section>

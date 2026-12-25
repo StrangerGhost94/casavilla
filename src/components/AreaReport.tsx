@@ -75,8 +75,8 @@ export async function AreaReport({ landlordId, by, inId, base, limit }: { landlo
                 <div className="mt-1 h-1.5 rounded bg-stone-100"><div className="h-1.5 rounded bg-brand-500" style={{ width: `${occ}%` }} /></div>
               </div>
               <div className="shrink-0 text-right">
-                <div className="text-sm font-semibold text-brand-950">{ugx(r.rentRoll)}<span className="text-[10px] font-normal text-stone-400">/mo</span></div>
-                <div className={`text-[11px] ${r.arrears ? "font-semibold text-maroon-600" : "text-stone-400"}`}>{r.arrears ? `${ugx(r.arrears)} overdue` : "No arrears"}</div>
+                <div className="text-sm font-semibold text-brand-950">{ugx(r.rentRoll)}<span className="text-[11px] font-normal text-stone-400">/mo</span></div>
+                <div className={`text-[12px] ${r.arrears ? "font-semibold text-maroon-600" : "text-stone-400"}`}>{r.arrears ? `${ugx(r.arrears)} overdue` : "No arrears"}</div>
               </div>
             </>
           );

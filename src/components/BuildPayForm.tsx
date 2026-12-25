@@ -40,7 +40,7 @@ export function BuildPayForm({ siteId, stages, defaultStageId, phone, max }: {
       {state?.error && <div role="alert" className="rounded-xl bg-maroon-50 p-2.5 text-sm text-maroon-600">{state.error}</div>}
       <FullScreenLoader show={pending} title="Sending the payment request to your phone…" note="Keep this page open. Your phone will ask for your Mobile Money PIN in a moment." />
       <button className="btn-primary w-full" disabled={pending} aria-busy={pending}>{pending ? <Spinner label="Sending the prompt…" /> : <><Smartphone className="h-4 w-4" /> Pay {amount ? `UGX ${amount}` : ""}</>}</button>
-      <p className="text-center text-[11px] text-stone-500">You&apos;ll get a prompt on your phone — enter your PIN to approve.</p>
+      <p className="text-center text-[12px] text-stone-500">You&apos;ll get a prompt on your phone — enter your PIN to approve.</p>
     </form>
   );
 }

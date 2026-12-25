@@ -43,7 +43,7 @@ export async function UtilitiesPage({ viewer }: { viewer: User }) {
                     <div className="font-semibold text-brand-950">{m.label || KIND_NAME[m.kind]} · {m.unit?.label ?? "Shared"}</div>
                     <div className="text-xs text-stone-500">{m.number ? `No. ${m.number} · ` : ""}{BILLING_NAME[m.billing]}{m.rate ? ` · ${ugx(m.rate)} per ${UNIT_NAME[m.kind].replace(/s$/, "")}` : ""}</div>
                   </div>
-                  {last && <div className="text-right"><div className="text-lg font-bold text-brand-950">{last.reading}</div><div className="text-[11px] text-stone-500">{fmtDate(last.readOn)}</div></div>}
+                  {last && <div className="text-right"><div className="text-lg font-bold text-brand-950">{last.reading}</div><div className="text-[12px] text-stone-500">{fmtDate(last.readOn)}</div></div>}
                 </div>
 
                 <form action={addReading} encType="multipart/form-data" className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_9rem_1fr_auto]">
@@ -52,7 +52,7 @@ export async function UtilitiesPage({ viewer }: { viewer: User }) {
                   <input name="readOn" type="date" defaultValue={kampalaToday()} max={kampalaToday()} className="input" />
                   <input name="photo" type="file" accept="image/*" capture="environment" className="input col-span-2 py-2 text-xs sm:col-span-1" aria-label="Photo of the meter" />
                   <Submit className="btn-primary btn-sm col-span-2 sm:col-span-1">Save</Submit>
-                  {last && <label className="col-span-2 flex items-center gap-1.5 text-[11px] text-stone-500 sm:col-span-4"><input type="checkbox" name="replaced" className="accent-brand-700" /> New meter (reading started again from zero)</label>}
+                  {last && <label className="col-span-2 flex items-center gap-1.5 text-[12px] text-stone-500 sm:col-span-4"><input type="checkbox" name="replaced" className="accent-brand-700" /> New meter (reading started again from zero)</label>}
                 </form>
 
                 {m.readings.length > 0 && (
@@ -65,7 +65,7 @@ export async function UtilitiesPage({ viewer }: { viewer: User }) {
                           <span className="font-medium">{r.reading}</span>
                           {prev && r.reading >= prev.reading && <span className="text-xs text-stone-500">+{Math.round((r.reading - prev.reading) * 100) / 100}</span>}
                           {r.chargeId && <Badge color="blue">billed</Badge>}
-                          {r.inspectionId && <span className="text-[11px] text-stone-400">inspection</span>}
+                          {r.inspectionId && <span className="text-[12px] text-stone-400">inspection</span>}
                           <span className="ml-auto flex items-center gap-1.5">
                             {r.photoFileId && (
                               <PhotoZoom src={fileUrl(r.photoFileId, 1600)} alt={`Meter reading ${r.reading}`} className="h-8 w-10 overflow-hidden rounded ring-1 ring-stone-200">
@@ -73,7 +73,7 @@ export async function UtilitiesPage({ viewer }: { viewer: User }) {
                                 <img src={fileUrl(r.photoFileId, 160)} alt="" loading="lazy" className="h-full w-full object-cover" />
                               </PhotoZoom>
                             )}
-                            {i === 0 && <form action={removeReading}><input type="hidden" name="id" value={r.id} /><ConfirmSubmit message="Delete this reading? Its bill is withdrawn if unpaid." className="text-[11px] text-stone-400 hover:text-maroon-600">Undo</ConfirmSubmit></form>}
+                            {i === 0 && <form action={removeReading}><input type="hidden" name="id" value={r.id} /><ConfirmSubmit message="Delete this reading? Its bill is withdrawn if unpaid." className="text-[12px] text-stone-400 hover:text-maroon-600">Undo</ConfirmSubmit></form>}
                           </span>
                         </div>
                       );
@@ -87,10 +87,10 @@ export async function UtilitiesPage({ viewer }: { viewer: User }) {
                     <select name="period" className="input">{months.map((x) => <option key={x} value={x} disabled={m.bills.some((b) => b.period === x)}>{monthName(x)}</option>)}</select>
                     <input name="amount" type="number" min={500} required inputMode="numeric" className="input" placeholder="Bill amount (UGX)" />
                     <Submit className="btn-outline btn-sm col-span-2 sm:col-span-1">Split between tenants</Submit>
-                    {m.bills.length > 0 && <div className="col-span-2 text-[11px] text-stone-500 sm:col-span-3">{m.bills.map((b) => `${monthName(b.period)}: ${ugx(b.amount)} ÷ ${b.splitCount}`).join(" · ")}</div>}
+                    {m.bills.length > 0 && <div className="col-span-2 text-[12px] text-stone-500 sm:col-span-3">{m.bills.map((b) => `${monthName(b.period)}: ${ugx(b.amount)} ÷ ${b.splitCount}`).join(" · ")}</div>}
                   </form>
                 )}
-                <form action={retireMeter} className="text-right"><input type="hidden" name="meterId" value={m.id} /><ConfirmSubmit message="Stop using this meter? Its readings are kept." className="text-[11px] text-stone-400 hover:text-maroon-600">Remove meter</ConfirmSubmit></form>
+                <form action={retireMeter} className="text-right"><input type="hidden" name="meterId" value={m.id} /><ConfirmSubmit message="Stop using this meter? Its readings are kept." className="text-[12px] text-stone-400 hover:text-maroon-600">Remove meter</ConfirmSubmit></form>
               </div>
             );
           })}

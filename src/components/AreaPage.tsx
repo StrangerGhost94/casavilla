@@ -28,7 +28,7 @@ export async function AreaPage({ landlordId, base, sp }: { landlordId?: number; 
         </details>
       </form>
       <AreaReport landlordId={landlordId} by={by} inId={scope.length ? sp.in : null} base={base} />
-      {ds && <p className="mt-4 text-[11px] text-stone-400">Areas: {ds.source}. Version {ds.version}, loaded {ds.importedAt.toISOString().slice(0, 10)}.</p>}
+      {ds && <p className="mt-4 text-[12px] text-stone-400">Areas: {ds.source}. Version {ds.version}, loaded {ds.importedAt.toISOString().slice(0, 10)}.</p>}
     </div>
   );
 }

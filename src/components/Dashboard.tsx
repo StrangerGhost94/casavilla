@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { RollingNumber } from "./Motion";
 import { CheckCircle2, ChevronRight } from "lucide-react";
 import { ugx } from "@/lib/format";
 import { AttentionList, SectionTitle } from "./ui";
@@ -31,7 +30,7 @@ export function CollectedCard({ href, stats: s }: { href: string; stats: { due_m
   return (
     <Link href={href} className="tap col-span-2 overflow-hidden rounded-2xl bg-brand-900 p-5 text-white shadow-card hover:bg-brand-950">
       <div className="flex items-center justify-between text-xs text-white/70"><span>This month&apos;s rent paid</span>{due > 0 && <span className="font-semibold text-gold-300">{pct}%</span>}</div>
-      <div className="mt-1 text-2xl font-bold sm:text-3xl"><RollingNumber text={ugx(paid)} /></div>
+      <div className="mt-1 text-2xl font-bold sm:text-3xl">{ugx(paid)}</div>
       <div className="mt-4 h-2 rounded-full bg-white/15"><div className="h-2 rounded-full bg-gold-400" style={{ width: `${pct}%` }} /></div>
       <div className="mt-2 flex justify-between gap-3 text-xs text-white/70"><span>of {ugx(due)} due</span><span>{ugx(left)} still to come</span></div>
       <div className="mt-3 border-t border-white/10 pt-2.5 text-xs text-white/70">All money received this month: <span className="font-semibold text-white">{ugx(s.collected)}</span>{s.olderDebts > 0 && <>, including {ugx(s.olderDebts)} for earlier months</>}</div>
@@ -45,9 +44,9 @@ export function MiniStat({ href, icon, tone = "green", value, label, hint }: { h
   return (
     <Link href={href} className="card min-w-0 p-4 transition hover:-translate-y-0.5">
       <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${t}`}>{icon}</div>
-      <div className="mt-3 truncate text-base font-bold leading-tight text-brand-950 sm:text-xl">{typeof value === "string" ? <RollingNumber text={value} /> : value}</div>
+      <div className="mt-3 truncate text-base font-bold leading-tight text-brand-950 sm:text-xl">{value}</div>
       <div className="mt-1 text-xs font-medium text-stone-500">{label}</div>
-      {hint && <div className="mt-0.5 text-[11px] text-stone-400">{hint}</div>}
+      {hint && <div className="mt-0.5 text-[12px] text-stone-400">{hint}</div>}
     </Link>
   );
 }
@@ -63,7 +62,7 @@ export function TodoList({ rows }: { rows: { href: string; count: number; label:
       {todo.length ? (groups.length > 1
         ? <div className="space-y-3">{groups.map((g) => (
             <div key={g}>
-              {g && <div className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-500">{g}</div>}
+              {g && <div className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">{g}</div>}
               <AttentionList rows={todo.filter((r) => (r.group ?? "") === g)} />
             </div>
           ))}</div>

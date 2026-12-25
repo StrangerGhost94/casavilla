@@ -68,7 +68,7 @@ export function MarketSearch() {
         <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-1 md:border-r md:border-stone-100">
           <MapPin className="h-5 w-5 shrink-0 text-stone-400" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-stone-400">Where</span>
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-400">Where</span>
             <input value={q} onChange={(e) => setQ(e.target.value)} className="w-full min-w-0 bg-transparent py-0.5 text-base text-stone-800 placeholder:text-stone-400 focus:outline-none" placeholder={m.hint} enterKeyHint="search" />
           </span>
           <button type="button" onClick={() => setMore((x) => !x)} aria-expanded={more} aria-label="Filters"
@@ -78,11 +78,11 @@ export function MarketSearch() {
         </label>
         <div className={`${more ? "grid" : "hidden"} grid-cols-2 gap-1.5 md:grid md:w-[22rem] md:shrink-0`}>
           <label className="rounded-xl bg-stone-50 px-3 py-1.5 md:bg-transparent">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-stone-400">{m.typeLabel}</span>
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-400">{m.typeLabel}</span>
             <select value={type} onChange={(e) => setType(e.target.value)} className={select}>{m.types.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </label>
           <label className="rounded-xl bg-stone-50 px-3 py-1.5 md:bg-transparent">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-stone-400">Budget{m.per ? ` ${m.per}` : ""}</span>
+            <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-400">Budget{m.per ? ` ${m.per}` : ""}</span>
             <select value={max} onChange={(e) => setMax(e.target.value)} className={select}>
               <option value="">Any price</option>
               {m.budgets.map((b) => <option key={b} value={b}>Up to {ugxK(b)}</option>)}

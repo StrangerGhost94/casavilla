@@ -52,7 +52,7 @@ export async function ViewingBox({ unitId, saleListingId, hostId, next }: { unit
           <TimeFields />
           <input name="note" maxLength={500} className="input" placeholder="Anything they should know? (optional)" />
           <Submit className="btn-outline w-full" pendingText="Sending…" doneText="Requested">Request this time</Submit>
-          <p className="text-center text-[11px] text-stone-400">The landlord confirms or suggests another time. You&apos;ll get a reminder.</p>
+          <p className="text-center text-[12px] text-stone-400">The landlord confirms or suggests another time. You&apos;ll get a reminder.</p>
         </OutboxForm>
       )}
     </div>
@@ -81,7 +81,7 @@ export function ViewingRow({ v, as }: { v: Row; as: "host" | "requester" }) {
     <div className="p-4">
       <div className="flex items-start gap-3">
         <span className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl ${v.status === "confirmed" ? "bg-brand-700 text-white" : "bg-stone-100 text-stone-700"}`}>
-          <span className="text-[10px] font-semibold uppercase leading-none">{v.at.toLocaleDateString("en-GB", { month: "short", timeZone: "Africa/Kampala" })}</span>
+          <span className="text-[11px] font-semibold uppercase leading-none">{v.at.toLocaleDateString("en-GB", { month: "short", timeZone: "Africa/Kampala" })}</span>
           <span className="text-lg font-bold leading-none">{v.at.toLocaleDateString("en-GB", { day: "numeric", timeZone: "Africa/Kampala" })}</span>
         </span>
         <div className="min-w-0 flex-1">

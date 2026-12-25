@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { RollingNumber } from "@/components/Motion";
 import { AlertCircle, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, FileText, MessageCircle, Phone, Search, ShoppingBag, Wallet, Wrench } from "lucide-react";
 import { db } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -50,7 +49,7 @@ export default async function TenantHome() {
     return (
       <div className="mx-auto max-w-2xl">
         <div className="rounded-3xl bg-brand-900 p-5 text-white shadow-card">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-white/60">My home</div>
+          <div className="text-[12px] font-semibold uppercase tracking-wide text-white/60">My home</div>
           <div className="mt-1 text-xl font-bold">Let&apos;s find your next home</div>
           <p className="mt-1 text-sm text-white/70">Browse vacant homes and apply in a minute. Once a landlord accepts, rent, receipts and repairs all live here.</p>
           {apps > 0 && <Link href="/tenant/applications" className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-gold-300"><ClipboardList className="h-3.5 w-3.5" /> {apps} application{apps > 1 ? "s" : ""} waiting for an answer</Link>}
@@ -95,7 +94,7 @@ export default async function TenantHome() {
         </div>
         <div className="p-4">
           <div className="text-xs text-white/60">{owed > 0 ? "Balance due" : "Monthly rent"}</div>
-          <div className="text-3xl font-bold tracking-tight"><RollingNumber text={ugx(owed > 0 ? owed : lease.l.rent)} /></div>
+          <div className="text-3xl font-bold tracking-tight">{ugx(owed > 0 ? owed : lease.l.rent)}</div>
           <div className={`mt-1 text-xs ${late ? "font-semibold text-maroon-100" : "text-white/70"}`}>
             {next && days !== null
               ? `${chargeLabel(next.kind, next.period)} · ${days < 0 ? `overdue by ${-days} day${days === -1 ? "" : "s"}` : days === 0 ? "due today" : `due in ${days} day${days === 1 ? "" : "s"}`} (${fmtDate(next.dueDate)})`
@@ -108,7 +107,7 @@ export default async function TenantHome() {
         </div>
         {/* Lease timeline */}
         <Link href="/tenant/lease" className="block border-t border-white/10 px-4 py-3 hover:bg-white/5">
-          <div className="flex justify-between text-[11px] text-white/60"><span>Lease {fmtDate(lease.l.startDate)}</span><span>{leaseDays < 0 ? "Ended" : `${leaseDays} days left`} · {fmtDate(lease.l.endDate)}</span></div>
+          <div className="flex justify-between text-[12px] text-white/60"><span>Lease {fmtDate(lease.l.startDate)}</span><span>{leaseDays < 0 ? "Ended" : `${leaseDays} days left`} · {fmtDate(lease.l.endDate)}</span></div>
           <div className="mt-1.5 h-1.5 rounded-full bg-white/10"><div className={`h-1.5 rounded-full ${leaseDays <= 60 ? "bg-gold-400" : "bg-brand-300"}`} style={{ width: `${Math.round((gone / total) * 100)}%` }} /></div>
         </Link>
       </div>
@@ -153,7 +152,7 @@ export default async function TenantHome() {
       <div className="card mt-4 flex items-center gap-3 p-4">
         <Avatar name={lease.landlord} className="h-10 w-10 text-xs" />
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] text-stone-500">Your property manager</div>
+          <div className="text-[12px] text-stone-500">Your property manager</div>
           <div className="truncate text-sm font-semibold text-brand-950">{lease.landlord}</div>
         </div>
         {phone && <a href={`tel:+${phone}`} aria-label={`Call ${lease.landlord}`} className="btn-outline btn-sm px-2.5"><Phone className="h-4 w-4" /></a>}

@@ -114,7 +114,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               {live ? <span className="pill bg-gold-50 text-gold-700">Available now</span>
                 : <span className="pill bg-stone-200 text-stone-700">{unit.status === "occupied" ? `Let${letAt ? ` · ${letAt.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Africa/Kampala" })}` : ""}` : "Not on offer"}</span>}
             </div>
-            <nav aria-label="Breadcrumb" className="mt-3 flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
+            <nav aria-label="Breadcrumb" className="mt-3 flex flex-wrap items-center gap-1 text-[12px] text-stone-500">
               <Link href="/listings" className="hover:underline">Houses for rent</Link><ChevronRight className="h-3 w-3" />
               <Link href={areaHref("houses-for-rent", areaOf(property.location))} className="hover:underline">{areaOf(property.location)}</Link>
             </nav>
@@ -222,7 +222,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               <a href={tel(CONTACT.phones[0])} className="btn-outline"><Phone className="h-4 w-4" /> Call</a>
               <a href={wa} className="btn-outline"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
             </div>
-            <p className="mt-3 text-center text-[11px] text-stone-400">CasaVilla never asks for money before you&apos;ve seen the home.</p>
+            <p className="mt-3 text-center text-[12px] text-stone-400">CasaVilla never asks for money before you&apos;ve seen the home.</p>
           </div>
         </aside>
       </div>

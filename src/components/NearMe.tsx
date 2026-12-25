@@ -25,7 +25,7 @@ export function NearMe() {
   return (
     <div>
       <button type="button" onClick={go} disabled={busy} className="chip">{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crosshair className="h-3.5 w-3.5" />} Near me</button>
-      {msg && <p className="mt-1 text-[11px] text-maroon-600">{msg}</p>}
+      {msg && <p className="mt-1 text-[12px] text-maroon-600">{msg}</p>}
     </div>
   );
 }

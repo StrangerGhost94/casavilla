@@ -54,7 +54,7 @@ export async function SmartPanel({ landlordId, base }: { landlordId?: number; ba
                 <div className="bg-orange-500" style={{ width: `${(ins.aging.d60 / totalAging) * 100}%` }} />
                 <div className="bg-maroon-600" style={{ width: `${(ins.aging.d90 / totalAging) * 100}%` }} />
               </div>
-              <div className="mt-2 grid grid-cols-3 gap-1 text-[11px] text-stone-500">
+              <div className="mt-2 grid grid-cols-3 gap-1 text-[12px] text-stone-500">
                 <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-gold-400" />≤30d<br /><b className="text-stone-800">{ugx(ins.aging.d30)}</b></span>
                 <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-orange-500" />31–60d<br /><b className="text-stone-800">{ugx(ins.aging.d60)}</b></span>
                 <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-maroon-600" />60d+<br /><b className="text-stone-800">{ugx(ins.aging.d90)}</b></span>

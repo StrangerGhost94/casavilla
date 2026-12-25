@@ -10,7 +10,7 @@ export function StayCalendar({ booked, today, months = 3 }: { booked: Set<string
         return (
           <div key={k} className="rounded-xl border border-stone-200 bg-white p-2">
             <div className="mb-1 text-center text-xs font-semibold text-brand-900">{first.toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}</div>
-            <div className="grid grid-cols-7 gap-0.5 text-center text-[10px]">
+            <div className="grid grid-cols-7 gap-0.5 text-center text-[11px]">
               {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <div key={i} className="text-stone-400">{d}</div>)}
               {Array.from({ length: lead }, (_, i) => <div key={`l${i}`} />)}
               {Array.from({ length: days }, (_, i) => {

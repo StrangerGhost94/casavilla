@@ -131,15 +131,15 @@ export async function PropertyList({ where, base }: { where: Prisma.PropertyWher
               <Photo id={p.photoId} alt={p.name} className="absolute inset-0 h-full w-full transition duration-500 group-hover:scale-[1.04]" />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
               <span className={`pill absolute left-3 top-3 shadow-sm ${free ? "bg-gold-400 text-brand-950" : "bg-white/95 text-brand-800"}`}>{free ? `${free} vacant` : "Fully let"}</span>
-              {p._count.photos > 0 && <span className="pill absolute bottom-3 right-3 bg-black/55 text-[11px] text-white">{p._count.photos} photo{p._count.photos === 1 ? "" : "s"}</span>}
+              {p._count.photos > 0 && <span className="pill absolute bottom-3 right-3 bg-black/55 text-[12px] text-white">{p._count.photos} photo{p._count.photos === 1 ? "" : "s"}</span>}
               <div className="absolute bottom-3 left-3 right-16 truncate text-lg font-bold text-white drop-shadow">{p.name}</div>
             </div>
             <div className="p-4">
               <div className="truncate text-xs text-stone-500">{p.location} · {p.type}</div>
-              {!p.locationId && <div className="mt-1 text-[11px] font-semibold text-gold-700">Location not verified</div>}
+              {!p.locationId && <div className="mt-1 text-[12px] font-semibold text-gold-700">Location not verified</div>}
               <div className="mt-3 flex items-end justify-between gap-2">
-                <div><div className="text-sm font-semibold text-stone-800">{occupied} of {total} let</div><div className="text-[11px] text-stone-500">{listed ? `${listed} listed for tenants` : free ? "Vacant units not listed" : p.landlord.name}</div></div>
-                <div className="text-right"><div className="text-sm font-bold text-brand-800">{ugx(rent)}</div><div className="text-[11px] text-stone-500">/ month</div></div>
+                <div><div className="text-sm font-semibold text-stone-800">{occupied} of {total} let</div><div className="text-[12px] text-stone-500">{listed ? `${listed} listed for tenants` : free ? "Vacant units not listed" : p.landlord.name}</div></div>
+                <div className="text-right"><div className="text-sm font-bold text-brand-800">{ugx(rent)}</div><div className="text-[12px] text-stone-500">/ month</div></div>
               </div>
               <div className="mt-2 h-1.5 rounded-full bg-stone-100"><div className="h-1.5 rounded-full bg-brand-500" style={{ width: `${total ? (occupied / total) * 100 : 0}%` }} /></div>
             </div>
@@ -194,7 +194,7 @@ export async function PropertyDetail({ id, viewer, base }: { id: number; viewer:
                 <div className="text-xl font-bold text-brand-950">{p.name}</div>
                 <div className="muted">{p.type} · {p.units.length} unit{p.units.length === 1 ? "" : "s"}{p.units.some((x) => x.mode === "long") ? ` · ${occupied} let` : ""}</div>
                 {trail.length > 1 ? <div className="mt-1 text-xs text-brand-800">{crumbText(trail, true)}{p.lat != null ? " · exact pin saved" : ""}</div>
-                  : <Link href={editHref} className="mt-1 inline-block rounded-lg bg-gold-50 px-2 py-1 text-[11px] font-semibold text-gold-700">Location not verified — confirm it →</Link>}
+                  : <Link href={editHref} className="mt-1 inline-block rounded-lg bg-gold-50 px-2 py-1 text-[12px] font-semibold text-gold-700">Location not verified — confirm it →</Link>}
               </div>
               <Link href={editHref} className="btn-outline btn-sm shrink-0">Edit</Link>
             </div>
@@ -221,7 +221,7 @@ export async function PropertyDetail({ id, viewer, base }: { id: number; viewer:
                           {u.bedrooms ? `${u.bedrooms} bed · ` : ""}{u.bathrooms} bath{u.mode === "short" ? ` · ${ugx(u.nightlyRate ?? 0)}/night` : ` · ${ugx(u.rent)}/mo`}
                           {lease ? ` · ${lease.tenant.name}` : u.status === "vacant" ? (u.listed ? " · listed" : " · not listed") : ""}
                         </div>
-                        {m && Math.abs(diff) >= 10 && <div className={`text-[11px] ${diff > 0 ? "text-gold-700" : "text-brand-700"}`}>{diff > 0 ? `${diff}% above` : `${-diff}% below`} similar units {m.scope}</div>}
+                        {m && Math.abs(diff) >= 10 && <div className={`text-[12px] ${diff > 0 ? "text-gold-700" : "text-brand-700"}`}>{diff > 0 ? `${diff}% above` : `${-diff}% below`} similar units {m.scope}</div>}
                       </div>
                       {u.mode === "short" ? <Badge color="blue">short stay</Badge> : <Badge>{u.status}</Badge>}
                       <ChevronDown className="h-4 w-4 shrink-0 text-stone-400 transition group-open:rotate-180" />
@@ -235,7 +235,7 @@ export async function PropertyDetail({ id, viewer, base }: { id: number; viewer:
                             target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1"><MessageCircle className="h-3.5 w-3.5" /> Share on WhatsApp</a>
                         )}
                       </div>
-                      {m && <p className="text-[11px] text-stone-500">Similar {u.bedrooms}-bed units {m.scope} let for about {ugx(m.median)}.</p>}
+                      {m && <p className="text-[12px] text-stone-500">Similar {u.bedrooms}-bed units {m.scope} let for about {ugx(m.median)}.</p>}
                       <form action={updateUnit} className="grid grid-cols-[1.3fr_0.6fr_1.2fr] items-end gap-2">
                         <input type="hidden" name="id" value={u.id} />
                         <label className="min-w-0"><span className="label">Unit</span><input name="label" defaultValue={u.label} className="input py-2" /></label>
@@ -266,7 +266,7 @@ export async function PropertyDetail({ id, viewer, base }: { id: number; viewer:
                 <label className="min-w-0"><span className="label">Beds</span><input name="bedrooms" type="number" min={0} className="input" defaultValue={1} /></label>
                 {!agentProp && <label className="col-span-2 min-w-0"><span className="label">Rent / month (UGX)</span><input name="rent" type="number" min={0} className="input" placeholder="e.g. 800000" required /></label>}
                 <label className="col-span-2 flex items-center gap-2 self-end pb-3 text-sm text-stone-600"><input type="checkbox" name="listed" defaultChecked={canList} disabled={!canList} className="h-4 w-4 accent-brand-700" /> {canList ? "List publicly" : "Can be listed once CasaVilla verifies the property"}</label>
-                <p className="col-span-full text-[11px] text-stone-500">Several at once are numbered: Apt B 1, Apt B 2…</p>
+                <p className="col-span-full text-[12px] text-stone-500">Several at once are numbered: Apt B 1, Apt B 2…</p>
                 <UnitFields shortOnly={agentProp} />
                 <div className="col-span-full"><Submit className="btn-primary btn-sm">Add</Submit></div>
               </form>
@@ -455,7 +455,7 @@ function ListingStrength({ p, photos, base, editHref }: {
           </li>
         ))}
       </ul>
-      {!open.length && <p className="mt-2 text-[11px] text-stone-400">No vacant listed units right now, so nothing is showing to tenants.</p>}
+      {!open.length && <p className="mt-2 text-[12px] text-stone-400">No vacant listed units right now, so nothing is showing to tenants.</p>}
     </div>
   );
 }
@@ -692,8 +692,8 @@ export async function TenantsTable({ where, base, only }: { where: Prisma.LeaseW
         <Link key={l.id} href={`${base}/${l.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-stone-50">
           <Avatar name={l.tenant.name} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-stone-800">{l.tenant.name}</div>
-            <div className="truncate text-xs text-stone-500">{l.unit.property.name} · {l.unit.label} · {ugx(l.rent)}/mo</div>
+            <div className="line-clamp-2 text-sm font-semibold text-stone-800">{l.tenant.name}</div>
+            <div className="line-clamp-2 text-xs text-stone-500">{l.unit.property.name} · {l.unit.label} · <span className="whitespace-nowrap">{ugx(l.rent)}/mo</span></div>
           </div>
           <div className="text-right">
             <div className={`text-sm font-semibold ${overdue > 0 ? "text-maroon-600" : owed > 0 ? "text-stone-800" : "text-brand-700"}`}>{ugx(owed)}</div>

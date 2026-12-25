@@ -74,7 +74,7 @@ export function Stat({ label, value, hint, href, icon }: { label: string; value:
       {icon && <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">{icon}</div>}
       <div className="text-lg font-bold leading-tight text-brand-950 sm:text-2xl">{value}</div>
       <div className="mt-1 text-xs font-medium text-stone-500">{label}</div>
-      {hint && <div className="mt-1 text-[11px] text-stone-400">{hint}</div>}
+      {hint && <div className="mt-1 text-[12px] text-stone-400">{hint}</div>}
     </div>
   );
   return href ? <Link href={href} className="block transition hover:-translate-y-0.5">{inner}</Link> : inner;

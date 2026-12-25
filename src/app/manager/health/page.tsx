@@ -44,7 +44,7 @@ export default async function SystemHealth() {
       <div className="card mt-4 divide-y divide-stone-100 p-0">
         {checks.map((c) => (
           <div key={c.id} className="flex items-start gap-3 px-4 py-3">
-            <span className={`mt-0.5 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${c.count ? "bg-gold-400 text-brand-950" : "bg-brand-50 text-brand-700"}`}>{c.count || "✓"}</span>
+            <span className={`mt-0.5 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[12px] font-bold ${c.count ? "bg-gold-400 text-brand-950" : "bg-brand-50 text-brand-700"}`}>{c.count || "✓"}</span>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium text-stone-800">{c.title}</div>
               <div className="text-xs text-stone-500">{c.why}</div>
@@ -53,7 +53,7 @@ export default async function SystemHealth() {
             {c.count > 0 && c.fixable && (
               <form action={repairCheck}><input type="hidden" name="check" value={c.id} /><ConfirmSubmit message="Repair these records from their source of truth?" className="btn-primary btn-sm">Fix</ConfirmSubmit></form>
             )}
-            {c.count > 0 && !c.fixable && <span className="text-[11px] text-stone-400">Review by hand</span>}
+            {c.count > 0 && !c.fixable && <span className="text-[12px] text-stone-400">Review by hand</span>}
           </div>
         ))}
       </div>
@@ -63,7 +63,7 @@ export default async function SystemHealth() {
         {errors.length === 0 && <p className="px-4 py-3 text-stone-500">None. If someone sees “Something went wrong”, it shows up here.</p>}
         {errors.map((e) => (
           <div key={e.key} className="flex items-start gap-3 px-4 py-3">
-            <span className="mt-0.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-gold-400 px-1.5 text-[11px] font-bold text-brand-950" title="Times it happened">{e.count}</span>
+            <span className="mt-0.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-gold-400 px-1.5 text-[12px] font-bold text-brand-950" title="Times it happened">{e.count}</span>
             <div className="min-w-0"><div className="break-words font-medium text-stone-800">{e.message}</div><div className="break-words text-xs text-stone-500">{e.route} · last {fmtDateTime(e.lastAt)}{e.code ? ` · code ${e.code}` : ""}</div></div>
           </div>
         ))}
@@ -79,7 +79,7 @@ export default async function SystemHealth() {
           { ok: !!process.env.FLW_WEBHOOK_HASH || provider !== "flutterwave", title: "Payment confirmations", good: "Protected by the webhook secret.", bad: "FLW_WEBHOOK_HASH is missing, so Flutterwave can't confirm payments." },
         ].map((c) => (
           <div key={c.title} className="flex items-start gap-3 px-4 py-3">
-            <span className={`mt-0.5 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${c.ok ? "bg-brand-50 text-brand-700" : "bg-gold-400 text-brand-950"}`}>{c.ok ? "✓" : "!"}</span>
+            <span className={`mt-0.5 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[12px] font-bold ${c.ok ? "bg-brand-50 text-brand-700" : "bg-gold-400 text-brand-950"}`}>{c.ok ? "✓" : "!"}</span>
             <div><div className="font-medium text-stone-800">{c.title}</div><div className="text-xs text-stone-500">{c.ok ? c.good : c.bad}</div></div>
           </div>
         ))}
@@ -107,7 +107,7 @@ export default async function SystemHealth() {
       <div className="card text-sm">
         {ds ? (
           <div className="space-y-1">
-            <div className="font-semibold text-brand-950">Uganda administrative areas · v{ds.version} <span className="font-mono text-[11px] font-normal text-stone-400">{ds.checksum}</span></div>
+            <div className="font-semibold text-brand-950">Uganda administrative areas · v{ds.version} <span className="font-mono text-[12px] font-normal text-stone-400">{ds.checksum}</span></div>
             <div className="text-xs text-stone-600">{ds.source}</div>
             <div className="text-xs text-stone-500">Licence: {ds.licence} · source updated {ds.sourceUpdated} · loaded {fmtDateTime(ds.importedAt)}</div>
             <div className="text-xs text-stone-500">{Object.entries(ds.counts as Record<string, number>).map(([k, v]) => `${v.toLocaleString("en-UG")} ${k}`).join(" · ")}</div>
@@ -132,7 +132,7 @@ function RealUserSpeed() {
         {metrics.map(({ m, count, p75 }) => {
           const c = METRICS[m];
           const tone = p75 == null ? "text-stone-400" : p75 <= c.good ? "text-brand-700" : p75 <= c.poor ? "text-gold-700" : "text-maroon-600";
-          return <div key={m}><div className="text-xs text-stone-500">{c.label}</div><div className={`text-lg font-bold ${tone}`}>{p75 == null ? "—" : fmt(m, p75)}</div><div className="text-[11px] text-stone-400">{count} visit{count === 1 ? "" : "s"}</div></div>;
+          return <div key={m}><div className="text-xs text-stone-500">{c.label}</div><div className={`text-lg font-bold ${tone}`}>{p75 == null ? "—" : fmt(m, p75)}</div><div className="text-[12px] text-stone-400">{count} visit{count === 1 ? "" : "s"}</div></div>;
         })}
       </div>
       {slowest.length > 0 && (
@@ -141,7 +141,7 @@ function RealUserSpeed() {
           {slowest.map((s) => <div key={s.page} className="flex justify-between gap-3 py-0.5"><span className="truncate text-stone-700">{s.page}</span><span className="shrink-0 text-stone-500">{fmt("LCP", s.p75)} · {s.count}</span></div>)}
         </div>
       )}
-      <p className="text-[11px] text-stone-400">Green is good, gold needs work, red is poor. Most visits were this fast or faster. Resets when the server restarts.</p>
+      <p className="text-[12px] text-stone-400">Green is good, gold needs work, red is poor. Most visits were this fast or faster. Resets when the server restarts.</p>
     </div>
   );
 }

@@ -31,7 +31,7 @@ export default function GetApp() {
           {PLAY_URL && (
             <a href={PLAY_URL} className="inline-flex items-center gap-3 rounded-xl bg-black px-4 py-2.5 text-white hover:bg-stone-800">
               <svg viewBox="0 0 24 24" className="h-6 w-6 fill-current" aria-hidden><path d={siGoogleplay.path} /></svg>
-              <span className="leading-tight"><span className="block text-[10px] uppercase tracking-wide text-white/70">Get it on</span><span className="block text-base font-semibold">Google Play</span></span>
+              <span className="leading-tight"><span className="block text-[11px] uppercase tracking-wide text-white/70">Get it on</span><span className="block text-base font-semibold">Google Play</span></span>
             </a>
           )}
           <InstallNow />

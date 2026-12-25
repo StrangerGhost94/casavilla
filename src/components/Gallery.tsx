@@ -18,7 +18,7 @@ export async function Gallery({ propertyId, unitId }: { propertyId: number; unit
           <PhotoZoom key={p.id} index={i} src={fileUrl(p.fileId, 1600)} alt={p.label} className="relative w-64 shrink-0 snap-start overflow-hidden rounded-2xl bg-stone-100 text-left">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={fileUrl(p.fileId, 640)} srcSet={fileSrcSet(p.fileId, [320, 640])} sizes="16rem" alt={p.label} loading="lazy" decoding="async" className="h-44 w-full object-cover" />
-            <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white">{p.label}</span>
+            <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[12px] font-medium text-white">{p.label}</span>
           </PhotoZoom>
         ))}
       </div>
@@ -67,7 +67,7 @@ export function PhotoMosaic({ photos: list, alt, overlay }: { photos: MosaicPhot
         {list.map((p, i) => (
           <PhotoZoom key={p.id || i} index={i} src={fileUrl(p.fileId, 1600)} alt={p.label} className="relative h-72 w-full shrink-0 snap-center overflow-hidden bg-stone-200">
             {img(p, "100vw", i === 0)}
-            {list.length > 1 && <span className="absolute bottom-9 right-3 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white">{i + 1} / {list.length}</span>}
+            {list.length > 1 && <span className="absolute bottom-9 right-3 rounded-full bg-black/55 px-2 py-0.5 text-[12px] font-semibold text-white">{i + 1} / {list.length}</span>}
           </PhotoZoom>
         ))}
       </div>

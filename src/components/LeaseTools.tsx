@@ -23,7 +23,7 @@ const toneCls: Record<TenantScore["tone"], string> = {
 /** Compact payment-reliability badge, e.g. on an application. */
 export function ScorePill({ s }: { s: TenantScore }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${toneCls[s.tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ${toneCls[s.tone]}`}>
       <ShieldCheck className="h-3.5 w-3.5" />
       {s.score != null ? `${s.score}/100 · ${s.label}` : s.label}
     </span>
@@ -40,9 +40,9 @@ export async function TenantScoreCard({ tenantId }: { tenantId: number }) {
       </div>
       {s.score != null ? (
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl bg-stone-50 p-2"><div className="text-base font-bold text-brand-950">{s.onTimePct}%</div><div className="text-[11px] text-stone-500">on time</div></div>
-          <div className="rounded-xl bg-stone-50 p-2"><div className="text-base font-bold text-brand-950">{s.avgLateDays}d</div><div className="text-[11px] text-stone-500">avg. when late</div></div>
-          <div className="rounded-xl bg-stone-50 p-2"><div className="text-base font-bold text-brand-950">{s.months}</div><div className="text-[11px] text-stone-500">months billed</div></div>
+          <div className="rounded-xl bg-stone-50 p-2"><div className="text-base font-bold text-brand-950">{s.onTimePct}%</div><div className="text-[12px] text-stone-500">on time</div></div>
+          <div className="rounded-xl bg-stone-50 p-2"><div className="text-base font-bold text-brand-950">{s.avgLateDays}d</div><div className="text-[12px] text-stone-500">avg. when late</div></div>
+          <div className="rounded-xl bg-stone-50 p-2"><div className="text-base font-bold text-brand-950">{s.months}</div><div className="text-[12px] text-stone-500">months billed</div></div>
         </div>
       ) : (
         <p className="muted">No rent history at CasaVilla yet.</p>
@@ -158,7 +158,7 @@ export async function RenewForm({ l, location, bedrooms }: { l: Lease; location:
         <Field label="New end date"><input name="endDate" type="date" className="input" defaultValue={nextEnd} required /></Field>
         <Field label="Rent for the new term (UGX)" hint={why}><input name="rent" type="number" inputMode="numeric" className="input" defaultValue={l.nextRent ?? suggested} /></Field>
         <label className="flex items-start gap-2 text-xs text-stone-600"><input type="checkbox" name="tenantAgreed" className="mt-0.5 accent-brand-700" /> The tenant has agreed in writing to a rise above 10%</label>
-        <p className="text-[11px] text-stone-500">Uganda&apos;s Landlord and Tenant Act (s.26): a rise needs 60 days&apos; notice, starts after the current term, at most once a year and up to 10% unless the tenant agrees. CasaVilla works out the earliest legal start date and tells the tenant.</p>
+        <p className="text-[12px] text-stone-500">Uganda&apos;s Landlord and Tenant Act (s.26): a rise needs 60 days&apos; notice, starts after the current term, at most once a year and up to 10% unless the tenant agrees. CasaVilla works out the earliest legal start date and tells the tenant.</p>
         <Submit className="btn-primary btn-sm w-full">Renew & notify tenant</Submit>
       </form>
     </details>

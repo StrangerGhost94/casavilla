@@ -102,7 +102,7 @@ export default async function SaleListingPage({ params, searchParams }: { params
               {facts.map(([icon, k, v]) => (
                 <div key={k} className="flex items-center gap-3 rounded-2xl border border-stone-200/70 bg-white p-3">
                   {icon}
-                  <div className="min-w-0"><div className="text-[11px] text-stone-500">{k}</div><div className="text-sm font-semibold leading-snug text-stone-800">{v}</div></div>
+                  <div className="min-w-0"><div className="text-[12px] text-stone-500">{k}</div><div className="text-sm font-semibold leading-snug text-stone-800">{v}</div></div>
                 </div>
               ))}
             </div>

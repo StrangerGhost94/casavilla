@@ -216,7 +216,7 @@ export function ExistingTenant({ landlordCode }: { landlordCode?: string }) {
         <div className="mt-3 space-y-2.5">
           <IconInput icon={KeyRound}><input name="landlordCode" required autoCapitalize="characters" autoComplete="off" defaultValue={landlordCode} className="input pl-11 uppercase" placeholder="CasaVilla code, e.g. CV-7K2M9P" /></IconInput>
           <input name="unitNote" className="input" maxLength={120} placeholder="Your house / unit (optional), e.g. Rubaga Court Apt A2" />
-          <p className="text-[11px] text-stone-500">No code? Ask the CasaVilla office. CasaVilla confirms before anything is linked.</p>
+          <p className="text-[12px] text-stone-500">No code? Ask the CasaVilla office. CasaVilla confirms before anything is linked.</p>
         </div>
       )}
     </div>

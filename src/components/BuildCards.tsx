@@ -38,7 +38,7 @@ export function ProjectCard({ p }: { p: { id: number; title: string; kind: strin
         {p.photoId && <img src={fileUrl(p.photoId, 640)} srcSet={fileSrcSet(p.photoId, [320, 640, 1024])} sizes="(min-width: 768px) 33vw, 85vw" alt={`${p.title}, ${p.location}`} loading="lazy" className="h-full w-full object-cover" />}
       </div>
       <figcaption className="p-4">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-gold-700">{PROJECT_KINDS[p.kind as ProjectKind] ?? p.kind}{p.year ? ` · ${p.year}` : ""}</div>
+        <div className="text-[12px] font-semibold uppercase tracking-wide text-gold-700">{PROJECT_KINDS[p.kind as ProjectKind] ?? p.kind}{p.year ? ` · ${p.year}` : ""}</div>
         <div className="mt-0.5 font-semibold text-brand-950">{p.title}</div>
         <div className="text-xs text-stone-500">{p.location}</div>
         {p.summary && <p className="mt-2 line-clamp-3 text-sm text-stone-600">{p.summary}</p>}

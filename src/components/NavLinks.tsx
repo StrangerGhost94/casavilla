@@ -63,7 +63,7 @@ export function NavLinks({ items, counts = {} }: { items: NavItem[]; counts?: Re
         }
         return (
           <div key={g.title ?? gi} className={g.title ? "pt-3" : ""}>
-            {g.title && <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/35">{g.title}</div>}
+            {g.title && <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/35">{g.title}</div>}
             {links}
           </div>
         );
@@ -94,7 +94,7 @@ export function BottomNav({ tabs }: { tabs: Tabs }) {
   const Tab = ({ t }: { t: NavItem }) => {
     const active = isActive(path, t.href, all);
     return (
-      <Link href={t.href} className={`flex flex-1 flex-col items-center gap-1 py-2 text-[10px] font-medium ${active ? "text-brand-800" : "text-stone-400"}`}>
+      <Link href={t.href} className={`flex flex-1 flex-col items-center gap-1 py-2 text-[11px] font-medium ${active ? "text-brand-800" : "text-stone-400"}`}>
         <NavIcon name={t.icon} className="h-[22px] w-[22px]" />
         {t.label}
       </Link>

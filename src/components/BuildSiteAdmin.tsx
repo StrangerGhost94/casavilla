@@ -34,7 +34,7 @@ export async function SiteList() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium text-stone-900">{s.title}</div>
                   <div className="truncate text-xs text-stone-500">{s.clientName} · {s.location} · {ugx(s.contractSum)}</div>
-                  <div className="text-[11px] text-stone-500">{done} of {s.stages.length} stages done{!s.clientId && <span className="font-semibold text-gold-700"> · client account not linked</span>}</div>
+                  <div className="text-[12px] text-stone-500">{done} of {s.stages.length} stages done{!s.clientId && <span className="font-semibold text-gold-700"> · client account not linked</span>}</div>
                 </div>
                 <Badge color={SITE_STATUS[s.status]?.tone}>{SITE_STATUS[s.status]?.label}</Badge>
               </Link>
@@ -148,7 +148,7 @@ export async function SiteManage({ id, update }: { id: number; update?: number }
                 </select>
                 <Submit className="btn-primary btn-sm">Post & add photos</Submit>
               </div>
-              <p className="text-[11px] text-stone-500">The client is notified on their phone.</p>
+              <p className="text-[12px] text-stone-500">The client is notified on their phone.</p>
             </form>
             <UpdateFeed sum={sum} extra={(u) => (
               <div className="mt-3 space-y-2">

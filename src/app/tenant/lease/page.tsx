@@ -34,7 +34,7 @@ export default async function TenantLease() {
           <div className="text-right text-xs text-white/70">{months}-month lease</div>
         </div>
         <div className="mt-4 h-2 rounded-full bg-white/10"><div className={`h-2 rounded-full ${left <= 60 ? "bg-gold-400" : "bg-brand-300"}`} style={{ width: `${Math.round((gone / total) * 100)}%` }} /></div>
-        <div className="mt-2 flex justify-between text-[11px] text-white/60"><span>Started {fmtDate(l.startDate)}</span><span>Ends {fmtDate(l.endDate)}</span></div>
+        <div className="mt-2 flex justify-between text-[12px] text-white/60"><span>Started {fmtDate(l.startDate)}</span><span>Ends {fmtDate(l.endDate)}</span></div>
         {left <= 60 && left >= 0 && l.status !== "ended" && <p className="mt-3 rounded-xl bg-white/10 p-3 text-xs text-white/85">Ending soon. Talk to {lease.landlord} about renewing, or give notice as your agreement says.</p>}
       </div>
 
@@ -43,7 +43,7 @@ export default async function TenantLease() {
           <div className="card flex items-center gap-3 p-4">
             <Avatar name={lease.landlord} className="h-11 w-11 text-sm" />
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] text-stone-500">Your property manager</div>
+              <div className="text-[12px] text-stone-500">Your property manager</div>
               <div className="truncate font-semibold text-brand-950">{lease.landlord}</div>
               {lease.landlordPhone && <div className="text-xs text-stone-500">{lease.landlordPhone}</div>}
             </div>

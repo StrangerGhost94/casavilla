@@ -52,7 +52,7 @@ export async function SaleList({ viewer, tab }: { viewer: User; tab?: string }) 
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium text-stone-900">{l.title}</div>
                 <div className="truncate text-xs text-stone-500">{KIND[l.kind as SaleKind]?.label} · {shortUgx(l.price)} · {l.location}{manager ? ` · ${l.owner.name}` : ""}</div>
-                <div className="mt-0.5 flex items-center gap-3 text-[11px] text-stone-500">
+                <div className="mt-0.5 flex items-center gap-3 text-[12px] text-stone-500">
                   <span className="flex items-center gap-1"><Eye className="h-3 w-3" /> {l.views}</span>
                   {l._count.photos ? <span>{l._count.photos} photo{l._count.photos === 1 ? "" : "s"}</span> : <span className="font-semibold text-gold-700">No photos yet — tap to add</span>}
                   {l._count.enquiries > 0 && <span className="font-semibold text-brand-700">{l._count.enquiries} new enquir{l._count.enquiries === 1 ? "y" : "ies"}</span>}

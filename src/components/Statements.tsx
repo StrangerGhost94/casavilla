@@ -75,7 +75,7 @@ export async function StatementPage({ viewer, landlordId, month, propertyId, bas
       <div className="card mt-4 text-sm">
         <div className="font-semibold text-brand-950">Rental income tax estimate (URA) · tax year {s.tax.year}</div>
         <p className="mt-1 text-stone-600">Gross rent received so far: <b>{ugx(s.tax.grossRent)}</b>. For individuals, tax is {Math.round(s.tax.rate * 100)}% of gross rent above {ugx(s.tax.threshold)} a year, with no expenses deducted — about <b>{ugx(s.tax.estimate)}</b> so far.</p>
-        <p className="mt-1 text-[11px] text-stone-500">An estimate only. Companies are taxed on net profit at a different rate. Confirm with URA or your accountant before filing.</p>
+        <p className="mt-1 text-[12px] text-stone-500">An estimate only. Companies are taxed on net profit at a different rate. Confirm with URA or your accountant before filing.</p>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -140,7 +140,7 @@ export async function ExpenseForm({ landlordId, propertyIds }: { landlordId?: nu
         <Field label="Date"><input name="spentOn" type="date" defaultValue={kampalaToday()} max={kampalaToday()} className="input" /></Field>
       </div>
       <Field label="Receipt (optional)"><input name="receipt" type="file" accept="image/*,application/pdf" className="input py-2 text-sm" /></Field>
-      {propertyIds && <p className="text-[11px] text-stone-500">CasaVilla approves it before it goes on the statement.</p>}
+      {propertyIds && <p className="text-[12px] text-stone-500">CasaVilla approves it before it goes on the statement.</p>}
       <Submit className="btn-primary btn-sm">Add expense</Submit>
     </form>
   );
@@ -151,7 +151,7 @@ function Kpi({ label, value, hint, strong }: { label: string; value: string; hin
     <div className={`card p-4 ${strong ? "border-brand-200 bg-brand-50/60" : ""}`}>
       <div className="text-xs text-stone-500">{label}</div>
       <div className={`mt-1 text-lg font-bold ${strong ? "text-brand-900" : "text-brand-950"}`}>{value}</div>
-      {hint && <div className="text-[11px] text-stone-500">{hint}</div>}
+      {hint && <div className="text-[12px] text-stone-500">{hint}</div>}
     </div>
   );
 }

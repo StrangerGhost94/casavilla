@@ -27,13 +27,13 @@ export function CardShell({ href, photoId, alt, tag, tagTone = "bg-brand-800/90 
         {/* Soft shade so the labels read on any photo */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/30" />
         <div className={`absolute left-3 top-3 flex flex-wrap gap-1.5 ${save ? "right-14" : "right-3"}`}>
-          <span className={`pill text-[10px] uppercase tracking-wide shadow-sm ${tagTone}`}>{tag}</span>
-          {isNew && <span className="pill bg-gold-400 text-[10px] uppercase tracking-wide text-brand-950 shadow-sm"><Sparkles className="h-3 w-3" /> New</span>}
-          {verified && <span className="pill bg-white/95 text-[11px] font-semibold text-brand-800 shadow-sm"><BadgeCheck className="h-3.5 w-3.5 text-brand-600" /> {verified}</span>}
+          <span className={`pill text-[11px] uppercase tracking-wide shadow-sm ${tagTone}`}>{tag}</span>
+          {isNew && <span className="pill bg-gold-400 text-[11px] uppercase tracking-wide text-brand-950 shadow-sm"><Sparkles className="h-3 w-3" /> New</span>}
+          {verified && <span className="pill bg-white/95 text-[12px] font-semibold text-brand-800 shadow-sm"><BadgeCheck className="h-3.5 w-3.5 text-brand-600" /> {verified}</span>}
         </div>
         <div className="absolute bottom-3 right-3 flex gap-1.5">
-          {video && <span className="pill bg-black/55 text-[11px] text-white backdrop-blur-sm"><Play className="h-3 w-3 fill-current" /> Video</span>}
-          {!!photos && photos > 1 && <span className="pill bg-black/55 text-[11px] text-white backdrop-blur-sm"><Camera className="h-3.5 w-3.5" /> {photos}</span>}
+          {video && <span className="pill bg-black/55 text-[12px] text-white backdrop-blur-sm"><Play className="h-3 w-3 fill-current" /> Video</span>}
+          {!!photos && photos > 1 && <span className="pill bg-black/55 text-[12px] text-white backdrop-blur-sm"><Camera className="h-3.5 w-3.5" /> {photos}</span>}
         </div>
         {corner}
       </div>

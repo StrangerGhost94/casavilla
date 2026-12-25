@@ -23,7 +23,7 @@ const BUILD_LINKS = [
 /** One compact row per kind — "Houses for rent: Kampala · Ntinda · Kira…" — same links, a fraction of the space. */
 export function PopularSearches() {
   const row = "flex flex-wrap items-baseline gap-x-1 gap-y-1";
-  const label = "mr-2 shrink-0 text-[11px] font-semibold uppercase tracking-[0.15em] text-gold-300";
+  const label = "mr-2 shrink-0 text-[12px] font-semibold uppercase tracking-[0.15em] text-gold-300";
   const link = "transition hover:text-white";
   return (
     <div className="space-y-2.5 text-xs leading-relaxed text-white/55">
@@ -55,7 +55,7 @@ function columns(me: User | null): { title: string; links: [string, string][] }[
   ];
 }
 
-const heading = "text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-300";
+const heading = "text-[12px] font-semibold uppercase tracking-[0.2em] text-gold-300";
 
 /** Computers: the full footer. (Phones use the tab bar for navigation; the home page ends with MobileFooter.) */
 export async function PublicFooter() {
@@ -154,13 +154,13 @@ export function MobileFooter() {
           <div className="mt-3"><PopularSearches /></div>
         </details>
 
-        <div className="mt-6 text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-300">Follow us</div>
+        <div className="mt-6 text-[12px] font-semibold uppercase tracking-[0.2em] text-gold-300">Follow us</div>
         <SocialLinks size="sm" className="mt-3" />
 
         <a href={CONTACT.maps} target="_blank" rel="noopener noreferrer" className="mt-5 flex items-start gap-2 text-xs text-white/60">
           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-300/80" /> <span>{CONTACT.address} · <span className="font-semibold text-gold-300">Map</span></span>
         </a>
-        <div className="mt-5 border-t border-white/10 pt-4 text-[11px] text-white/40">© {new Date().getFullYear()} CasaVilla Property Management</div>
+        <div className="mt-5 border-t border-white/10 pt-4 text-[12px] text-white/40">© {new Date().getFullYear()} CasaVilla Property Management</div>
       </div>
     </footer>
   );

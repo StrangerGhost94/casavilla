@@ -14,7 +14,7 @@ export function SiteHeader({ sum, back }: { sum: SiteSummary; back?: React.React
       <div className="mx-auto max-w-4xl px-4 pb-6 pt-4 md:pt-8">
         {back}
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-gold-300">Building with CasaVilla</span>
+          <span className="text-[12px] font-semibold uppercase tracking-[0.15em] text-gold-300">Building with CasaVilla</span>
           <Badge color={SITE_STATUS[s.status]?.tone}>{SITE_STATUS[s.status]?.label ?? s.status}</Badge>
         </div>
         <h1 className="mt-1 text-2xl font-bold md:text-3xl">{s.title}</h1>
@@ -44,7 +44,7 @@ export function MoneyCards({ sum }: { sum: SiteSummary }) {
         <div key={k} className={`card py-3 ${k === "Due now" && sum.due ? "border-gold-200 bg-gold-50/60" : ""}`}>
           <div className="text-xs text-stone-500">{k}</div>
           <div className="whitespace-nowrap text-[15px] font-bold text-brand-950 md:text-lg">{v}</div>
-          {h && <div className="text-[11px] text-stone-500">{h}</div>}
+          {h && <div className="text-[12px] text-stone-500">{h}</div>}
         </div>
       ))}
     </div>
@@ -72,7 +72,7 @@ export function StageList({ sum, controls }: { sum: SiteSummary; controls?: (sta
             <div className="mt-0.5 text-sm text-stone-600">
               {ugx(st.amount)} · {st.balance === 0 && st.amount > 0 ? <span className="font-semibold text-brand-700">paid in full</span> : st.paid > 0 ? <>paid {ugx(st.paid)}, <b>{ugx(st.balance)} left</b></> : "not paid yet"}
             </div>
-            {(st.startedAt || st.doneAt) && <div className="text-[11px] text-stone-400">{st.startedAt && `Started ${fmtDate(st.startedAt)}`}{st.doneAt && ` · finished ${fmtDate(st.doneAt)}`}</div>}
+            {(st.startedAt || st.doneAt) && <div className="text-[12px] text-stone-400">{st.startedAt && `Started ${fmtDate(st.startedAt)}`}{st.doneAt && ` · finished ${fmtDate(st.doneAt)}`}</div>}
             {controls?.(st)}
           </div>
         </li>

@@ -17,7 +17,7 @@ export async function MyBuildCard({ u, className = "" }: { u: User; className?: 
     <Link href={sum.site.clientId === u.id ? `/build/my/${site.id}` : "/build/my"} className={`group flex items-center gap-4 rounded-3xl bg-brand-900 p-4 text-white ${className}`}>
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gold-400 text-brand-950"><HardHat className="h-5 w-5" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.15em] text-gold-300">Your building project</span>
+        <span className="block text-[12px] font-semibold uppercase tracking-[0.15em] text-gold-300">Your building project</span>
         <span className="block truncate font-semibold">{sum.site.title}</span>
         <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-gold-400" style={{ width: `${sum.progress}%` }} /></span>
         <span className="mt-1 block text-xs text-white/70">{sum.progress}% complete{sum.due ? ` · ${ugx(sum.due)} due` : ""}</span>

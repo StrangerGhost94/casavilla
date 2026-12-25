@@ -75,15 +75,15 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
           <div className="mt-5 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-2xl bg-white/5 px-2 py-3">
               <div className="flex items-center justify-center gap-1 text-lg font-bold"><Star className="h-4 w-4 fill-gold-400 text-gold-400" />{stats._avg.rating ? stats._avg.rating.toFixed(1) : "New"}</div>
-              <div className="text-[11px] text-white/60">{stats._count.rating ? `${stats._count.rating} review${stats._count.rating === 1 ? "" : "s"}` : "No reviews yet"}</div>
+              <div className="text-[12px] text-white/60">{stats._count.rating ? `${stats._count.rating} review${stats._count.rating === 1 ? "" : "s"}` : "No reviews yet"}</div>
             </div>
             <div className="rounded-2xl bg-white/5 px-2 py-3">
               <div className="text-lg font-bold">{stats._count._all}</div>
-              <div className="text-[11px] text-white/60">Jobs done</div>
+              <div className="text-[12px] text-white/60">Jobs done</div>
             </div>
             <div className="rounded-2xl bg-white/5 px-2 py-3">
               <div className="text-lg font-bold">{prices.length ? ugx(Math.min(...prices)).replace("UGX ", "") : "Quote"}</div>
-              <div className="text-[11px] text-white/60">{prices.length ? "From (UGX)" : "On request"}</div>
+              <div className="text-[12px] text-white/60">{prices.length ? "From (UGX)" : "On request"}</div>
             </div>
           </div>
         </div>
@@ -112,7 +112,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
                     <div className="text-xs text-stone-500">{s.category}</div>
                   </div>
                   <div className="shrink-0 text-right">
-                    {s.priceFrom != null ? <><div className="text-[10px] text-stone-400">From</div><div className="text-sm font-bold text-brand-800">{ugx(s.priceFrom)}</div></> : <div className="text-xs font-semibold text-stone-500">Quote</div>}
+                    {s.priceFrom != null ? <><div className="text-[11px] text-stone-400">From</div><div className="text-sm font-bold text-brand-800">{ugx(s.priceFrom)}</div></> : <div className="text-xs font-semibold text-stone-500">Quote</div>}
                   </div>
                 </div>
                 {s.description && <p className="mt-3 text-sm text-stone-600">{s.description}</p>}
@@ -129,7 +129,7 @@ export default async function ProviderPage({ params }: { params: Promise<{ id: s
                       )}
                       <textarea name="description" rows={3} className="input" placeholder="What needs doing, where, and when suits you" required />
                       <Submit className="btn-primary btn-sm w-full">Send request</Submit>
-                      <p className="text-center text-[11px] text-stone-400">{name} replies with a quote. Nothing is charged until you accept.</p>
+                      <p className="text-center text-[12px] text-stone-400">{name} replies with a quote. Nothing is charged until you accept.</p>
                     </form>
                   </details>
                 ) : !me ? (

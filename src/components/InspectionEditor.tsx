@@ -92,9 +92,9 @@ function Row({ i, kind, editable, was, set, save, setErr }: {
     <div className={`space-y-2 px-4 py-3 ${worse ? "bg-maroon-50/40" : ""}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="text-sm font-medium text-stone-800">{i.item}</div>
-        {was && <div className={`shrink-0 text-[11px] ${worse ? "font-semibold text-maroon-600" : "text-stone-500"}`}>At move-in: {label(was.condition)}</div>}
+        {was && <div className={`shrink-0 text-[12px] ${worse ? "font-semibold text-maroon-600" : "text-stone-500"}`}>At move-in: {label(was.condition)}</div>}
       </div>
-      {was?.note && <div className="text-[11px] text-stone-500">Move-in note: {was.note}</div>}
+      {was?.note && <div className="text-[12px] text-stone-500">Move-in note: {was.note}</div>}
       {was && was.photoIds.length > 0 && (
         <div className="flex gap-1.5">
           {was.photoIds.map((p) => (
@@ -137,7 +137,7 @@ function Row({ i, kind, editable, was, set, save, setErr }: {
             <button type="button" onClick={() => cam.current?.click()} disabled={busy || i.photoIds.length >= 6}
               className="flex h-14 w-16 flex-col items-center justify-center gap-0.5 rounded-lg border border-dashed border-stone-300 bg-stone-50 text-stone-500">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-              <span className="text-[9px]">Photo</span>
+              <span className="text-[11px]">Photo</span>
             </button>
           </>
         )}

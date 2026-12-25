@@ -52,7 +52,7 @@ export async function FinanceReport({ viewer, q }: { viewer: User; q: Record<str
             {properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <button className="btn-primary col-span-2 sm:col-span-1">Show report</button>
-          {manager && <p className="col-span-2 text-[11px] text-stone-500 sm:col-span-4">Changing the landlord resets the property list after you tap Show report.</p>}
+          {manager && <p className="col-span-2 text-[12px] text-stone-500 sm:col-span-4">Changing the landlord resets the property list after you tap Show report.</p>}
         </form>
       </details>
 
@@ -76,7 +76,7 @@ export async function FinanceReport({ viewer, q }: { viewer: User; q: Record<str
         <div className="card mt-4">
           <div className="mb-3 flex items-center justify-between">
             <div className="font-semibold text-brand-950">Month by month</div>
-            <div className="flex gap-3 text-[11px] text-stone-500"><span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-stone-300" /> Billed</span><span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-brand-700" /> Collected</span></div>
+            <div className="flex gap-3 text-[12px] text-stone-500"><span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-stone-300" /> Billed</span><span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-brand-700" /> Collected</span></div>
           </div>
           <div className="flex h-40 items-end gap-1 sm:gap-2">
             {r.monthly.map((m) => (
@@ -85,7 +85,7 @@ export async function FinanceReport({ viewer, q }: { viewer: User; q: Record<str
                   <div className="w-1/2 max-w-4 rounded-t bg-stone-300" style={{ height: `${(m.billed / max) * 100}%` }} />
                   <div className="w-1/2 max-w-4 rounded-t bg-brand-700" style={{ height: `${(m.collected / max) * 100}%` }} />
                 </div>
-                <div className="w-full truncate text-center text-[9px] text-stone-500 sm:text-[10px]">{r.monthly.length > 8 ? m.label.slice(0, 3) : m.label}</div>
+                <div className="w-full truncate text-center text-[11px] text-stone-500 sm:text-[11px]">{r.monthly.length > 8 ? m.label.slice(0, 3) : m.label}</div>
               </div>
             ))}
           </div>
@@ -117,7 +117,7 @@ export async function FinanceReport({ viewer, q }: { viewer: User; q: Record<str
           ])} />
       )}
       <Table title="By property" head={["Property", "Let", "Billed", "Paid", "Collected", "Expenses", "Arrears"]}
-        rows={r.byProperty.map((p) => [<span key="n"><span className="font-medium">{p.name}</span>{!landlordId && <span className="block text-[11px] text-stone-500">{p.landlord}</span>}</span>, `${p.occupied}/${p.units}`, n(p.billed), p.rate != null ? `${p.rate}%` : "—", n(p.collected), n(p.expenses), n(p.arrears)])} />
+        rows={r.byProperty.map((p) => [<span key="n"><span className="font-medium">{p.name}</span>{!landlordId && <span className="block text-[12px] text-stone-500">{p.landlord}</span>}</span>, `${p.occupied}/${p.units}`, n(p.billed), p.rate != null ? `${p.rate}%` : "—", n(p.collected), n(p.expenses), n(p.arrears)])} />
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[18rem_1fr]">
         <Box title="Arrears by age">
@@ -127,14 +127,14 @@ export async function FinanceReport({ viewer, q }: { viewer: User; q: Record<str
         <Box title={`Who owes (${r.debtors.length})`}>
           {r.debtors.length ? r.debtors.slice(0, 15).map((d, i) => (
             <div key={i} className="flex items-center justify-between gap-3 border-b border-stone-100 py-1.5 text-sm last:border-0">
-              <span className="min-w-0"><span className="block truncate font-medium text-stone-800">{d.tenant}{d.ended ? " (moved out)" : ""}</span><span className="block truncate text-[11px] text-stone-500">{d.property} · {d.unit} · {d.days} days · <a href={`tel:${d.phone}`} className="hover:underline">{d.phone}</a></span></span>
+              <span className="min-w-0"><span className="block truncate font-medium text-stone-800">{d.tenant}{d.ended ? " (moved out)" : ""}</span><span className="block truncate text-[12px] text-stone-500">{d.property} · {d.unit} · {d.days} days · <a href={`tel:${d.phone}`} className="hover:underline">{d.phone}</a></span></span>
               <span className="shrink-0 font-semibold text-maroon-600">{n(d.owed)}</span>
             </div>
           )) : <Muted>Nobody is behind. 🎉</Muted>}
-          {r.debtors.length > 15 && <p className="pt-2 text-[11px] text-stone-500">…and {r.debtors.length - 15} more in the downloads.</p>}
+          {r.debtors.length > 15 && <p className="pt-2 text-[12px] text-stone-500">…and {r.debtors.length - 15} more in the downloads.</p>}
         </Box>
       </div>
-      <p className="mt-4 text-[11px] text-stone-500">Collected = payments received in the period (Mobile Money, cash, bank, short-stay bookings), excluding security deposits. Billed = rent and charges falling due in the period; Paid = how much of those bills is paid so far. Commission = each landlord&apos;s rate on rent, late fees and short stays collected. Amounts in UGX.</p>
+      <p className="mt-4 text-[12px] text-stone-500">Collected = payments received in the period (Mobile Money, cash, bank, short-stay bookings), excluding security deposits. Billed = rent and charges falling due in the period; Paid = how much of those bills is paid so far. Commission = each landlord&apos;s rate on rent, late fees and short stays collected. Amounts in UGX.</p>
     </div>
   );
 }
@@ -144,7 +144,7 @@ function Kpi({ label, value, hint, strong, warn }: { label: string; value: strin
     <div className={`card p-4 ${strong ? "border-brand-200 bg-brand-50/60" : ""}`}>
       <div className="text-xs text-stone-500">{label}</div>
       <div className={`mt-1 text-lg font-bold ${warn ? "text-maroon-600" : "text-brand-950"}`}>{value}</div>
-      {hint && <div className="text-[11px] text-stone-500">{hint}</div>}
+      {hint && <div className="text-[12px] text-stone-500">{hint}</div>}
     </div>
   );
 }
@@ -161,7 +161,7 @@ function Table({ title, head, rows }: { title: string; head: string[]; rows: Rea
       <div className="px-4 pb-2 pt-4 font-semibold text-brand-950">{title}</div>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={title}>
         <table className="w-full min-w-[40rem] text-sm">
-          <thead><tr className="border-y border-stone-100 bg-stone-50 text-left text-[11px] uppercase tracking-wide text-stone-500">{head.map((h, i) => <th key={h} className={`px-4 py-2 font-semibold ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
+          <thead><tr className="border-y border-stone-100 bg-stone-50 text-left text-[12px] uppercase tracking-wide text-stone-500">{head.map((h, i) => <th key={h} className={`px-4 py-2 font-semibold ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-stone-100">
             {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={`px-4 py-2 ${j ? "text-right tabular-nums" : ""}`}>{c}</td>)}</tr>)}
             {!rows.length && <tr><td colSpan={head.length} className="px-4 py-4 text-center text-stone-500">Nothing in this period.</td></tr>}

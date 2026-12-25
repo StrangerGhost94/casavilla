@@ -96,7 +96,7 @@ export function LocationPicker({
           <button type="button" onClick={() => backTo(0)} aria-label="Clear location" className="ml-auto rounded-full p-1 text-stone-400 hover:bg-white hover:text-stone-600"><X className="h-3.5 w-3.5" /></button>
         )}
       </nav>
-      {trail.length > 1 && <div className="-mt-1 px-1 text-[11px] text-stone-500">{last.kind}{!done && kids && kids.length > 0 ? " — narrow it down below, or leave it here if you're not sure" : ""}</div>}
+      {trail.length > 1 && <div className="-mt-1 px-1 text-[12px] text-stone-500">{last.kind}{!done && kids && kids.length > 0 ? " — narrow it down below, or leave it here if you're not sure" : ""}</div>}
 
       {/* Jump straight to a place by name */}
       <div className="relative">
@@ -112,7 +112,7 @@ export function LocationPicker({
           {hits.map((h) => (
             <button key={h.id} type="button" role="option" aria-selected={false} onClick={() => pickHit(h)} className="block w-full border-b border-stone-100 px-3 py-2.5 text-left last:border-0 hover:bg-brand-50">
               <div className="text-sm font-semibold text-stone-800">{h.name} <span className="font-normal text-stone-400">· {h.kind}</span></div>
-              <div className="truncate text-[11px] text-stone-500">{h.trail.filter((c) => c.level !== "country" && c.id !== h.id).map((c) => c.name).join(" → ")}</div>
+              <div className="truncate text-[12px] text-stone-500">{h.trail.filter((c) => c.level !== "country" && c.id !== h.id).map((c) => c.name).join(" → ")}</div>
             </button>
           ))}
         </div>
@@ -132,10 +132,10 @@ export function LocationPicker({
         </select>
       )}
       {!done && state === "idle" && kids && kids.length === 0 && trail.length > 1 && (
-        <div className="px-1 text-[11px] text-stone-500">This is the most specific level in the official list.</div>
+        <div className="px-1 text-[12px] text-stone-500">This is the most specific level in the official list.</div>
       )}
 
-      {hint && <p className="px-1 text-[11px] text-stone-500">{hint}</p>}
+      {hint && <p className="px-1 text-[12px] text-stone-500">{hint}</p>}
     </div>
   );
 }

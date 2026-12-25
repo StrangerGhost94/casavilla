@@ -159,7 +159,7 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
                       ))}
                       <option value="other">Other / extra</option>
                     </select>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
                       {i.status === "checking" && <span className="flex items-center gap-1 text-stone-500"><Loader2 className="h-3 w-3 animate-spin" /> Checking…</span>}
                       {i.status === "uploading" && <span className="flex items-center gap-1 text-brand-700"><Loader2 className="h-3 w-3 animate-spin" /> Uploading…</span>}
                       {i.status === "error" && <span className="text-maroon-600">{i.error}</span>}
@@ -198,17 +198,17 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
                     : queued
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={queued.preview} alt="" className="h-20 w-full object-cover opacity-60" />
-                      : <span className="flex h-20 flex-col items-center justify-center gap-1 text-stone-400"><Camera className="h-5 w-5" /><span className="text-[9px]">Tap to shoot</span></span>}
-                  <span className="block truncate px-1.5 py-1 text-[10px] font-medium text-stone-700">{s.label.replace(/^.* · /, "")}{s.required && !p && <span className="text-maroon-500"> *</span>}</span>
+                      : <span className="flex h-20 flex-col items-center justify-center gap-1 text-stone-400"><Camera className="h-5 w-5" /><span className="text-[11px]">Tap to shoot</span></span>}
+                  <span className="block truncate px-1.5 py-1 text-[11px] font-medium text-stone-700">{s.label.replace(/^.* · /, "")}{s.required && !p && <span className="text-maroon-500"> *</span>}</span>
                   {p && <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-brand-700 text-white"><Check className="h-3 w-3" /></span>}
-                  {p?.isCover && <span className="absolute left-1 top-1 rounded-full bg-gold-400 px-1.5 text-[9px] font-bold text-brand-950">COVER</span>}
-                  {queued && !p && <span className="absolute inset-x-0 top-7 text-center text-[10px] font-semibold text-brand-900">Ready to upload</span>}
-                  {p?.quality != null && p.quality < 50 && <span className="absolute bottom-6 right-1 rounded bg-gold-100 px-1 text-[9px] font-semibold text-gold-700">retake?</span>}
+                  {p?.isCover && <span className="absolute left-1 top-1 rounded-full bg-gold-400 px-1.5 text-[11px] font-bold text-brand-950">COVER</span>}
+                  {queued && !p && <span className="absolute inset-x-0 top-7 text-center text-[11px] font-semibold text-brand-900">Ready to upload</span>}
+                  {p?.quality != null && p.quality < 50 && <span className="absolute bottom-6 right-1 rounded bg-gold-100 px-1 text-[11px] font-semibold text-gold-700">retake?</span>}
                 </button>
               );
             })}
           </div>
-          {g.items.some((s) => !filledBy(s)) && <p className="text-[11px] text-stone-500">{ROOM_TIPS[g.items.find((s) => !filledBy(s))!.room]?.[0]}</p>}
+          {g.items.some((s) => !filledBy(s)) && <p className="text-[12px] text-stone-500">{ROOM_TIPS[g.items.find((s) => !filledBy(s))!.room]?.[0]}</p>}
         </div>
       ))}
 
@@ -220,8 +220,8 @@ export function PhotoStudio({ propertyId, units, photos }: { propertyId: number;
               <button key={p.id} type="button" onClick={() => setManage(p)} className="relative overflow-hidden rounded-xl border border-stone-200 text-left">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={fileUrl(p.fileId, 320)} alt={p.label} loading="lazy" className="h-20 w-full object-cover" />
-                <span className="block truncate px-1.5 py-1 text-[10px] text-stone-700">{p.label}</span>
-                {p.isCover && <span className="absolute left-1 top-1 rounded-full bg-gold-400 px-1.5 text-[9px] font-bold text-brand-950">COVER</span>}
+                <span className="block truncate px-1.5 py-1 text-[11px] text-stone-700">{p.label}</span>
+                {p.isCover && <span className="absolute left-1 top-1 rounded-full bg-gold-400 px-1.5 text-[11px] font-bold text-brand-950">COVER</span>}
               </button>
             ))}
           </div>

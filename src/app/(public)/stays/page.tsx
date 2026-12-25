@@ -61,11 +61,11 @@ export default async function Stays({ searchParams }: { searchParams: Promise<Re
           {sp.in && <input type="hidden" name="in" value={sp.in} />}
           {sp.q && <input type="hidden" name="q" value={sp.q} />}
           {sp.max && <input type="hidden" name="max" value={sp.max} />}
-          <label className="rounded-xl px-3 py-1.5 hover:bg-stone-50"><span className="flex items-center gap-1 text-[11px] font-semibold text-stone-500"><CalendarDays className="h-3.5 w-3.5" /> Check-in</span>
+          <label className="rounded-xl px-3 py-1.5 hover:bg-stone-50"><span className="flex items-center gap-1 text-[12px] font-semibold text-stone-500"><CalendarDays className="h-3.5 w-3.5" /> Check-in</span>
             <input type="date" name="checkIn" min={today} defaultValue={sp.checkIn} className="w-full bg-transparent text-sm font-semibold focus:outline-none" /></label>
-          <label className="rounded-xl px-3 py-1.5 hover:bg-stone-50"><span className="flex items-center gap-1 text-[11px] font-semibold text-stone-500"><CalendarDays className="h-3.5 w-3.5" /> Check-out</span>
+          <label className="rounded-xl px-3 py-1.5 hover:bg-stone-50"><span className="flex items-center gap-1 text-[12px] font-semibold text-stone-500"><CalendarDays className="h-3.5 w-3.5" /> Check-out</span>
             <input type="date" name="checkOut" min={today} defaultValue={sp.checkOut} className="w-full bg-transparent text-sm font-semibold focus:outline-none" /></label>
-          <label className="rounded-xl px-3 py-1.5 hover:bg-stone-50"><span className="flex items-center gap-1 text-[11px] font-semibold text-stone-500"><Users className="h-3.5 w-3.5" /> Guests</span>
+          <label className="rounded-xl px-3 py-1.5 hover:bg-stone-50"><span className="flex items-center gap-1 text-[12px] font-semibold text-stone-500"><Users className="h-3.5 w-3.5" /> Guests</span>
             <input type="number" name="guests" min={1} max={30} defaultValue={guests} className="w-full bg-transparent text-sm font-semibold focus:outline-none" /></label>
           <button className="btn-primary"><Search className="h-4 w-4" /> Search</button>
         </form>

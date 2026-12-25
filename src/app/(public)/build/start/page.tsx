@@ -43,7 +43,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
                 {context.photoId && <img src={fileUrl(context.photoId, 320)} alt="" className="h-full w-full object-cover" />}
               </span>
               <span className="min-w-0">
-                <span className="block text-[11px] font-semibold uppercase tracking-wide text-brand-700">{context.label}</span>
+                <span className="block text-[12px] font-semibold uppercase tracking-wide text-brand-700">{context.label}</span>
                 <span className="block truncate font-semibold text-brand-950">{context.title}</span>
                 <span className="flex items-center gap-1 truncate text-xs text-stone-500">{plot && <MapPin className="h-3 w-3 shrink-0" />}{context.sub}</span>
               </span>

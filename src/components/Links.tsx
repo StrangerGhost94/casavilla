@@ -36,7 +36,7 @@ export async function ConnectLandlordCard({ tenantId }: { tenantId: number }) {
             <p className="mt-0.5 text-sm text-stone-600">
               CasaVilla is confirming your lease{pending.unitNote ? ` for ${pending.unitNote}` : ""}.
             </p>
-            <div className="mt-1 text-[11px] text-stone-400">Sent {fmtDate(pending.createdAt)}</div>
+            <div className="mt-1 text-[12px] text-stone-400">Sent {fmtDate(pending.createdAt)}</div>
           </div>
         </div>
         <form action={cancelLink} className="mt-3">
@@ -100,7 +100,7 @@ export async function LinkRequests({ where, manager }: { where: Prisma.TenantLin
                 <p className="mt-1 text-sm text-stone-700">
                   Says they rent from {r.landlord ? (manager ? r.landlord.name : "you") : "their landlord"}{r.unitNote && <> — <b>“{r.unitNote}”</b></>}
                 </p>
-                <div className="mt-1.5 flex flex-wrap gap-2"><ScorePill s={score} /><span className="text-[11px] text-stone-400">Asked {fmtDate(r.createdAt)}</span></div>
+                <div className="mt-1.5 flex flex-wrap gap-2"><ScorePill s={score} /><span className="text-[12px] text-stone-400">Asked {fmtDate(r.createdAt)}</span></div>
               </div>
             </div>
 
@@ -122,7 +122,7 @@ export async function LinkRequests({ where, manager }: { where: Prisma.TenantLin
                 <Field label="Due day"><input type="number" name="dueDay" min={1} max={28} defaultValue={5} className="input" /></Field>
                 <Field label="Deposit held (if any)"><input type="number" name="depositHeld" min={0} inputMode="numeric" placeholder="None" className="input" /></Field>
                 <Field label="Late fee %"><input type="number" name="lateFeePct" min={0} max={50} defaultValue={0} className="input" /></Field>
-                <p className="col-span-2 text-[11px] text-stone-500 sm:col-span-4">Rent is billed from the month you choose; earlier months stay off the app. Old arrears can be added later as a charge on their lease.</p>
+                <p className="col-span-2 text-[12px] text-stone-500 sm:col-span-4">Rent is billed from the month you choose; earlier months stay off the app. Old arrears can be added later as a charge on their lease.</p>
                 <div className="col-span-2 flex gap-2 sm:col-span-4">
                   <Submit className="btn-primary flex-1">Confirm tenant & create lease</Submit>
                 </div>

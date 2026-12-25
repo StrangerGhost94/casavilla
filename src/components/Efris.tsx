@@ -106,14 +106,14 @@ async function ConnectionForm({ landlordId }: { landlordId: number }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block"><span className="label">EFRIS device number</span>
             <input name="deviceNo" required defaultValue={p.deviceNo ?? ""} autoComplete="off" className="input font-mono" placeholder={`e.g. ${p.tin}_02`} />
-            <span className="mt-1 block text-[11px] text-stone-500">The system-to-system device URA registered for TIN {p.tin}.</span>
+            <span className="mt-1 block text-[12px] text-stone-500">The system-to-system device URA registered for TIN {p.tin}.</span>
           </label>
           <label className="block"><span className="label">URA environment</span>
             <select name="environment" defaultValue={p.environment} className="input">
               <option value="test">Test (efristest.ura.go.ug)</option>
               <option value="production">Live EFRIS</option>
             </select>
-            <span className="mt-1 block text-[11px] text-stone-500">Start on Test. Switch to Live after a test payment works.</span>
+            <span className="mt-1 block text-[12px] text-stone-500">Start on Test. Switch to Live after a test payment works.</span>
           </label>
         </div>
 
@@ -250,15 +250,15 @@ function RecordForm({ paymentId, paidOn }: { paymentId: number; paidOn: string }
 
 /** Badge for payment lists: done, waiting, or nothing when EFRIS doesn't apply. */
 export function EfrisBadge({ state }: { state: "done" | "missing" | null }) {
-  if (state === "done") return <span className="pill bg-brand-50 text-[10px] text-brand-700"><BadgeCheck className="h-3 w-3" /> EFRIS</span>;
-  if (state === "missing") return <span className="pill bg-gold-50 text-[10px] text-gold-700"><Clock className="h-3 w-3" /> EFRIS to follow</span>;
+  if (state === "done") return <span className="pill bg-brand-50 text-[11px] text-brand-700"><BadgeCheck className="h-3 w-3" /> EFRIS</span>;
+  if (state === "missing") return <span className="pill bg-gold-50 text-[11px] text-gold-700"><Clock className="h-3 w-3" /> EFRIS to follow</span>;
   return null;
 }
 
 /** "Waiting 3 days": gold at first, red once it's been more than a week. */
 function WaitingPill({ since }: { since: Date | null }) {
   const d = daysSince(since);
-  return <span className={`pill shrink-0 text-[10px] ${d > 7 ? "bg-maroon-50 text-maroon-600" : "bg-gold-50 text-gold-700"}`}>{d === 0 ? "Today" : `${d} day${d === 1 ? "" : "s"}`}</span>;
+  return <span className={`pill shrink-0 text-[11px] ${d > 7 ? "bg-maroon-50 text-maroon-600" : "bg-gold-50 text-gold-700"}`}>{d === 0 ? "Today" : `${d} day${d === 1 ? "" : "s"}`}</span>;
 }
 
 const modeText = {
@@ -330,7 +330,7 @@ export async function EfrisPage({ viewer, tab: askedTab, show }: { viewer: User;
         {tabs.map(([k, label, n]) => (
           <Link key={k} href={`${base}?tab=${k}`} aria-current={tab === k ? "page" : undefined}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 transition ${tab === k ? "tab-on bg-white text-brand-900 shadow-card" : "text-stone-500 hover:text-stone-800"}`}>
-            {label}{n ? <span className="rounded-full bg-gold-100 px-1.5 text-[11px] text-gold-700">{n}</span> : null}
+            {label}{n ? <span className="rounded-full bg-gold-100 px-1.5 text-[12px] text-gold-700">{n}</span> : null}
           </Link>
         ))}
       </nav>
@@ -348,7 +348,7 @@ export async function EfrisPage({ viewer, tab: askedTab, show }: { viewer: User;
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold text-stone-800">{a.payment.tenant.name} · {a.payment.lease.unit.label} · {ugx(a.payment.amount)}{manager ? ` · ${a.payment.lease.landlord.name}` : ""}</div>
                       <div className="text-xs text-stone-600">{a.status === "uncertain" ? "Sent to URA but no answer came back. CasaVilla checks with URA before sending it again, so don't issue it by hand." : a.status === "stopped" ? "Stopped trying. Fix the cause, then press Try now, or record it by hand under Waiting below." : `URA couldn't be reached. Trying again every hour (${a.attempts} ${a.attempts === 1 ? "try" : "tries"} so far).`}</div>
-                      {a.error && <details className="mt-1 text-[11px] text-stone-400"><summary className="cursor-pointer">What URA said</summary><p className="mt-1 break-words">{a.error}</p></details>}
+                      {a.error && <details className="mt-1 text-[12px] text-stone-400"><summary className="cursor-pointer">What URA said</summary><p className="mt-1 break-words">{a.error}</p></details>}
                     </div>
                     {manager && (
                       <form action={retryEfrisPayment}><input type="hidden" name="paymentId" value={a.paymentId} /><Submit className="btn-outline btn-sm" pendingText="Trying…" doneText="Sent">Try now</Submit></form>
@@ -375,7 +375,7 @@ export async function EfrisPage({ viewer, tab: askedTab, show }: { viewer: User;
                         <span className="mt-1 flex sm:hidden"><WaitingPill since={p.paidAt} /></span>
                       </span>
                       <span className="hidden sm:flex"><WaitingPill since={p.paidAt} /></span>
-                      <span className="text-right"><span className="block text-sm font-semibold text-stone-800">{ugx(p.amount)}</span><span className="text-[11px] font-semibold text-brand-700 group-open:hidden">Record FDN</span></span>
+                      <span className="text-right"><span className="block text-sm font-semibold text-stone-800">{ugx(p.amount)}</span><span className="text-[12px] font-semibold text-brand-700 group-open:hidden">Record FDN</span></span>
                     </summary>
                     <div className="border-t border-stone-100 bg-stone-50/60 px-4 py-4">
                       <ol className="mb-3 list-decimal space-y-0.5 pl-4 text-xs text-stone-600">
@@ -444,7 +444,7 @@ export async function EfrisPage({ viewer, tab: askedTab, show }: { viewer: User;
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold text-stone-800">{e.payment.tenant.name} · {chargeLabel(e.payment.charge.kind, e.payment.charge.period)}</div>
                     <div className="truncate font-mono text-xs text-stone-500">FDN {e.fdn}</div>
-                    <div className="truncate text-[11px] text-stone-400">{e.test ? "TEST · " : ""}{docName(e.kind)} · {fmtDate(e.issuedOn)} · {e.source === "api" ? "automatic" : e.recordedBy ? `recorded by ${e.recordedBy.name}` : "recorded"}{manager ? ` · ${e.payment.lease.landlord.name}` : ""}</div>
+                    <div className="truncate text-[12px] text-stone-400">{e.test ? "TEST · " : ""}{docName(e.kind)} · {fmtDate(e.issuedOn)} · {e.source === "api" ? "automatic" : e.recordedBy ? `recorded by ${e.recordedBy.name}` : "recorded"}{manager ? ` · ${e.payment.lease.landlord.name}` : ""}</div>
                   </div>
                   <span className="shrink-0 text-sm font-semibold text-stone-800">{ugx(e.payment.amount)}</span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" />
@@ -523,7 +523,7 @@ export async function EfrisOnReceipt({ paymentId, landlordId, paidAt, chargeKind
         // eslint-disable-next-line @next/next/no-img-element
         <img src={await QRCode.toDataURL(e.qr, { margin: 1, width: 240 })} alt="EFRIS QR code" className="mt-3 h-28 w-28 rounded-lg bg-white p-1 ring-1 ring-stone-200" />
       )}
-      <p className="mt-2 text-[11px] text-stone-500">{e.test ? "Test document — not a real fiscal receipt." : "Check it in URA's EFRIS app or web portal using the FDN and the date it was issued."}</p>
+      <p className="mt-2 text-[12px] text-stone-500">{e.test ? "Test document — not a real fiscal receipt." : "Check it in URA's EFRIS app or web portal using the FDN and the date it was issued."}</p>
       <CreditNotes receiptId={e.id} source={e.source} canManage={canManage} />
       <div className="no-print mt-3 flex flex-wrap items-center gap-3">
         {e.fileId && <FileButton href={fileUrl(e.fileId)} name={`EFRIS-${e.fdn}`} className="btn-outline btn-sm">URA&apos;s copy</FileButton>}
@@ -568,7 +568,7 @@ async function CreditNotes({ receiptId, source, canManage }: { receiptId: number
               </div>
               {n.fdn && <div className="mt-1 font-mono text-xs text-stone-700">Credit note FDN {n.fdn}{n.verificationCode ? ` · code ${n.verificationCode}` : ""}</div>}
               {n.reason && <div className="mt-0.5 text-xs text-stone-500">{n.reason}</div>}
-              {canManage && n.error && !["approved", "cancelled", "withdrawn"].includes(n.status) && <div className="mt-1 break-words text-[11px] text-maroon-600">{n.error}</div>}
+              {canManage && n.error && !["approved", "cancelled", "withdrawn"].includes(n.status) && <div className="mt-1 break-words text-[12px] text-maroon-600">{n.error}</div>}
               {canManage && (
                 <div className="no-print mt-2 flex flex-wrap gap-3 text-xs">
                   {["pending", "cancelling"].includes(n.status) && <form action={refreshCreditNote}><input type="hidden" name="noteId" value={n.id} /><Submit className="font-semibold text-brand-700 hover:underline" pendingText="Checking…" doneText="Checked">Check with URA</Submit></form>}
@@ -599,7 +599,7 @@ async function CreditNotes({ receiptId, source, canManage }: { receiptId: number
               <input type="hidden" name="receiptId" value={receiptId} />
               <label className="block"><span className="label">Amount to credit (UGX)</span>
                 <input name="amount" type="number" min={1} max={left} defaultValue={left} required className="input" />
-                <span className="mt-1 block text-[11px] text-stone-500">Up to {ugx(left)}</span>
+                <span className="mt-1 block text-[12px] text-stone-500">Up to {ugx(left)}</span>
               </label>
               <label className="block"><span className="label">Reason</span>
                 <select name="reasonCode" className="input" defaultValue="102">
@@ -609,7 +609,7 @@ async function CreditNotes({ receiptId, source, canManage }: { receiptId: number
               <label className="block sm:col-span-2"><span className="label">Note (needed for “Other reason”)</span>
                 <input name="reason" maxLength={500} className="input" placeholder="e.g. Tenant moved out early, October rent refunded" />
               </label>
-              <p className="text-[11px] text-stone-500 sm:col-span-2">This corrects the EFRIS document with URA. Refund any money to the tenant separately.</p>
+              <p className="text-[12px] text-stone-500 sm:col-span-2">This corrects the EFRIS document with URA. Refund any money to the tenant separately.</p>
               <div className="sm:col-span-2"><Submit className="btn-primary btn-sm" pendingText="Sending to URA…">Apply for credit note</Submit></div>
             </form>
           )}

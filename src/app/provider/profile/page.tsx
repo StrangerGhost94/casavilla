@@ -37,7 +37,7 @@ export default async function ProviderProfile() {
               <MapPinned className="h-4 w-4 shrink-0 text-brand-700" />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-stone-800">{a.location.name} <span className="font-normal text-stone-400">· {a.location.kind}</span></div>
-                <div className="truncate text-[11px] text-stone-500">{crumbText(trails.get(a.locationId) ?? [], true)}</div>
+                <div className="truncate text-[12px] text-stone-500">{crumbText(trails.get(a.locationId) ?? [], true)}</div>
               </div>
               <form action={removeServiceArea}><input type="hidden" name="locationId" value={a.locationId} /><button className="rounded-full p-1.5 text-stone-400 hover:bg-maroon-50 hover:text-maroon-600" aria-label={`Remove ${a.location.name}`}><X className="h-4 w-4" /></button></form>
             </div>

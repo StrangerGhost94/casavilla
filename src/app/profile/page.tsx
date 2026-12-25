@@ -44,7 +44,7 @@ export default async function Profile() {
         </div>
 
         <section className="mt-4">
-          <h2 className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">Settings</h2>
+          <h2 className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500">Settings</h2>
         <div className="card divide-y divide-stone-100 overflow-hidden p-0">
           {u.role !== "manager" && (
             // Same row style as the menu below; the picker only opens when tapped.
@@ -100,7 +100,7 @@ export default async function Profile() {
         {/* The first block has no heading in the menu itself (tenants, providers), so name it here. */}
         {grouped(items).map((g, gi) => ({ ...g, title: g.title ?? (gi === 0 ? (u.role === "tenant" ? "My home" : u.role === "provider" ? "My business" : "Menu") : undefined) })).map((g, gi) => (
           <section key={g.title ?? gi} className="mt-4">
-            {g.title && <h2 className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">{g.title}</h2>}
+            {g.title && <h2 className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500">{g.title}</h2>}
             <div className="card divide-y divide-stone-100 p-0">
               {g.items.map((i) => (
                 <ListRow key={i.href} href={i.href} title={i.label}
@@ -111,7 +111,7 @@ export default async function Profile() {
         ))}
 
         <section className="mt-4">
-          <h2 className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">Help</h2>
+          <h2 className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500">Help</h2>
         <div className="card p-0">
           <ListRow href={CONTACT.whatsapp} title="Contact CasaVilla" detail="WhatsApp +256 776 593 482"
             icon={<span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-50 text-gold-600"><MessageCircle className="h-[18px] w-[18px]" /></span>} />
@@ -119,7 +119,7 @@ export default async function Profile() {
         </section>
 
         <section className="mt-4">
-          <h2 className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">Account</h2>
+          <h2 className="mb-1.5 px-1 text-[12px] font-semibold uppercase tracking-[0.16em] text-stone-500">Account</h2>
         <div className="card divide-y divide-stone-100 p-0">
         <SettingRow id="password" icon={<KeyRound className="h-[18px] w-[18px]" />} title="Change password">
           <form action={changePassword} className="space-y-2 border-t border-stone-100 px-4 pb-4 pt-3">

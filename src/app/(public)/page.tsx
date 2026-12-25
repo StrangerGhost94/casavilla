@@ -61,7 +61,7 @@ async function MyStrip({ u }: { u: User }) {
       <div className="card flex items-center gap-3 p-3.5">
         <Photo id={lease.l.unit.property.photoId} alt={lease.property} className="h-12 w-12 shrink-0 rounded-xl" />
         <Link href="/tenant" className="min-w-0 flex-1">
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500">My home · {lease.property} · {lease.unit}</span>
+          <span className="block text-[12px] font-semibold uppercase tracking-wide text-stone-500">My home · {lease.property} · {lease.unit}</span>
           {owed > 0
             ? <span className={`block text-sm font-semibold ${late ? "text-maroon-600" : "text-brand-950"}`}>{ugx(owed)} {late ? "overdue" : `due ${fmtDate(next!.dueDate)}`}</span>
             : <span className="block text-sm font-semibold text-brand-700">All paid up</span>}
@@ -162,7 +162,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
             <Link key={href} href={href} className="card flex flex-col items-center gap-1.5 px-2 py-3 text-center transition hover:-translate-y-0.5 hover:border-brand-200 md:py-4">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><I className="h-5 w-5" /></span>
               <span className="text-xs font-semibold leading-tight text-brand-950 md:text-sm">{label}</span>
-              <span className="text-[10px] text-stone-500 md:text-xs">{n ? `${n} ${unit}${n === 1 ? "" : "s"}` : "Coming soon"}</span>
+              <span className="text-[11px] text-stone-500 md:text-xs">{n ? `${n} ${unit}${n === 1 ? "" : "s"}` : "Coming soon"}</span>
             </Link>
           ))}
         </nav>
@@ -214,7 +214,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           <div className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:p-7">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold-400 text-brand-950"><HardHat className="h-6 w-6" /></span>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.15em] text-gold-300">Build with CasaVilla</div>
+              <div className="text-[12px] font-semibold uppercase tracking-[0.15em] text-gold-300">Build with CasaVilla</div>
               <h2 className="text-lg font-bold md:text-xl">Planning to build? We design it, get it approved and build it.</h2>
               <p className="text-sm text-white/75">Houses, apartments and commercial buildings — from the plans to the keys{plans.length ? ", or start from one of our ready-made plans" : ""}.</p>
             </div>

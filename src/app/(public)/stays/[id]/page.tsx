@@ -111,7 +111,7 @@ export default async function StayPage({ params, searchParams }: { params: Promi
                 <p className="text-center text-xs text-stone-500">Free account · takes a minute</p>
               </div>
             )}
-            <p className="mt-3 border-t border-stone-100 pt-3 text-[11px] text-stone-500">Managed by {OFFICE.name}</p>
+            <p className="mt-3 border-t border-stone-100 pt-3 text-[12px] text-stone-500">Managed by {OFFICE.name}</p>
           </div>
         </aside>
       </div>

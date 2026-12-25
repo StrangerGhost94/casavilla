@@ -182,7 +182,7 @@ export function StatusPill() {
     <>
       {pill && (
         <button type="button" onClick={() => failed.length && setOpen((o) => !o)} role="status"
-          className={`no-print fixed left-1/2 top-[calc(env(safe-area-inset-top)+8px)] z-[9999] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 truncate rounded-full px-3 py-1.5 text-[11px] font-semibold shadow-float ${pill.tone}`}>
+          className={`no-print fixed left-1/2 top-[calc(env(safe-area-inset-top)+8px)] z-[9999] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 truncate rounded-full px-3 py-1.5 text-[12px] font-semibold shadow-float ${pill.tone}`}>
           {pill.icon}<span className="truncate">{pill.text}</span>
         </button>
       )}

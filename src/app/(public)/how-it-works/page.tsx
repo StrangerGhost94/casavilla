@@ -73,7 +73,7 @@ export default function HowItWorks() {
       </nav>
       {JOURNEYS.map((j) => (
         <section key={j.id} id={j.id} className="mt-6 scroll-mt-24 rounded-3xl border border-stone-200/70 bg-white p-5 shadow-card">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.15em] text-gold-700">{j.who}</div>
+          <div className="text-[12px] font-semibold uppercase tracking-[0.15em] text-gold-700">{j.who}</div>
           <h2 className="text-lg font-bold text-brand-950">{j.title}</h2>
           <ol className="mt-3 space-y-3">
             {j.steps.map(([t, d], i) => (

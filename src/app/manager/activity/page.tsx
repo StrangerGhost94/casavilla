@@ -75,13 +75,13 @@ export default async function Activity({ searchParams }: { searchParams: Promise
             <div key={r.id} className="px-4 py-3 text-sm">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="font-medium text-stone-800">{actionLabel(r.action, r.entity)}{r.entityId ? <span className="text-stone-400"> #{r.entityId}</span> : null}</span>
-                {r.signed && <span className="inline-flex items-center gap-0.5 rounded-full bg-brand-50 px-1.5 text-[10px] font-semibold text-brand-700"><PenLine className="h-3 w-3" /> signed</span>}
+                {r.signed && <span className="inline-flex items-center gap-0.5 rounded-full bg-brand-50 px-1.5 text-[11px] font-semibold text-brand-700"><PenLine className="h-3 w-3" /> signed</span>}
                 <span className="ml-auto text-xs text-stone-500">{fmtDateTime(r.createdAt)} · <span className="font-mono">#{String(r.seq ?? "")}</span></span>
               </div>
               <div className="text-xs text-stone-600"><b>{r.actorName ?? "System"}</b>{r.actorRole ? ` · ${r.actorRole}` : ""}</div>
               {r.detail && <div className="break-words text-xs text-stone-600">{r.detail}</div>}
               {r.reason && <div className="break-words text-xs text-stone-700">Reason: {r.reason}</div>}
-              {diff.length > 0 && <div className="mt-0.5 break-words text-[11px] text-stone-500">{diff.map((d) => `${d.field}: ${d.from} → ${d.to}`).join(" · ")}</div>}
+              {diff.length > 0 && <div className="mt-0.5 break-words text-[12px] text-stone-500">{diff.map((d) => `${d.field}: ${d.from} → ${d.to}`).join(" · ")}</div>}
             </div>
           );
         })}

@@ -52,14 +52,14 @@ export default async function TenantApplications() {
                 <div className="border-t border-stone-100 px-4 py-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className={`pill shrink-0 whitespace-nowrap ${s.tone}`}>{a.status === "approved" ? <Check className="h-3.5 w-3.5" /> : a.status === "rejected" ? <X className="h-3.5 w-3.5" /> : null}{s.label}</span>
-                    <span className="text-[11px] text-stone-400">Applied {fmtDate(a.createdAt)} · CasaVilla</span>
+                    <span className="text-[12px] text-stone-400">Applied {fmtDate(a.createdAt)} · CasaVilla</span>
                   </div>
                   {a.status !== "withdrawn" && (
                     <ol className="mt-3 flex items-center gap-1.5">
                       {steps.map(([label, done], i) => (
                         <li key={label} className="flex min-w-0 flex-1 items-center gap-1.5">
                           <span className={`h-1.5 flex-1 rounded-full ${done ? (a.status === "rejected" && i === 2 ? "bg-maroon-400" : "bg-brand-600") : "bg-stone-200"}`} />
-                          <span className={`shrink-0 text-[10px] ${done ? "font-semibold text-stone-700" : "text-stone-400"}`}>{label}</span>
+                          <span className={`shrink-0 text-[11px] ${done ? "font-semibold text-stone-700" : "text-stone-400"}`}>{label}</span>
                         </li>
                       ))}
                     </ol>

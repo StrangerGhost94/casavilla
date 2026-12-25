@@ -48,7 +48,7 @@ export async function Ledger({ leaseId, payHref, recordCash, manage }: { leaseId
                   <div className="text-xs text-stone-500">Due {fmtDate(c.dueDate)}{c.paid > 0 && c.status !== "paid" && <> · paid {ugx(c.paid)}</>}{c.waived > 0 && <> · {ugx(c.waived)} waived</>}</div>
                   {manage && c.status !== "paid" && (
                     <details className="mt-1">
-                      <summary className="cursor-pointer list-none text-[11px] font-semibold text-brand-700">Ask to waive…</summary>
+                      <summary className="cursor-pointer list-none text-[12px] font-semibold text-brand-700">Ask to waive…</summary>
                       <form action={requestWaiver} className="mt-1.5 flex flex-wrap gap-1.5">
                         <input type="hidden" name="chargeId" value={c.id} />
                         <input name="amount" type="number" min={1} max={c.amount - c.paid} defaultValue={c.amount - c.paid} inputMode="numeric" className="input w-28 py-1.5" aria-label="Amount to waive" />

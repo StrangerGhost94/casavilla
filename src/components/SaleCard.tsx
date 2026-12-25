@@ -19,8 +19,8 @@ export function SaleCard({ l, href = saleHref(l), className = "" }: { l: SaleRow
       corner={l.status === "under_offer" && <span className="pill absolute bottom-3 left-3 bg-brand-950/85 text-white">Under offer</span>}
       className={className}>
       <Price amount={shortUgx(l.price)} note={<>
-        {l.negotiable && <span className="text-[11px] text-stone-500">negotiable</span>}
-        {pa && <span className="text-[11px] text-stone-500">· {shortUgx(pa).replace("UGX ", "")}/acre</span>}
+        {l.negotiable && <span className="text-[12px] text-stone-500">negotiable</span>}
+        {pa && <span className="text-[12px] text-stone-500">· {shortUgx(pa).replace("UGX ", "")}/acre</span>}
       </>} />
       <div className="mt-1 line-clamp-1 text-sm font-semibold text-stone-800">{l.title}</div>
       <Where text={l.location} />

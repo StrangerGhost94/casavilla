@@ -50,7 +50,7 @@ export function NoteRow({ n, actions }: { n: { id: number; message: string; read
       {/* A plain link: the route marks it read, so it must not be prefetched. */}
       <a href={`/notifications/${n.id}`} className="min-w-0 flex-1">
         <span className={`block text-sm ${n.read ? "text-stone-600" : "font-medium text-stone-900"}`}>{n.message}</span>
-        <span className="mt-0.5 block text-[11px] text-stone-400">{timeAgo(n.createdAt)}{n.read ? "" : " · new"}</span>
+        <span className="mt-0.5 block text-[12px] text-stone-400">{timeAgo(n.createdAt)}{n.read ? "" : " · new"}</span>
       </a>
       {actions}
     </div>

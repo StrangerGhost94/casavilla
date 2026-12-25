@@ -60,7 +60,7 @@ export default async function BuildReceipt({ params }: { params: Promise<{ id: s
           <div className="flex justify-between border-t border-stone-100 px-3 py-2"><span className="text-stone-500">Balance on the contract</span><span>{ugx(Math.max(0, s.contractSum - upTo))}</span></div>
         </div>
         <div className="mt-8 w-56 border-t border-stone-800 pt-1 text-xs text-stone-500">For CasaVilla Property Management</div>
-        <p className="mt-6 text-center text-[11px] text-stone-500">Issued electronically by CasaVilla.</p>
+        <p className="mt-6 text-center text-[12px] text-stone-500">Issued electronically by CasaVilla.</p>
       </div>
     </main>
   );

@@ -56,7 +56,7 @@ export function FileButton({ href, name = "document.pdf", children, className = 
         {state === "busy" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
         {state === "busy" ? "Preparing…" : children ?? "Download PDF"}
       </button>
-      {state === "error" && <span className="mt-1 text-[11px] text-maroon-600">{msg}</span>}
+      {state === "error" && <span className="mt-1 text-[12px] text-maroon-600">{msg}</span>}
     </span>
   );
 }

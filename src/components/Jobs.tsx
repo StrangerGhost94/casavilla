@@ -35,12 +35,12 @@ export async function JobList({ where, base, empty = "No jobs yet", urgentFirst 
             <CategoryIcon category={j.category} />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-stone-800">{j.title}</div>
-            <div className="truncate text-xs text-stone-500">
+            <div className="line-clamp-2 text-sm font-semibold text-stone-800">{j.title}</div>
+            <div className="text-xs text-stone-500">
               {j.property ? `${j.property.name}${j.unit ? ` · ${j.unit.label}` : ""}` : j.category}
               {" · "}{j.provider ? j.provider.businessName || j.provider.name : "No provider yet"}
             </div>
-            <div className="mt-0.5 text-[11px] text-stone-400">
+            <div className="mt-0.5 text-[12px] text-stone-400">
               {j.requester.name} · {fmtDate(j.updatedAt)}{j.priority === "urgent" && <span className="font-semibold text-maroon-600"> · Urgent</span>}
             </div>
           </div>
@@ -131,7 +131,7 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
               {j.property?.lat != null && j.property?.lng != null && (
                 <a className="link mt-1 inline-block text-xs" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${j.property.lat}&mlon=${j.property.lng}#map=18/${j.property.lat}/${j.property.lng}`}>Open exact spot on map ↗</a>
               )}
-              {cover === null && <div className="mt-1 rounded-lg bg-gold-50 px-2 py-1 text-[11px] text-gold-700">Outside your listed service areas</div>}
+              {cover === null && <div className="mt-1 rounded-lg bg-gold-50 px-2 py-1 text-[12px] text-gold-700">Outside your listed service areas</div>}
             </div>
             <div><div className="label">Requested by</div>{r.requester}<div className="text-stone-500">{r.requesterPhone}</div></div>
             <div><div className="label">Provider</div>{r.provider || r.providerName ? <>{r.provider || r.providerName}<div className="text-stone-500">{r.providerPhone}</div></> : <span className="text-stone-400">Not assigned yet</span>}</div>
@@ -164,7 +164,7 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
                   </label>
                 ))}
               </div>
-              <p className="-mt-1 text-[11px] text-stone-400">Tap a star (5 = excellent)</p>
+              <p className="-mt-1 text-[12px] text-stone-400">Tap a star (5 = excellent)</p>
               <input name="review" className="input" placeholder="A few words (optional)" maxLength={500} />
               <Submit className="btn-primary w-full">Submit rating</Submit>
             </form>
@@ -204,7 +204,7 @@ export async function JobDetail({ id, viewer, back }: { id: number; viewer: User
                   <form action={providerRespond} className="space-y-2">
                     {hidden}<input type="hidden" name="action" value="accept" />
                     <input name="quote" type="number" min={0} className="input" placeholder="Your quote in UGX (optional)" inputMode="numeric" />
-                    <p className="text-[11px] text-stone-500">With a quote, the {j.serviceId ? "customer" : "CasaVilla office"} approves it before you start.</p>
+                    <p className="text-[12px] text-stone-500">With a quote, the {j.serviceId ? "customer" : "CasaVilla office"} approves it before you start.</p>
                     <Submit className="btn-primary w-full">Accept / send quote</Submit>
                   </form>
                   <form action={providerRespond} className="space-y-2">{hidden}<input type="hidden" name="action" value="decline" /><input name="reason" className="input" placeholder="Reason for declining (optional)" /><Submit className="btn-outline w-full">Decline</Submit></form>

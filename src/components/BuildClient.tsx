@@ -48,7 +48,7 @@ export function BuildRequestForm({ me, kind: initialKind = "house", planId, sale
                 <I className={`mt-0.5 h-5 w-5 shrink-0 ${kind === k ? "text-brand-700" : "text-stone-400"}`} />
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold leading-tight text-brand-950">{BUILD_KINDS[k].label}</span>
-                  {!compact && <span className="mt-0.5 hidden text-[11px] leading-snug text-stone-500 sm:block">{BUILD_KINDS[k].hint}</span>}
+                  {!compact && <span className="mt-0.5 hidden text-[12px] leading-snug text-stone-500 sm:block">{BUILD_KINDS[k].hint}</span>}
                 </span>
               </button>
             );
@@ -92,7 +92,7 @@ export function BuildRequestForm({ me, kind: initialKind = "house", planId, sale
 
       {state?.error && <div role="alert" className="rounded-xl bg-maroon-50 p-2.5 text-sm text-maroon-600">{state.error}</div>}
       <button className="btn-primary w-full" disabled={pending}>{pending ? <><Loader2 className="h-4 w-4 animate-spin" /> Sending…</> : "Send — get a free consultation"}</button>
-      <p className="text-center text-[11px] text-stone-500">Free and no obligation. CasaVilla's building team calls you back.</p>
+      <p className="text-center text-[12px] text-stone-500">Free and no obligation. CasaVilla's building team calls you back.</p>
     </form>
   );
 }

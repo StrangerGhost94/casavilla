@@ -84,11 +84,11 @@ export function SaleDetails({ d }: { d: Defaults }) {
             <option value="">Not sure / ask</option>
             {TENURES.map((t) => <option key={t} value={t}>{TENURE[t].label}</option>)}
           </select>
-          {tenure && <span className="mt-1 block text-[11px] text-stone-500">{TENURE[tenure].hint}</span>}
+          {tenure && <span className="mt-1 block text-[12px] text-stone-500">{TENURE[tenure].hint}</span>}
         </label>
         <label><span className="label">Land title</span>
           <select name="titleStatus" defaultValue={d.titleStatus ?? "titled"} className="input">{TITLE_STATUSES.map((t) => <option key={t} value={t}>{TITLE[t]}</option>)}</select>
-          <span className="mt-1 block text-[11px] text-stone-500">CasaVilla can verify the title so buyers see a &quot;Title verified&quot; badge.</span>
+          <span className="mt-1 block text-[12px] text-stone-500">CasaVilla can verify the title so buyers see a &quot;Title verified&quot; badge.</span>
         </label>
       </div>
       <div>
@@ -107,7 +107,7 @@ export function SaleDetails({ d }: { d: Defaults }) {
       </label>
       <label className="block"><span className="label">Video tour (optional)</span>
         <input name="videoUrl" type="url" inputMode="url" defaultValue={(d as { videoUrl?: string | null }).videoUrl ?? ""} className="input" placeholder="https://youtu.be/… or a TikTok video link" />
-        <span className="mt-1 block text-[11px] text-stone-500">A walk-around video on YouTube or TikTok. Buyers far away trust a video far more than photos.</span>
+        <span className="mt-1 block text-[12px] text-stone-500">A walk-around video on YouTube or TikTok. Buyers far away trust a video far more than photos.</span>
       </label>
     </div>
   );
