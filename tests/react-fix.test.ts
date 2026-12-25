@@ -14,6 +14,12 @@ const ping = (s: string) => {
   return squash(part.slice(part.indexOf("workInProgressRoot === root")));
 };
 
+/** Where React tries a page again after an error, and decides whether it worked. */
+const recover = (s: string) => {
+  const part = s.slice(s.indexOf("function performWorkOnRoot("));
+  return /!1\)(?:,|;)if\((.{0,140}?)\)\{?if\(workInProgressRootDidAttachPingListener/.exec(squash(part))?.[1].replace(/errorRetryLanes\$jscomp\$\d+|errorRetryLanes|JSCompiler_inline_result/g, "x");
+};
+
 for (const kind of ["production", "development"]) {
   test(`Next's copy of React gets React's own fixes (${kind})`, () => {
     const file = `cjs/react-dom-client.${kind}.js`;
@@ -22,6 +28,8 @@ for (const kind of ["production", "development"]) {
     assert.equal(replay(fixed), replay(official), "redraw fix: same as the official React release");
     assert.ok(ping(official).length > 100);
     assert.equal(ping(fixed), ping(official), "stuck tap fix: same as the official React release");
+    assert.match(recover(official) ?? "", /&&/);
+    assert.equal(recover(fixed), recover(official), "half-drawn page fix: same as the official React release");
     assert.equal(fix(fixed), fixed, "does nothing when the fixes are already there");
   });
 }
