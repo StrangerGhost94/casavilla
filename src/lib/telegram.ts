@@ -1,13 +1,14 @@
 import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { db } from "@/db";
 import { audit } from "./audit";
 import { SITE } from "./seo";
 
 /**
- * Important alerts on Telegram, for super admins and approved service providers who connect their own account from
- * Profile. Free. Each gets only their own: directors the office's, providers their bookings, orders and jobs.
+ * Alerts on Telegram, for the office and approved service providers who connect their own account from Profile. Free.
+ * Super admins get every notification they have in the app; office staff the urgent ones; providers their bookings,
+ * orders and jobs. The whole office also gets new to-dos (lib/todo-alerts.ts) and a morning summary (lib/morning.ts).
  * Needs one Railway variable: TELEGRAM_BOT_TOKEN, from @BotFather (see docs/MESSAGING.md). Without it nothing shows
  * and nothing is sent. Telegram is another company, so phone numbers and emails are taken out of every message, and
  * nothing can be approved from Telegram: the button opens CasaVilla, where the person signs with their password.
@@ -15,8 +16,8 @@ import { SITE } from "./seo";
 export const telegramConfigured = () => !!process.env.TELEGRAM_BOT_TOKEN;
 
 /** Who can have Telegram alerts. */
-export const telegramFor = (u: { role: string; superAdmin: boolean; status: string }) => u.status === "active" && (u.role === "provider" || (u.role === "manager" && u.superAdmin));
-const ALLOWED: Prisma.UserWhereInput = { status: "active", OR: [{ role: "provider" }, { role: "manager", superAdmin: true }] };
+export const telegramFor = (u: { role: string; status: string }) => u.status === "active" && (u.role === "provider" || u.role === "manager");
+const ALLOWED: Prisma.UserWhereInput = { status: "active", role: { in: ["provider", "manager"] } };
 
 const CODE_MINUTES = 15;
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -75,12 +76,12 @@ export async function handleMessage(chatId: string, isPrivate: boolean, text: st
     // One Telegram account belongs to one person, and a code works once.
     const used = await db.$transaction(async (tx) => {
       await tx.telegramLink.updateMany({ where: { chatId, userId: { not: l.userId } }, data: { chatId: null, connectedAt: null } });
-      return tx.telegramLink.updateMany({ where: { userId: l.userId, codeHash: hash(code) }, data: { chatId, codeHash: null, codeExpires: null, connectedAt: new Date() } });
+      return tx.telegramLink.updateMany({ where: { userId: l.userId, codeHash: hash(code) }, data: { chatId, codeHash: null, codeExpires: null, connectedAt: new Date(), todoSeen: Prisma.DbNull } });
     });
     if (!used.count) return "That link was already used. Tap Connect Telegram in CasaVilla again.";
     await audit(l.userId, "telegram.connected", "user", l.userId);
-    await db.notification.create({ data: { userId: l.userId, message: "Telegram is connected. Important alerts will reach you there too. If this wasn't you, disconnect it in Profile.", link: "/profile" } });
-    return `Hello ${l.user.name.split(" ")[0]}, you're connected. ${l.user.role === "provider" ? "New bookings, orders and job updates" : "Important CasaVilla alerts"} will arrive here. Send /stop to turn them off.`;
+    await db.notification.create({ data: { userId: l.userId, message: "Telegram is connected. Your alerts will reach you there too. If this wasn't you, disconnect it in Profile.", link: "/profile" } });
+    return `Hello ${l.user.name.split(" ")[0]}, you're connected. ${l.user.role === "provider" ? "New bookings, orders and job updates" : l.user.superAdmin ? "Every CasaVilla update, and new things to do," : "New things to do and urgent updates"} will arrive here. Send /stop to turn them off.`;
   }
   return "This bot only sends CasaVilla alerts. To connect, open CasaVilla and go to Profile.";
 }
@@ -88,13 +89,14 @@ export async function handleMessage(chatId: string, isPrivate: boolean, text: st
 export const reply = (chatId: string, text: string) => call("sendMessage", { chat_id: chatId, text });
 
 /** Sends an alert to one person, if they may have Telegram alerts and have connected. Never throws. */
-export async function sendTelegram(userId: number, message: string, path?: string | null): Promise<boolean> {
+export async function sendTelegram(userId: number, message: string, path?: string | null, o: { silent?: boolean } = {}): Promise<boolean> {
   if (!telegramConfigured()) return false;
   try {
     const l = await db.telegramLink.findFirst({ where: { userId, chatId: { not: null }, user: ALLOWED } });
     if (!l?.chatId) return false;
     const body = {
-      chat_id: l.chatId, text: maskContacts(message).slice(0, 1000), link_preview_options: { is_disabled: true },
+      chat_id: l.chatId, text: maskContacts(message).slice(0, 4000), link_preview_options: { is_disabled: true },
+      ...(o.silent ? { disable_notification: true } : {}),
       // Telegram refuses buttons to addresses that aren't https (a computer used for development).
       ...(path && SITE.startsWith("https://") ? { reply_markup: { inline_keyboard: [[{ text: "Open in CasaVilla", url: `${SITE}${path}` }]] } } : {}),
     };
@@ -113,4 +115,37 @@ export async function sendTelegram(userId: number, message: string, path?: strin
     console.error("telegram", userId, (e as Error).message);
     return false;
   }
+}
+
+type Alert = { message: string; path?: string | null; important?: boolean };
+/** Telegram takes about one message a second per person, so alerts wait their turn here. */
+const GATHER = 50, GAP = 1100, TOGETHER = 3, LONGEST = 3500;
+const waiting = new Map<number, Alert[]>();
+
+/** Passes on notifications just made in the app to those of these people who should also get them on Telegram. */
+export async function alertTelegram(notes: (Alert & { userId: number })[]) {
+  if (!telegramConfigured() || !notes.length) return;
+  const links = await db.telegramLink.findMany({ where: { userId: { in: [...new Set(notes.map((n) => n.userId))] }, chatId: { not: null }, user: ALLOWED }, select: { userId: true, user: { select: { role: true, superAdmin: true } } } });
+  const all = new Map(links.map((l) => [l.userId, l.user.role === "manager" && l.user.superAdmin]));
+  for (const { userId, ...a } of notes) {
+    if (!all.has(userId) || !(a.important || all.get(userId))) continue;
+    const q = waiting.get(userId);
+    if (q) q.push(a); else { waiting.set(userId, [a]); void sendWaiting(userId); }
+  }
+}
+
+/** One by one while there are a few; a burst (rent day, a big import) becomes one message. Routine ones arrive without a sound. */
+async function sendWaiting(userId: number) {
+  const q = waiting.get(userId)!, nap = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  await nap(GATHER);
+  while (q.length) {
+    if (q.length <= TOGETHER) { const a = q.shift()!; await sendTelegram(userId, a.message, a.path, { silent: !a.important }); }
+    else {
+      const batch = [q.shift()!];
+      for (let size = batch[0].message.length; q.length && size + q[0].message.length < LONGEST; ) { size += q[0].message.length + 3; batch.push(q.shift()!); }
+      await sendTelegram(userId, `${batch.length} updates\n\n${batch.map((a) => `• ${a.message}`).join("\n")}`, "/notifications", { silent: !batch.some((a) => a.important) });
+    }
+    if (q.length) await nap(GAP);
+  }
+  waiting.delete(userId);
 }

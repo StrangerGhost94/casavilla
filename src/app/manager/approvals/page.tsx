@@ -20,10 +20,11 @@ const STATUS: Record<string, { label: string; color: "gold" | "green" | "red" | 
 export default async function Approvals() {
   const me = await requireUser("manager");
   const include = { requestedBy: { select: { name: true } }, decidedBy: { select: { name: true } } } as const;
-  const [waiting, mine, decided] = await Promise.all([
+  const [waiting, mine, decided, others] = await Promise.all([
     me.superAdmin ? db.approvalRequest.findMany({ where: { status: "pending", requestedById: { not: me.id } }, orderBy: { createdAt: "asc" }, include }) : [],
     db.approvalRequest.findMany({ where: { requestedById: me.id }, orderBy: { createdAt: "desc" }, take: 30, include }),
     me.superAdmin ? db.approvalRequest.findMany({ where: { status: { not: "pending" }, requestedById: { not: me.id } }, orderBy: { decidedAt: "desc" }, take: 30, include }) : [],
+    me.superAdmin ? 0 : db.approvalRequest.count({ where: { status: "pending" } }),
   ]);
   // Who a new landlord or super admin is, so the second person can check them without leaving the page.
   const who = new Map((await db.user.findMany({ where: { id: { in: waiting.filter((r) => needsTwoDirectors(r.kind)).map((r) => r.entityId) } }, select: { id: true, name: true, businessName: true, phone: true, email: true, createdAt: true, idFileId: true, commissionPct: true } })).map((u) => [u.id, u]));
@@ -67,6 +68,8 @@ export default async function Approvals() {
   return (
     <div className="mx-auto max-w-3xl space-y-2">
       <PageHeader title="Approvals" subtitle="New landlords and new super admins need two super admins to approve. Waivers, refunds and reversals: one person asks, a different super admin approves." />
+
+      {others > 0 && <div className="card p-4 text-sm text-stone-700"><b className="text-brand-950">{others} request{others === 1 ? " is" : "s are"} waiting for a super admin.</b> Please remind them to open Approvals and sign.</div>}
 
       {me.superAdmin && (
         <section>

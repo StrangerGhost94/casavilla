@@ -570,8 +570,7 @@ model Document {
   @@map("documents")
 }
 
-/// A phone or browser that agreed to receive push notifications (Web Push). One person can have several.
-/// A super admin's own Telegram chat, for important alerts. The code is one-time and only its hash is kept.
+/// The Telegram chat of someone in the office or a provider, for their alerts. The code is one-time and only its hash is kept.
 model TelegramLink {
   userId      Int       @id @map("user_id")
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -579,10 +578,13 @@ model TelegramLink {
   codeHash    String?   @unique @map("code_hash")
   codeExpires DateTime? @map("code_expires")
   connectedAt DateTime? @map("connected_at")
+  /// Office only: how many of each to-do they were last told about (lib/todo-alerts.ts).
+  todoSeen    Json?     @map("todo_seen")
 
   @@map("telegram_links")
 }
 
+/// A phone or browser that agreed to receive push notifications (Web Push). One person can have several.
 model PushSubscription {
   id        Int       @id @default(autoincrement())
   userId    Int       @map("user_id")

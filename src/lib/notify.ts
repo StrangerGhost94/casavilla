@@ -1,22 +1,25 @@
 import "server-only";
 import { db } from "@/db";
 import { sendPush } from "./push";
-import { sendTelegram } from "./telegram";
+import { alertTelegram } from "./telegram";
 
-/** `important` also sends it to Telegram, for the super admins and providers who connected theirs. Keep it to things they must act on. */
+/** Super admins who connected Telegram get everything there. `important` also reaches staff and providers there, with a sound: keep it to things they must act on. */
 type Opts = { important?: boolean };
 
 export async function notify(userId: number | null | undefined, message: string, link?: string, opts: Opts = {}) {
   if (!userId) return;
   const n = await db.notification.create({ data: { userId, message, link } });
-  pushFor(userId, n.id, message, link, opts);
+  pushFor(userId, n.id, message, link);
+  toTelegram([{ userId, id: n.id, message, link, ...opts }]);
 }
 
 /** Also pops up on the person's phone, opening the notification (which marks it read and follows its link). */
-function pushFor(userId: number, id: number | undefined, message: string, link?: string, opts: Opts = {}) {
+function pushFor(userId: number, id: number | undefined, message: string, link?: string) {
   // Not awaited: whoever pressed the button shouldn't wait for phones to be reached. (Our server keeps running after replying.)
   void sendPush(userId, { body: message, url: id ? `/notifications/${id}` : link }).catch((e) => console.error("push", e));
-  if (opts.important) void sendTelegram(userId, message, id ? `/notifications/${id}` : link);
+}
+function toTelegram(notes: { userId: number; id?: number; message: string; link?: string | null; important?: boolean }[]) {
+  void alertTelegram(notes.map((n) => ({ userId: n.userId, message: n.message, path: n.id ? `/notifications/${n.id}` : n.link, important: n.important }))).catch((e) => console.error("telegram", (e as Error).message));
 }
 
 /** Sends a reminder only once per key (e.g. "due:42"), however many times housekeeping runs. Returns true when sent. */
@@ -25,7 +28,8 @@ export async function notifyOnce(key: string, userId: number | null | undefined,
   const r = await db.notification.createMany({ data: [{ key: `${key}#${userId}`, userId, message, link }], skipDuplicates: true });
   if (r.count > 0) {
     const n = await db.notification.findUnique({ where: { key: `${key}#${userId}` }, select: { id: true } });
-    pushFor(userId, n?.id, message, link, opts);
+    pushFor(userId, n?.id, message, link);
+    toTelegram([{ userId, id: n?.id, message, link, ...opts }]);
   }
   return r.count > 0;
 }
@@ -41,7 +45,8 @@ export async function notifyAll(notes: Note[]) {
       skipDuplicates: true, select: { id: true, key: true, userId: true, message: true, link: true },
     });
     const important = new Set(all.filter((n) => n.important).map((n) => `${n.userId} ${n.message}`));
-    for (const n of made) pushFor(n.userId, n.id, n.message, n.link ?? undefined, { important: important.has(`${n.userId} ${n.message}`) });
+    for (const n of made) pushFor(n.userId, n.id, n.message, n.link ?? undefined);
+    toTelegram(made.map((n) => ({ ...n, important: important.has(`${n.userId} ${n.message}`) })));
     sent += made.length;
   }
   return sent;

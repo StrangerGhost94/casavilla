@@ -68,7 +68,7 @@ export default async function Profile() {
             <SettingRow id="telegram" icon={<Send className="h-[18px] w-[18px]" />} title="Telegram alerts"
               detail={telegramOn ? "Connected" : "Not connected"}>
               <div className="space-y-3 border-t border-stone-100 px-4 pb-4 pt-3">
-                <p className="text-sm text-stone-600">{u.role === "provider" ? "Get new bookings, shop orders and job updates on Telegram as they happen. Phone numbers and emails are left out." : "Get the important things on Telegram: approvals, new landlords and agents, urgent repairs, rent over 30 days late and changes to office accounts, plus a short summary every morning at 7. Phone numbers and emails are left out."}</p>
+                <p className="text-sm text-stone-600">{u.role === "provider" ? "Get new bookings, shop orders and job updates on Telegram as they happen. Phone numbers and emails are left out." : u.superAdmin ? "Get every CasaVilla notification on Telegram, new things to do within minutes, and a summary with your to-do list every morning at 7. Urgent ones make a sound; the rest arrive quietly. Phone numbers and emails are left out." : "Get new things to do on Telegram within minutes, including what is waiting for a super admin so you can remind them, plus urgent updates and your to-do list every morning at 7. Phone numbers and emails are left out."}</p>
                 {telegramOn ? (
                   <form action={stopTelegram}><Submit className="btn-outline btn-sm text-maroon-600">Disconnect</Submit></form>
                 ) : (

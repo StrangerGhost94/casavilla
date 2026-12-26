@@ -3,23 +3,24 @@ import { db } from "@/db";
 import { fmtDate, kampalaStart, kampalaToday, ugx, ymd } from "./format";
 import { portfolioStats } from "./portfolio-stats";
 import { sendTelegram, telegramConfigured } from "./telegram";
+import { officeTodos, type Todo } from "./office-todos";
+import { seenFrom, todoList } from "./todo-text";
 
 /** Kampala hours between which the summary may go out. If the site is down at 7, it goes out when it is back, but not in the afternoon. */
 const FROM = 7, UNTIL = 12, NAMES = 5;
 const s = (n: number) => (n === 1 ? "" : "s");
+export const kampalaHour = (now: Date) => Number(now.toLocaleString("en-GB", { timeZone: "Africa/Kampala", hour: "2-digit", hourCycle: "h23" }));
 
-/** What a super admin reads each morning: money in, who is late, repairs, and what is waiting for them. */
-export async function morningText(userId: number): Promise<string> {
+/** What a super admin reads each morning: money in, who is late, repairs, and everything on their to-do list. */
+export async function morningText(todos: Todo[]): Promise<string> {
   const today = kampalaToday(), start = kampalaStart(today);
   const dayBefore = new Date(start.getTime() - 86400000);
-  const [stats, paid, late, open, unassigned, approvals, people] = await Promise.all([
+  const [stats, paid, late, open, unassigned] = await Promise.all([
     portfolioStats(),
     db.payment.aggregate({ _sum: { amount: true }, _count: true, where: { status: "success", paidAt: { gte: dayBefore, lt: start } } }),
     db.charge.findMany({ where: { status: { not: "paid" }, dueDate: { lt: new Date(`${today}T00:00:00Z`) }, lease: { status: "active" } }, select: { amount: true, paid: true, leaseId: true, dueDate: true, lease: { select: { tenant: { select: { name: true } } } } } }),
     db.job.count({ where: { status: { notIn: ["done", "cancelled"] } } }),
     db.job.count({ where: { providerId: null, status: { notIn: ["done", "cancelled"] } } }),
-    db.approvalRequest.count({ where: { status: "pending", requestedById: { not: userId } } }),
-    db.user.count({ where: { status: "pending", role: { in: ["landlord", "agent", "provider"] } } }),
   ]);
   const owed = new Map<number, { name: string; amount: number; since: Date }>();
   for (const c of late) {
@@ -39,22 +40,26 @@ export async function morningText(userId: number): Promise<string> {
     ...(worst.length > NAMES ? [`• and ${worst.length - NAMES} more`] : []),
     "",
     `Open repairs: ${open}${unassigned ? ` (${unassigned} with no provider)` : ""}`,
-    `Waiting for your approval: ${approvals}`,
-    ...(people ? [`New sign-ups to review: ${people}`] : []),
+    "",
+    todoList(todos),
   ].join("\n");
 }
 
-/** Once each morning, to every super admin who connected Telegram. Tried again the next hour if Telegram didn't answer. */
+/** Once each morning, to everyone in the office who connected Telegram: staff get the to-do list, super admins the money too. Tried again the next hour if Telegram didn't answer. */
 export async function morningSummaries(now = new Date()): Promise<number> {
   if (!telegramConfigured()) return 0;
-  const hour = Number(now.toLocaleString("en-GB", { timeZone: "Africa/Kampala", hour: "2-digit", hourCycle: "h23" }));
+  const hour = kampalaHour(now);
   if (hour < FROM || hour >= UNTIL) return 0;
-  const links = await db.telegramLink.findMany({ where: { chatId: { not: null }, user: { role: "manager", superAdmin: true, status: "active" } }, select: { userId: true } });
+  const links = await db.telegramLink.findMany({ where: { chatId: { not: null }, user: { role: "manager", status: "active" } }, select: { userId: true, user: { select: { id: true, superAdmin: true } } } });
   let sent = 0;
-  for (const { userId } of links) {
+  for (const { userId, user } of links) {
     const key = `morning:${kampalaToday()}:${userId}`;
     if (!(await db.marker.createMany({ data: [{ key }], skipDuplicates: true })).count) continue;
-    if (await sendTelegram(userId, await morningText(userId), "/manager")) sent++;
+    const todos = await officeTodos(user);
+    if (await sendTelegram(userId, user.superAdmin ? await morningText(todos) : `Good morning.\n\n${todoList(todos)}`, "/manager")) {
+      sent++;
+      await db.telegramLink.updateMany({ where: { userId }, data: { todoSeen: seenFrom(todos) } });
+    }
     else await db.marker.deleteMany({ where: { key } });
   }
   return sent;

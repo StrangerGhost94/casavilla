@@ -37,20 +37,21 @@ A password opens an office account; no code is emailed. The account signs itself
 If they lose the phone and the backup codes, a super admin turns it off on their page under People. The secrets are
 encrypted with `AUTH_SECRET`: if that ever changes, backup codes still work but the apps must be set up again.
 
-## Telegram alerts for super admins and service providers (free)
+## Telegram alerts for the office and service providers (free)
 
-Approved service providers can connect the same bot from their Profile. They get only their own bookings, shop orders
-and job updates.
+Each person connects their own account from Profile. Phone numbers and emails are removed from every message.
 
-Important things also reach each super admin on Telegram: approval requests and decisions, new landlord and agent
-sign-ups, urgent repairs, rent over 30 days late, build requests, reported listings, bookings paid too late, account
-deletion requests, and changes to office accounts. Phone numbers and emails are removed first.
+- **Super admins:** every notification they get in the app. Things to act on make a sound; the rest arrive quietly.
+  More than three at once come as one message.
+- **Office staff:** urgent updates, and what is waiting for a super admin so they can remind them.
+- **The whole office:** new to-dos within 5 minutes (7am to 9pm; one message with everything new), and the full list at 7am.
+- **Approved service providers:** only their own bookings, shop orders and job updates.
 
 1. In Telegram, open **@BotFather**, send `/newbot`, and choose a name and a username ending in `bot`.
 2. Put the token it gives you in Railway as `TELEGRAM_BOT_TOKEN` (never in chat or in the code), and redeploy.
-3. Each super admin: Profile → Telegram alerts → Connect Telegram → press **Start**. The bot replies "you're connected".
+3. Each person in the office: Profile → Telegram alerts → Connect Telegram → press **Start**. The bot replies "you're connected".
 
-Each morning at 7 (Kampala) they also get a summary: money received, who is late, open repairs and approvals waiting.
+The 7am summary (Kampala) adds money received, who is late and open repairs for super admins.
 
 Nothing can be approved from Telegram; the button opens CasaVilla. `/stop` turns alerts off. If the token ever leaks,
 send `/revoke` to @BotFather, change the Railway variable, and connect again.

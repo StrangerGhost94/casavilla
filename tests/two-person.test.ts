@@ -21,8 +21,9 @@ const ask = async (me: Awaited<ReturnType<typeof mk>>, l: { id: number; name: st
   return approvals.requestApproval(me, { kind: "landlord", entity: "user", entityId: l.id, summary: `New landlord ${l.name}, commission 10%`, payload: { landlordId: l.id, commissionPct: 10, from, checklist: ["Saw ID"] }, reason: "ID checked" });
 };
 
-type Sent = { method: string; body: { chat_id?: string; text?: string; secret_token?: string; url?: string } };
+type Sent = { method: string; body: { chat_id?: string; text?: string; secret_token?: string; url?: string; disable_notification?: boolean } };
 const sent: Sent[] = [];
+const until = async (done: () => boolean) => { for (let i = 0; i < 60 && !done(); i++) await new Promise((r) => setTimeout(r, 50)); assert.ok(done(), "nothing arrived"); };
 let answer: (method: string) => { status: number; json: object } = () => ({ status: 200, json: { ok: true, result: { username: "cv_test_bot" } } });
 const realFetch = globalThis.fetch, realToken = process.env.TELEGRAM_BOT_TOKEN;
 before(() => {
@@ -108,17 +109,22 @@ t("connecting Telegram: a code works once, in a private chat, before it expires"
   assert.equal(await linked(), null);
 });
 
-t("alerts go only to active super admins, without phone numbers or emails, and stop when blocked", async () => {
+t("a super admin gets every notification, staff only urgent ones, without phone numbers or emails, and it stops when blocked", async () => {
   const { telegram, notify, db } = await load();
   const a = await mk("manager"), chat = `t${a.id}`;
   await db.telegramLink.create({ data: { userId: a.id, chatId: chat, connectedAt: new Date() } });
   const mine = () => sent.filter((s) => s.method === "sendMessage" && s.body.chat_id === chat).map((s) => s.body.text);
   await notify.notify(a.id, "Routine thing", "/x");
   await notify.notify(a.id, "Request from Ann (+256 772 123 456, ann@mail.com), budget UGX 85,000,000", "/x", { important: true });
-  await new Promise((r) => setTimeout(r, 300));
-  assert.deepEqual(mine(), ["Request from Ann ([phone], [email]), budget UGX 85,000,000"]);
+  await until(() => mine().length === 2);
+  assert.deepEqual(mine(), ["Routine thing", "Request from Ann ([phone], [email]), budget UGX 85,000,000"]);
+  const quiet = sent.filter((s) => s.method === "sendMessage" && s.body.chat_id === chat).map((s) => !!s.body.disable_notification);
+  assert.deepEqual(quiet, [true, false], "routine ones make no sound");
   await db.user.update({ where: { id: a.id }, data: { superAdmin: false } });
-  assert.equal(await telegram.sendTelegram(a.id, "not for staff"), false);
+  await notify.notify(a.id, "Routine for staff", "/x");
+  await notify.notify(a.id, "Urgent for staff", "/x", { important: true });
+  await until(() => mine().includes("Urgent for staff"));
+  assert.ok(!mine().includes("Routine for staff"));
   await db.user.update({ where: { id: a.id }, data: { superAdmin: true } });
   answer = () => ({ status: 403, json: { ok: false, description: "bot was blocked by the user" } });
   assert.equal(await telegram.sendTelegram(a.id, "blocked"), false);
@@ -200,6 +206,7 @@ t("a new super admin needs two super admins, and only the first one ever may add
 t("the morning summary goes once a day, in the morning, to connected super admins", async () => {
   const { db } = await load();
   const { morningSummaries, morningText } = await import("../src/lib/morning");
+  const { officeTodos } = await import("../src/lib/office-todos");
   const a = await mk("manager"), chat = randomBytes(6).toString("hex");
   await db.telegramLink.create({ data: { userId: a.id, chatId: chat, connectedAt: new Date() } });
   const mine = () => sent.filter((x) => x.method === "sendMessage" && x.body.chat_id === chat);
@@ -213,8 +220,65 @@ t("the morning summary goes once a day, in the morning, to connected super admin
   const before = mine().length;
   await morningSummaries(at("08")); await morningSummaries(at("09"));
   assert.equal(mine().length, before + 1, "a failed one is tried again, a sent one isn't repeated");
-  const text = await morningText(a.id);
-  for (const w of ["Received yesterday: UGX", "Received this month: UGX", "Late:", "Open repairs:", "Waiting for your approval:"]) assert.ok(text.includes(w), w);
-  assert.ok(text.length < 1000, "fits in one message");
+  const text = await morningText(await officeTodos(a));
+  for (const w of ["Received yesterday: UGX", "Received this month: UGX", "Late:", "Open repairs:", "To do"]) assert.ok(text.includes(w), w);
+  assert.ok(text.length < 4000, "fits in one message");
   await db.marker.deleteMany({ where: { key: { startsWith: "morning:" } } });
+});
+
+t("a burst of notifications becomes one message, with nothing lost", async () => {
+  const { notify, db } = await load();
+  const a = await mk("manager"), chat = randomBytes(6).toString("hex");
+  await db.telegramLink.create({ data: { userId: a.id, chatId: chat, connectedAt: new Date() } });
+  const mine = () => sent.filter((x) => x.method === "sendMessage" && x.body.chat_id === chat).map((x) => x.body.text!);
+  await notify.notifyAll(Array.from({ length: 40 }, (_, i) => ({ userId: a.id, message: `Update number ${i}.`, link: "/x" })));
+  await until(() => mine().length > 0);
+  assert.equal(mine().length, 1);
+  assert.match(mine()[0], /^40 updates/);
+  for (let i = 0; i < 40; i++) assert.ok(mine()[0].includes(`Update number ${i}.`));
+});
+
+t("new to-dos reach staff and super admins once, and staff are told what waits for a super admin", async () => {
+  const { db } = await load();
+  const { todoAlerts } = await import("../src/lib/todo-alerts");
+  const [boss, asker, staff, l] = [await mk("manager"), await mk("manager"), await mk("manager", { superAdmin: false }), await mk("landlord", { status: "suspended" })];
+  const chats = new Map([[boss.id, randomBytes(6).toString("hex")], [staff.id, randomBytes(6).toString("hex")]]);
+  for (const [userId, chatId] of chats) await db.telegramLink.create({ data: { userId, chatId, connectedAt: new Date() } });
+  const got = (u: { id: number }) => sent.filter((x) => x.method === "sendMessage" && x.body.chat_id === chats.get(u.id)).map((x) => x.body.text!);
+  // Its own day far ahead, a new 5 minutes each time, so nothing else in the database is in the way.
+  let mins = 0;
+  const at = (h: string) => new Date(Date.parse(`2031-03-04T${h}:00:00+03:00`) + 5 * 60_000 * mins++);
+  try {
+    await todoAlerts(at("22")); await todoAlerts(at("05"));
+    assert.deepEqual([got(boss), got(staff)], [[], []], "not at night");
+    await todoAlerts(at("14"));
+    assert.equal(got(boss).length + got(staff).length, 2, "the whole list once, on connecting");
+    await todoAlerts(at("14"));
+    assert.equal(got(boss).length + got(staff).length, 2, "silent when nothing is new");
+    await ask(asker, l, "suspended");
+    const when = at("14");
+    await Promise.all([todoAlerts(when), todoAlerts(when)]);
+    assert.match(got(boss).at(-1)!, /^New to do[\s\S]*Requests waiting for your approval/);
+    assert.match(got(staff).at(-1)!, /^New to do[\s\S]*Remind a super admin[\s\S]*Approvals for them to sign/);
+    assert.ok(!got(staff).at(-1)!.includes(l.name), "how many, not who");
+    assert.deepEqual([got(boss).length, got(staff).length], [2, 2], "two copies of the app send one");
+    // Telegram down: tried again, not lost.
+    await db.telegramLink.update({ where: { userId: staff.id }, data: { todoSeen: {} } });
+    answer = () => ({ status: 400, json: { ok: false, description: "nope" } });
+    await todoAlerts(at("14"));
+    answer = () => ({ status: 200, json: { ok: true, result: {} } });
+    const n = got(staff).length;
+    await todoAlerts(at("14")); await todoAlerts(at("14"));
+    assert.equal(got(staff).length, n + 1);
+  } finally {
+    await db.marker.deleteMany({ where: { OR: [{ key: { startsWith: "todo:" } }, { key: { startsWith: "morning:" } }] } });
+  }
+});
+
+test("the to-do message lists only what grew", async () => {
+  const { newTodos, todoList } = await import("../src/lib/todo-text");
+  const row = (key: string, count: number, group = "People") => ({ key, count, group, label: key });
+  assert.equal(newTodos([row("a", 2), row("b", 0)], { a: 2, b: 1 }), null);
+  assert.equal(newTodos([row("a", 3), row("b", 1, "Money"), row("c", 4)], { a: 2, c: 4 }), "New to do\n\nPeople\n• a: 3 (1 new)\n\nMoney\n• b: 1\n\nStill waiting from before: 1 other thing.");
+  assert.equal(todoList([row("a", 0)]), "To do: nothing is waiting.");
 });
